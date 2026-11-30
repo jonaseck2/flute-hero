@@ -48,6 +48,8 @@ function sweep(songs: Song[], phases: number[]) {
   let notes = 0;
   let onsetCount = 0;
   let missed = 0;
+  let repeats = 0;
+  let missedRepeats = 0;
   let extraSamePitchAsPrev = 0;
   let extraOther = 0;
   const lag: number[] = [];
@@ -65,8 +67,12 @@ function sweep(songs: Song[], phases: number[]) {
       const used = new Set<number>();
       for (const n of plan) {
         const k = ev.findIndex((e, j) => !used.has(j) && e.midi === n.midi && e.t >= n.start - 0.03 && e.t <= n.start + 0.15);
-        if (k < 0) missed++;
-        else {
+        const repeat = plan[n.i - 1]?.midi === n.midi;
+        if (repeat) repeats++;
+        if (k < 0) {
+          missed++;
+          if (repeat) missedRepeats++;
+        } else {
           used.add(k);
           lag.push((ev[k]!.t - n.start) * 1000);
         }
@@ -86,6 +92,8 @@ function sweep(songs: Song[], phases: number[]) {
     notes,
     onsets: onsetCount,
     missed,
+    repeats,
+    missedRepeats,
     extraSamePitchAsPrev,
     extraOther,
     over30: lag.filter((x) => x > 30).length,
@@ -94,8 +102,21 @@ function sweep(songs: Song[], phases: number[]) {
     lagMax: lag[lag.length - 1] ?? NaN,
   };
 }
+const sweepCache = new Map<string, ReturnType<typeof sweep>>();
+/** sweep() over the whole library, cached so the sweep tests and the gap report share one run. */
+function librarySweep(phases: number[]) {
+  const key = phases.join('/');
+  let r = sweepCache.get(key);
+  if (!r) {
+    r = sweep(LIBRARY, phases);
+    sweepCache.set(key, r);
+  }
+  return r;
+}
 const sweepText = (r: ReturnType<typeof sweep>) =>
   `${r.onsets} onsets for ${r.notes} notes, ${r.missed} missed, ${r.extraSamePitchAsPrev + r.extraOther} extra (${r.extraSamePitchAsPrev} repeat the previous pitch), lag p50 ${r.lagP50.toFixed(0)} / p95 ${r.lagP95.toFixed(0)} / max ${r.lagMax.toFixed(0)} ms, ${r.over30} > 30 ms`;
+
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
 const sd = (xs: number[]) => {
@@ -135,14 +156,22 @@ describe('runOffline', () => {
 });
 
 describe('virtual player through the app detector', () => {
-  // These three pass at the default frame phase. jingle-bells (110 bpm) does not: see the gap report.
-  for (const id of ['nu-tandas-tusen-juleljus', 'var-tupp-ar-dod', 'ba-ba-vita-lamm']) {
-    it(`clean ${id}: one onset per score note, right pitch, within 30 ms`, () => {
+  // The first three songs' note starts align with the 800-sample frame grid, so their onset lag stays
+  // within 30 ms. jingle-bells (110 bpm) does not align: its lag reaches 34 ms, inside the measured
+  // library maximum of 42 ms (see the onset-lag row of the gap report). The app's window is 250 ms.
+  const oneToOne: [string, number][] = [
+    ['nu-tandas-tusen-juleljus', 30],
+    ['var-tupp-ar-dod', 30],
+    ['ba-ba-vita-lamm', 30],
+    ['jingle-bells', 45],
+  ];
+  for (const [id, maxMs] of oneToOne) {
+    it(`clean ${id}: one onset per score note, right pitch, within ${maxMs} ms`, () => {
       const { onsets, plan } = perform(song(id));
       expect(onsets).toHaveLength(plan.length);
       onsets.forEach((o, i) => {
         expect(o.midi).toBe(plan[i]!.midi);
-        expect(Math.abs(o.t - plan[i]!.start)).toBeLessThanOrEqual(0.03);
+        expect(Math.abs(o.t - plan[i]!.start)).toBeLessThanOrEqual(maxMs / 1000);
       });
     });
   }
@@ -161,15 +190,39 @@ describe('virtual player through the app detector', () => {
     expect(pair(plan, onsets)[i]?.midi).toBe(wrong);
   });
 
-  it('mergeRepeats gives one onset for two equal notes', () => {
+  it('mergeRepeats gives one onset for every pair of equal notes', () => {
     const s = song('jingle-bells');
     const { onsets, plan } = perform(s, { mergeRepeats: true });
-    const i = plan.findIndex((p, k) => plan[k + 1]?.midi === p.midi);
-    expect(i).toBeGreaterThanOrEqual(0);
+    const firsts = plan.filter((p, k) => plan[k + 1]?.midi === p.midi && plan[k - 1]?.midi !== p.midi);
+    expect(firsts.length).toBeGreaterThan(0);
     const paired = pair(plan, onsets);
-    expect(paired[i]?.midi).toBe(plan[i]!.midi);
-    expect(paired[i + 1]).toBeUndefined();
+    for (const p of firsts) {
+      expect(paired[p.i]?.midi).toBe(p.midi);
+      expect(paired[p.i + 1]).toBeUndefined();
+    }
   });
+});
+
+describe('clean library sweep (24 songs)', () => {
+  // A correctly played note must never be counted wrong: no extra onsets, no missed onsets, and
+  // every tongued repeat (25 ms dip at -10 dB) detected. LOOP_SWEEP=1 adds three more frame phases.
+  it('phase 0: 0 extra, 0 missed, every tongued repeat detected', () => {
+    const r = librarySweep([0]);
+    expect(r.repeats).toBeGreaterThan(0);
+    expect({ extra: r.onsets - r.notes + r.missed, missed: r.missed, missedRepeats: r.missedRepeats }).toEqual({
+      extra: 0,
+      missed: 0,
+      missedRepeats: 0,
+    });
+  }, 60_000);
+  it.skipIf(!env?.LOOP_SWEEP)('phases 0/200/400/600: 0 extra, 0 missed, every tongued repeat detected', () => {
+    const r = librarySweep([0, 200, 400, 600]);
+    expect({ extra: r.onsets - r.notes + r.missed, missed: r.missed, missedRepeats: r.missedRepeats }).toEqual({
+      extra: 0,
+      missed: 0,
+      missedRepeats: 0,
+    });
+  }, 120_000);
 });
 
 describe('gap report', () => {
@@ -208,12 +261,11 @@ describe('gap report', () => {
     // clean, beyond the three songs above
     const jb = sweep([song('jingle-bells')], [0]);
     row('clean jingle-bells (110 bpm)', `${jb.notes} onsets, 0 extra, lag <= 30 ms`, sweepText(jb), `${jb.onsets - jb.notes} onsets`);
-    const lib = sweep(LIBRARY, [0]);
+    const lib = librarySweep([0]);
     row(`clean library, ${LIBRARY.length} songs, phase 0`, `${lib.notes} onsets, 0 extra, lag <= 30 ms`, sweepText(lib), `${lib.onsets - lib.notes} onsets, ${lib.over30} late`);
     // LOOP_SWEEP=1 adds four frame phases over the whole library (about 40 s).
-    const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
     if (env?.LOOP_SWEEP) {
-      const all = sweep(LIBRARY, [0, 200, 400, 600]);
+      const all = librarySweep([0, 200, 400, 600]);
       row(`clean library, ${LIBRARY.length} songs, phases 0/200/400/600`, `${all.notes} onsets, 0 extra, lag <= 30 ms`, sweepText(all), `${all.onsets - all.notes} onsets, ${all.over30} late`);
     }
 
@@ -289,7 +341,14 @@ describe('gap report', () => {
     const jit = perform(s, { jitterMs: 40, seed: 7 });
     const jp = pair(jit.plan, jit.onsets);
     const jdt = jp.flatMap((o, i) => (o ? [Math.abs(o.t - jit.plan[i]!.start) * 1000] : []));
-    row('jitterMs 40', `${jit.plan.length} onsets, |dt vs played| <= 30 ms`, `${jit.onsets.length} onsets, max |dt| ${Math.max(...jdt).toFixed(0)} ms`, `${jit.onsets.length - jit.plan.length} onsets`);
+    const jmissed = jp.filter((o, i) => o?.midi !== jit.plan[i]!.midi).length;
+    const jextra = jit.onsets.length - (jit.plan.length - jmissed);
+    row(
+      'jitterMs 40',
+      `${jit.plan.length} onsets, 0 extra, 0 missed, |dt vs played| <= 30 ms`,
+      `${jit.onsets.length} onsets, ${jextra} extra, ${jmissed} missed, max |dt| ${Math.max(...jdt).toFixed(0)} ms`,
+      `${jextra} extra, ${jmissed} missed`,
+    );
 
     // tempo
     const fast = perform(s, { tempo: 1.5 });
