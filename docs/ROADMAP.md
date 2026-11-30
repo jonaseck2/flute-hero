@@ -20,6 +20,7 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 - [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). After instruments.
 - [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). After goals.
 - [Path & Explorer progression](plans/2026-12-01-progression.md) — skill map, guided stations, placement check, challenge cards, ear mode. Spec [here](plans/2026-12-01-progression-design.md). After goals.
+- [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 
 ## Later
