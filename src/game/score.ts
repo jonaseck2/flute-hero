@@ -9,7 +9,7 @@ export function stars(firstTry: number, total: number): 1 | 2 | 3 {
 }
 
 export type Judgement = {
-  kind: 'hit' | 'wrong';
+  kind: 'hit' | 'wrong' | 'close';
   index: number;
   expected: number;
   played: number;
