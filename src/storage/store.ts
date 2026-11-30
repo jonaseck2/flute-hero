@@ -1,6 +1,11 @@
 import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
+import type { Level } from '../game/levels';
+import {
+  insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
+  type Run, type Goal,
+} from '../game/progress';
 
 export type ProgressEntry = { best: Result; last: Result; plays: number };
 export interface Store {
@@ -10,7 +15,21 @@ export interface Store {
   deleteSong(id: string): void;
   getProgress(songId: string, mode: Mode): ProgressEntry | undefined;
   recordResult(songId: string, mode: Mode, r: Result): { improvedBy: number };
+  getLevel(songId: string): Level;
+  setLevel(songId: string, l: Level): void;
+  getRuns(songId: string, l: Level): Run[];
+  getMastery(songId: string, l: Level): number;
+  recordRun(songId: string, l: Level, run: Run, mastery: number, levelTempo: number): { rank: number | null; masteryRose: number };
+  addPracticeSeconds(isoDate: string, s: number): void;
+  getPracticeSeconds(): Record<string, number>;
+  getSettings(): Settings;
+  setSettings(p: Partial<Settings>): void;
+  getThemes(): string[];
+  unlockTheme(t: string): void;
+  offerShown(songId: string, l: Level): boolean;
+  markOffer(songId: string, l: Level): void;
 }
+export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -24,23 +43,84 @@ const isProgress = (p: unknown): p is ProgressEntry => {
   return isResult(o.best) && isResult(o.last) && typeof o.plays === 'number' && Number.isFinite(o.plays);
 };
 
-type Data = { songs: Song[]; progress: Record<string, ProgressEntry> };
+type Data = {
+  songs: Song[];
+  progress: Record<string, ProgressEntry>;
+  levels: Record<string, Level>;
+  runs: Record<string, Run[]>;
+  mastery: Record<string, number>;
+  themes: { unlocked: string[]; active: string };
+  goal: Goal;
+  settings: { staff: boolean; latencyMs: number };
+  practiceSeconds: Record<string, number>;
+  offers: Record<string, true>;
+};
+
+const LEVEL_IDS = ['easy', 'medium', 'hard'];
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isRun = (r: unknown): r is Run => {
+  if (!isObj(r)) return false;
+  return [r.score, r.perfect, r.great, r.good, r.tempo].every(isNum) &&
+    (r.stars === 1 || r.stars === 2 || r.stars === 3) && typeof r.date === 'string';
+};
+const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
+
+function emptyData(): Data {
+  return {
+    songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
+    themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
+    settings: { staff: true, latencyMs: 0 }, practiceSeconds: {}, offers: {},
+  };
+}
 
 function load(storage: Storage | null): Data {
-  const empty: Data = { songs: [], progress: {} };
-  if (!storage) return empty;
+  const out = emptyData();
+  if (!storage) return out;
   try {
     const raw = storage.getItem(KEY);
-    if (!raw) return empty;
-    const d = JSON.parse(raw) as Partial<Data> | null;
-    if (!d || typeof d !== 'object') return empty;
-    const progress: Record<string, ProgressEntry> = {};
-    if (d.progress && typeof d.progress === 'object' && !Array.isArray(d.progress)) {
-      for (const [k, v] of Object.entries(d.progress)) if (isProgress(v)) progress[k] = v;
+    if (!raw) return out;
+    const d = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!isObj(d)) return out;
+    if (isObj(d.progress)) {
+      for (const [k, v] of Object.entries(d.progress)) if (isProgress(v)) out.progress[k] = v;
     }
-    return { songs: Array.isArray(d.songs) ? d.songs.filter(isValidSong) : [], progress };
+    out.songs = Array.isArray(d.songs) ? d.songs.filter(isValidSong) : [];
+    if (isObj(d.levels)) {
+      for (const [k, v] of Object.entries(d.levels)) if (typeof v === 'string' && LEVEL_IDS.includes(v)) out.levels[k] = v as Level;
+    }
+    if (isObj(d.runs)) {
+      for (const [k, v] of Object.entries(d.runs)) {
+        if (Array.isArray(v)) out.runs[k] = v.filter(isRun).slice(0, TOP_N);
+      }
+    }
+    if (isObj(d.mastery)) {
+      for (const [k, v] of Object.entries(d.mastery)) if (isNum(v) && v >= 0) out.mastery[k] = v;
+    }
+    if (isObj(d.themes)) {
+      const u = Array.isArray(d.themes.unlocked)
+        ? d.themes.unlocked.filter((t): t is string => typeof t === 'string' && THEMES.includes(t))
+        : [];
+      out.themes.unlocked = [...new Set(['default', ...u])];
+      if (typeof d.themes.active === 'string' && out.themes.unlocked.includes(d.themes.active)) out.themes.active = d.themes.active;
+    }
+    if (isObj(d.goal) && GOAL_MINUTES.includes(d.goal.minutes as number) && isNum(d.goal.days) &&
+        Number.isInteger(d.goal.days) && d.goal.days >= 1 && d.goal.days <= 7) {
+      out.goal = { minutes: d.goal.minutes as Goal['minutes'], days: d.goal.days };
+    }
+    if (isObj(d.settings)) {
+      if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
+      if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
+    }
+    if (isObj(d.practiceSeconds)) {
+      for (const [k, v] of Object.entries(d.practiceSeconds)) if (isNum(v) && v >= 0) out.practiceSeconds[k] = v;
+    }
+    if (isObj(d.offers)) {
+      for (const [k, v] of Object.entries(d.offers)) if (v === true) out.offers[k] = true;
+    }
+    return out;
   } catch {
-    return empty;
+    return emptyData();
   }
 }
 
@@ -69,6 +149,49 @@ export function createStore(storage: Storage | null): Store {
       };
       flush();
       return { improvedBy };
+    },
+    getLevel: (songId) => data.levels[songId] ?? 'easy',
+    setLevel(songId, l) {
+      data.levels[songId] = l;
+      flush();
+    },
+    getRuns: (songId, l) => data.runs[`${songId}:${l}`] ?? [],
+    getMastery: (songId, l) => data.mastery[`${songId}:${l}`] ?? 0,
+    recordRun(songId, l, run, mastery, levelTempo) {
+      if (!counts(levelTempo, run.tempo)) return { rank: null, masteryRose: 0 };
+      const k = `${songId}:${l}`;
+      const { top, rank } = insertRun(data.runs[k] ?? [], run);
+      const prev = data.mastery[k] ?? 0;
+      const next = nextMastery(prev, mastery);
+      data.runs[k] = top;
+      data.mastery[k] = next;
+      flush();
+      return { rank, masteryRose: next - prev };
+    },
+    addPracticeSeconds(isoDate, s) {
+      if (!isNum(s) || s <= 0) return;
+      data.practiceSeconds[isoDate] = (data.practiceSeconds[isoDate] ?? 0) + s;
+      flush();
+    },
+    getPracticeSeconds: () => ({ ...data.practiceSeconds }),
+    getSettings: () => ({ ...data.settings, goal: { ...data.goal }, theme: data.themes.active }),
+    setSettings(p) {
+      if (p.staff !== undefined) data.settings.staff = p.staff;
+      if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
+      if (p.goal) data.goal = { ...p.goal };
+      if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;
+      flush();
+    },
+    getThemes: () => [...data.themes.unlocked],
+    unlockTheme(t) {
+      if (!THEMES.includes(t) || data.themes.unlocked.includes(t)) return;
+      data.themes.unlocked = [...data.themes.unlocked, t];
+      flush();
+    },
+    offerShown: (songId, l) => data.offers[`${songId}:${l}`] === true,
+    markOffer(songId, l) {
+      data.offers[`${songId}:${l}`] = true;
+      flush();
     },
   };
   function flush(): void {
