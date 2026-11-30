@@ -9,6 +9,7 @@ import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
 import { weekProgress } from '../game/progress';
 import { bestMastery, weekRingView } from './listModel';
+import { isOn } from '../features';
 import { openSettingsSheet } from './settingsSheet';
 import { localIsoDate } from './playModel';
 
@@ -109,7 +110,7 @@ export function renderSongList(root: HTMLElement, store: Store): void {
         el('span', { class: 'head-actions' }, settingsBtn(store, root),
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
-      weekRing(store),
+      isOn(store, 'weeklyGoal') && weekRing(store),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
       mine.length > 0 && el('h2', { text: en.mySongs }),
       mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store))),

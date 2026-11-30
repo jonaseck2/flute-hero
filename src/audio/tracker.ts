@@ -1,11 +1,16 @@
 import { SILENCE_DB } from './pitch';
 
 export type Frame = { t: number; db: number; midi: number | null; cents: number };
+/** A frame with its YIN clarity (0 when unpitched), as analyseFrame returns it. */
+export type ToneFrame = Frame & { clarity: number };
 export type TrackEvent = { type: 'onset'; t: number; midi: number } | { type: 'release'; t: number };
 
 const MIN_MIDI = 60;
 const MAX_MIDI = 86;
 const REF_WINDOW_S = 0.3;
+// A new note's frames start this far before its onset, so an overblown attack (+12 for up to 80 ms,
+// shorter than holdMs, so never an onset of its own) belongs to the note it precedes.
+const ATTACK_LOOKBACK_S = 0.15;
 
 export class NoteTracker {
   private holdS: number;
@@ -22,6 +27,12 @@ export class NoteTracker {
   private dipMin = 0;
   // Time of a dip-and-rise that waits for confirmation as a repeat, or null.
   private pendingT: number | null = null;
+  // Frames of the held note since its onset; held[0..tail) ends with the last frame at the held pitch.
+  private held: ToneFrame[] = [];
+  private tail = 0;
+  // Frames while no note is held (the last ATTACK_LOOKBACK_S), and the note the last push() ended.
+  private idle: ToneFrame[] = [];
+  private ended: ToneFrame[] = [];
 
   constructor(opts: { holdMs?: number; dipDb?: number; dipWindowMs?: number; silenceDb?: number } = {}) {
     this.holdS = (opts.holdMs ?? 80) / 1000;
@@ -34,8 +45,25 @@ export class NoteTracker {
     return this.cur;
   }
 
-  push(f: Frame): TrackEvent[] {
+  /** Frames of the current note since its onset, attack frames included. Empty when no note is held. */
+  heldFrames(): ToneFrame[] {
+    return this.cur === null ? [] : [...this.held];
+  }
+
+  /** Frames of the note that the last push() ended (by an onset or a release), else empty. */
+  endedFrames(): ToneFrame[] {
+    return this.ended;
+  }
+
+  push(f: Frame | ToneFrame): TrackEvent[] {
     const out: TrackEvent[] = [];
+    const tf: ToneFrame = { ...f, clarity: 'clarity' in f ? f.clarity : 0 };
+    this.ended = [];
+    if (this.cur !== null) this.held.push(tf);
+    else {
+      this.idle.push(tf);
+      while (this.idle.length > 0 && tf.t - this.idle[0]!.t > ATTACK_LOOKBACK_S + 1e-9) this.idle.shift();
+    }
     const pitched =
       f.midi !== null && f.db >= this.silenceDb && f.midi >= MIN_MIDI && f.midi <= MAX_MIDI;
     const midi = pitched ? f.midi : null;
@@ -44,8 +72,13 @@ export class NoteTracker {
       this.cand = null;
       this.lastCurT = f.t;
       this.trackDip(f, true);
+      this.tail = this.held.length;
       if (this.pendingT !== null && f.t - this.pendingT >= this.holdS - 1e-9) {
-        out.push({ type: 'onset', t: this.pendingT, midi });
+        const rise = this.pendingT;
+        out.push({ type: 'onset', t: rise, midi });
+        this.ended = this.held.filter((x) => x.t < rise - 1e-9);
+        this.held = this.held.filter((x) => x.t >= rise - 1e-9);
+        this.tail = this.held.length;
         this.pendingT = null;
       }
       return out;
@@ -57,6 +90,15 @@ export class NoteTracker {
         this.candStart = f.t;
       }
       if (f.t - this.candStart >= this.holdS - 1e-9) {
+        const from = this.candStart - ATTACK_LOOKBACK_S - 1e-9;
+        if (this.cur !== null) {
+          this.ended = this.held.slice(0, this.tail);
+          this.held = this.held.slice(this.tail).filter((x) => x.t >= from);
+        } else {
+          this.held = this.idle.filter((x) => x.t >= from);
+          this.idle = [];
+        }
+        this.tail = this.held.length;
         this.cur = midi;
         this.cand = null;
         this.lastCurT = f.t;
@@ -77,6 +119,10 @@ export class NoteTracker {
       this.dipStart = null;
       this.pendingT = null;
       this.hist = [];
+      this.ended = this.held.slice(0, this.tail);
+      this.idle = this.held.slice(this.tail);
+      this.held = [];
+      this.tail = 0;
       out.push({ type: 'release', t: f.t });
     }
     return out;

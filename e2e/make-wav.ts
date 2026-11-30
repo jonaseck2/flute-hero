@@ -1,14 +1,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
 import { renderPerformance } from '../tests/helpers/virtualPlayer';
+import { drill } from './drill-fixture';
 
 const RATE = 48000;
 
 export const testSong = LIBRARY.reduce((a, b) => (b.notes.length < a.notes.length ? b : a));
 
 /** Clean virtual performance of testSong: 1.5 s lead, 2.5 s tail, 25 ms -10 dB tongued-repeat dips. */
-export function render(): { pcm: Int16Array; seconds: number } {
-  const buf = renderPerformance(testSong, { sampleRate: RATE });
+export function render(centsOffset = 0): { pcm: Int16Array; seconds: number } {
+  const buf = renderPerformance(testSong, { sampleRate: RATE, centsOffset });
   const total = buf.length;
   const pcm = new Int16Array(total);
   for (let i = 0; i < total; i++) pcm[i] = Math.round(Math.max(-1, Math.min(1, buf[i]!)) * 32767);
@@ -36,5 +37,13 @@ function wav(pcm: Int16Array): Buffer {
 mkdirSync('test-results/fixtures', { recursive: true });
 const { pcm, seconds } = render();
 writeFileSync(`test-results/fixtures/${testSong.id}.wav`, wav(pcm));
+// The same performance 40 cents sharp, for the "less air" tone tip (its own Playwright project).
+writeFileSync(`test-results/fixtures/${testSong.id}-sharp.wav`, wav(render(40).pcm));
+// Song performance, then the transition drill's performance: the 'drill' project plays a run, then the drill.
+const drillBuf = renderPerformance(drill.song!, { sampleRate: RATE });
+const both = new Int16Array(pcm.length + drillBuf.length);
+both.set(pcm);
+drillBuf.forEach((v, i) => { both[pcm.length + i] = Math.round(Math.max(-1, Math.min(1, v)) * 32767); });
+writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds }));
 console.log(`wrote ${testSong.id}.wav, ${seconds.toFixed(1)} s`);

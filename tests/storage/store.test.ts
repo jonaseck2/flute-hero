@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { defaultFeatures } from '../../src/features';
 import { createStore } from '../../src/storage/store';
 import { LIBRARY } from '../../src/library/songs';
 import type { Song, Result } from '../../src/song/types';
@@ -103,7 +104,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -157,7 +158,7 @@ describe('store', () => {
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -181,7 +182,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);
@@ -199,5 +200,32 @@ describe('lastThemeUnlockWeek', () => {
     const bad = fake();
     bad.setItem('flute-hero.v1', JSON.stringify({ lastThemeUnlockWeek: 42 }));
     expect(createStore(bad).getLastThemeUnlockWeek()).toBeNull();
+  });
+});
+
+describe('run stats', () => {
+  const st = (midi: number) => ({ midi, prevMidi: null, grade: 'perfect' as const, cents: 0, wobble: 1, clean: true, dtMs: 0, beats: 1, firstTry: true });
+  it('keeps the last 10 runs and persists them', () => {
+    const storage = fake();
+    const s = createStore(storage);
+    for (let i = 0; i < 12; i++) s.addRunStats('a', [st(60 + i)]);
+    const runs = createStore(storage).getRunStats('a');
+    expect(runs).toHaveLength(10);
+    expect(runs[0]![0]!.midi).toBe(62);
+    expect(runs[9]![0]!.midi).toBe(71);
+  });
+  it('old data without stats loads unchanged; junk stats are dropped', () => {
+    const storage = fake();
+    storage.setItem('flute-hero.v1', JSON.stringify({ levels: { a: 'hard' } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([]);
+    expect(createStore(storage).getLevel('a')).toBe('hard');
+    storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[{ midi: 'x' }], [st(60)]] } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
+  });
+  it('stats saved before firstTry existed load as firstTry true', () => {
+    const storage = fake();
+    const { firstTry: _drop, ...old } = st(60);
+    storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[old]] } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
   });
 });

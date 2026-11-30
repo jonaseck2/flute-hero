@@ -15,12 +15,16 @@ export interface PerformanceOpts {
   wobbleCents?: number;
   /** Band-passed breath noise, RMS relative to the tone's RMS (0.3 = 30 %). */
   breathNoise?: number;
+  /** Breath noise in the first 50 ms of every note only, RMS relative to the tone (a hissy attack). */
+  attackNoise?: number;
   /** These notes jump +12 for their first 80 ms (an overblown attack). */
   squeakAt?: number[];
   /** Note index → MIDI actually played. */
   wrongAt?: Record<number, number>;
   /** Equal adjacent notes are slurred: no tongued dip, one continuous tone. */
   mergeRepeats?: boolean;
+  /** Silent articulation gap between different adjacent notes, in ms (default 15). */
+  gapMs?: number;
   seed?: number;
   sampleRate?: number;
 }
@@ -38,6 +42,7 @@ const GAP_S = 0.015;
 const RAMP_S = 0.003;
 const SQUEAK_S = 0.08;
 const WOBBLE_HZ = 5;
+const ATTACK_S = 0.05;
 
 /** Sounding Hz of a written soprano-recorder note (one octave above written). */
 const hz = (written: number): number => 440 * 2 ** ((written + 12 - 69) / 12);
@@ -82,16 +87,17 @@ export function plannedNotes(song: Song, opts: PerformanceOpts = {}): PlannedNot
  * tongued repeats as 25 ms dips at -10 dB, 15 ms gaps between different adjacent notes.
  */
 export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float32Array {
-  const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, squeakAt = [], mergeRepeats = false, seed = 1 } = opts;
+  const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, attackNoise = 0, squeakAt = [], mergeRepeats = false, seed = 1 } = opts;
   const rate = opts.sampleRate ?? 48000;
   const notes = plan(song, opts);
   const lastEnd = Math.max(...notes.map((n) => n.end));
   const total = Math.ceil((lastEnd + TAIL_S) * rate);
   const buf = new Float32Array(total);
   const env = new Float32Array(total);
+  const att = new Uint8Array(total);
   const squeak = new Set(squeakAt);
   const dipN = Math.round(DIP_S * rate);
-  const gapN = Math.round(GAP_S * rate);
+  const gapN = Math.round(((opts.gapMs ?? GAP_S * 1000) / 1000) * rate);
   const ramp = Math.round(RAMP_S * rate);
   const dipGain = 10 ** (-10 / 20);
   let phase = 0;
@@ -117,10 +123,11 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
       else if (n.adjacent && !n.sameNext && k >= end - gapN) e = 0;
       buf[k] = (AMP / NORM) * a * e;
       env[k] = e;
+      if (t < ATTACK_S && !n.mergedPrev) att[k] = 1;
     }
   });
 
-  if (breathNoise > 0) {
+  if (breathNoise > 0 || attackNoise > 0) {
     // White noise through an RBJ band-pass (centre 2.5 kHz, Q 1), scaled so its RMS is breathNoise
     // times the tone's RMS, then gated by the note envelope.
     const rand = mulberry32(seed ^ 0x5eed);
@@ -141,7 +148,8 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
     const noiseRms = Math.sqrt(ss / total) || 1;
     const toneRms = (AMP / NORM) * Math.sqrt(HARMONICS.reduce((s, h) => s + h * h, 0) / 2);
     const g = (breathNoise * toneRms) / noiseRms;
-    for (let k = 0; k < total; k++) buf[k] = buf[k]! + g * noise[k]! * env[k]!;
+    const ga = (attackNoise * toneRms) / noiseRms;
+    for (let k = 0; k < total; k++) buf[k] = buf[k]! + (g + (att[k] ? ga : 0)) * noise[k]! * env[k]!;
   }
   return buf;
 }

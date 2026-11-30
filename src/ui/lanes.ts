@@ -19,10 +19,14 @@ export type DrawState = {
   now: number;
   /** Level emphasis for pending notes. Default 'solid'. */
   blocks?: BlockStyle;
+  /** Time (s) each note was found clean when it ended, 0 = not (yet). Draws a gold ring in its lane. */
+  cleanAt?: number[];
 };
 
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
 const MISS = '#6c7194';
+const GOLD = '255, 207, 92'; // --amber
+const RING_S = 0.9;
 const BG = '#0f1330';
 
 /** Lane colour per pitch class. The hue range 35–299 never reaches red. */
@@ -158,6 +162,19 @@ export class LaneView {
     // Hit line.
     g.fillStyle = 'rgba(240, 242, 255, 0.85)';
     g.fillRect(pad, hitY - 1.5, w - pad * 2, 3);
+
+    // Clean tone: a thin gold ring that opens out from the note's lane at the hit line.
+    s.cleanAt?.forEach((at, k) => {
+      const age = s.now - at;
+      if (!at || age < 0 || age > RING_S) return;
+      const i = lanes.indexOf(this.song.notes[k]!.midi);
+      if (i < 0) return;
+      g.strokeStyle = `rgba(${GOLD}, ${0.95 * (1 - age / RING_S)})`;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(x(i) + laneW / 2, hitY, Math.min(laneW * 0.34, 22) + age * 18, 0, Math.PI * 2);
+      g.stroke();
+    });
 
     // Wrong-note marker: a soft ring in the played lane, or a chevron at the edge.
     if (s.marker) {

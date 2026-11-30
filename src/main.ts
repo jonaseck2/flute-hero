@@ -5,8 +5,10 @@ import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
+import { renderDrillScreen } from './ui/drillScreen';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
+import { isOn } from './features';
 import { applyTheme } from './ui/settingsSheet';
 
 function safeStorage(): Storage | null {
@@ -21,7 +23,7 @@ function safeStorage(): Storage | null {
 }
 
 const store = createStore(safeStorage());
-applyTheme(store.getSettings().theme);
+applyTheme(isOn(store, 'themes') ? store.getSettings().theme : 'default');
 const root = document.getElementById('app')!;
 let cleanup: (() => void) | null = null;
 
@@ -36,6 +38,9 @@ function render(): void {
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
     }
+    case 'drill':
+      cleanup = renderDrillScreen(root, store, r.id);
+      break;
     case 'record':
       cleanup = renderRecordScreen(root, store);
       break;

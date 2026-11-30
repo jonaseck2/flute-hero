@@ -5,6 +5,7 @@ export type Route =
   | { name: 'list' }
   | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
+  | { name: 'drill'; id: string }
   | { name: 'shared'; data: string };
 
 function parseBars(v: string | null): BarRange | null {
@@ -19,6 +20,8 @@ export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h.startsWith('song=')) return { name: 'shared', data: h.slice(5) };
   if (h === '/record') return { name: 'record' };
+  const d = /^\/drill\/([^?]+)$/.exec(h);
+  if (d) return { name: 'drill', id: decodeURIComponent(d[1]!) };
   const m = /^\/play\/([^?]+)(?:\?(.*))?$/.exec(h);
   if (m) {
     const params = new URLSearchParams(m[2] ?? '');
@@ -39,4 +42,9 @@ export function playHref(id: string, mode: Mode = 'practice'): string {
 /** Practice loop over the beat range [fromBeat, toBeat). */
 export function loopHref(id: string, fromBeat: number, toBeat: number): string {
   return `${playHref(id, 'practice')}&bars=${fromBeat}-${toBeat}`;
+}
+
+/** The drill for the weakest spot of a song. */
+export function drillHref(id: string): string {
+  return `#/drill/${encodeURIComponent(id)}`;
 }
