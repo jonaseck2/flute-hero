@@ -63,6 +63,33 @@ describe('NoteTracker', () => {
     expect(onsets(e)).toHaveLength(2);
     expect(e.some((x) => x.type === 'release')).toBe(false);
   });
+  it('articulation gap before a new pitch is not a repeat of the old pitch', () => {
+    // 15 ms gap, then one frame that still reads the old pitch (YIN window lag), then the new note.
+    const e = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 20, midi: null, db: -60 },
+      { ms: 10, midi: 67, db: -20 },
+      { ms: 200, midi: 69, db: -20 },
+    ]);
+    expect(onsets(e)).toEqual([
+      { type: 'onset', t: 0, midi: 67 },
+      { type: 'onset', t: 0.23, midi: 69 },
+    ]);
+  });
+  it('a repeat fires only after the same pitch is held for 80 ms, backdated to the rise', () => {
+    const e = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 40, midi: 67, db: -28 },
+      { ms: 70, midi: 67, db: -20 },
+    ]);
+    expect(onsets(e)).toHaveLength(1);
+    const e2 = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 40, midi: 67, db: -28 },
+      { ms: 90, midi: 67, db: -20 },
+    ]);
+    expect(onsets(e2)[1]).toEqual({ type: 'onset', t: 0.24, midi: 67 });
+  });
   it('slow fade is not a repeat', () => {
     const e = run([{ ms: 500, midi: 67, db: [-20, -30] }]);
     expect(onsets(e)).toHaveLength(1);

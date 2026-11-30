@@ -20,6 +20,8 @@ export class NoteTracker {
   private hist: { t: number; db: number }[] = [];
   private dipStart: number | null = null;
   private dipMin = 0;
+  // Time of a dip-and-rise that waits for confirmation as a repeat, or null.
+  private pendingT: number | null = null;
 
   constructor(opts: { holdMs?: number; dipDb?: number; dipWindowMs?: number; silenceDb?: number } = {}) {
     this.holdS = (opts.holdMs ?? 80) / 1000;
@@ -41,7 +43,11 @@ export class NoteTracker {
     if (midi !== null && midi === this.cur) {
       this.cand = null;
       this.lastCurT = f.t;
-      this.trackDip(f, true, out);
+      this.trackDip(f, true);
+      if (this.pendingT !== null && f.t - this.pendingT >= this.holdS - 1e-9) {
+        out.push({ type: 'onset', t: this.pendingT, midi });
+        this.pendingT = null;
+      }
       return out;
     }
 
@@ -56,6 +62,7 @@ export class NoteTracker {
         this.lastCurT = f.t;
         this.hist = [{ t: f.t, db: f.db }];
         this.dipStart = null;
+        this.pendingT = null;
         out.push({ type: 'onset', t: this.candStart, midi });
         return out;
       }
@@ -63,11 +70,12 @@ export class NoteTracker {
       this.cand = null;
     }
 
-    if (this.cur !== null) this.trackDip(f, false, out);
+    if (this.cur !== null) this.trackDip(f, false);
 
     if (this.cur !== null && f.t - this.lastCurT >= this.holdS - 1e-9) {
       this.cur = null;
       this.dipStart = null;
+      this.pendingT = null;
       this.hist = [];
       out.push({ type: 'release', t: f.t });
     }
@@ -75,9 +83,12 @@ export class NoteTracker {
   }
 
   // Called for every frame while a note is held, pitched or not. The reference level is the
-  // maximum over the last 300 ms. A dip arms at >= dipDb below it. An onset fires when, within
-  // dipWindow of arming, a frame at the held pitch rises >= dipDb above the dip minimum.
-  private trackDip(f: Frame, atHeldPitch: boolean, out: TrackEvent[]): void {
+  // maximum over the last 300 ms. A dip arms at >= dipDb below it. When, within dipWindow of
+  // arming, a frame at the held pitch rises >= dipDb above the dip minimum, a repeat is pending.
+  // push() fires it, backdated to the rise, once the held pitch has lasted holdMs from the rise.
+  // A new pitch that becomes stable first drops it: the gap before a different note also dips,
+  // and the first frame after the gap still reads the old pitch (the YIN window lags the level).
+  private trackDip(f: Frame, atHeldPitch: boolean): void {
     while (this.hist.length > 0) {
       const oldest = this.hist[0];
       if (oldest === undefined || f.t - oldest.t <= REF_WINDOW_S + 1e-9) break;
@@ -86,7 +97,7 @@ export class NoteTracker {
     if (this.dipStart !== null) {
       if (f.db < this.dipMin) this.dipMin = f.db;
       if (atHeldPitch && f.db >= this.dipMin + this.dipDb) {
-        out.push({ type: 'onset', t: f.t, midi: this.cur as number });
+        this.pendingT = f.t;
         this.hist = [{ t: f.t, db: f.db }];
         this.dipStart = null;
         return;
