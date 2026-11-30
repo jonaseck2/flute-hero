@@ -18,6 +18,7 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 
 - [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). After drills and tone.
 - [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). After instruments.
+- [Path & Explorer progression](plans/2026-12-01-progression.md) — skill map, guided stations, placement check, challenge cards, ear mode. Spec [here](plans/2026-12-01-progression-design.md). After goals.
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 
 ## Later
