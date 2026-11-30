@@ -1,6 +1,6 @@
 # Flute Hero — design
 
-Date: 2026-11-30. Status: draft, awaiting approval. Builder check done 2026-11-30.
+Date: 2026-11-30. Status: approved 2026-11-30. Builder check done 2026-11-30.
 
 ## Intent
 
