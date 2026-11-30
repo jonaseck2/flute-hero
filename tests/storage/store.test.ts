@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { defaultFeatures } from '../../src/features';
 import { createStore } from '../../src/storage/store';
 import { LIBRARY } from '../../src/library/songs';
 import type { Song, Result } from '../../src/song/types';
@@ -103,7 +104,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -157,7 +158,7 @@ describe('store', () => {
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -181,7 +182,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);

@@ -328,3 +328,5 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
   --bg: #0c2a40; --stage: #08203a; --surface: #12405c; --surface-hi: #1a5778; --line: rgba(170, 230, 255, 0.18);
   --text: #eaf8ff; --muted: #9ccbe0; --amber: #6fd6e8; --amber-ink: #04222b; --focus: #b8f0ff;
 }
+.sheet h3 { margin: 14px 0 4px; font-size: 18px; }
+.sheet .help { display: block; font-size: 14px; color: var(--muted, var(--text)); opacity: 0.75; }

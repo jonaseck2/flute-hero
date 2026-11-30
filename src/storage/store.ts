@@ -1,6 +1,7 @@
 import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
+import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import type { Level } from '../game/levels';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -36,7 +37,7 @@ function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string };
+export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -58,7 +59,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; latencyMs: number };
+  settings: { staff: boolean; latencyMs: number; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -74,11 +75,17 @@ const isRun = (r: unknown): r is Run => {
 };
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
+/** Copy only known ids with boolean values; anything else keeps its default. */
+function mergeFeatures(into: Record<FeatureId, boolean>, from: unknown): void {
+  if (!isObj(from)) return;
+  for (const id of FEATURE_IDS) if (typeof from[id] === 'boolean') into[id] = from[id] as boolean;
+}
+
 function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0 }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null,
+    settings: { staff: true, latencyMs: 0, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null,
   };
 }
 
@@ -118,6 +125,7 @@ function load(storage: Storage | null): Data {
     if (isObj(d.settings)) {
       if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
+      mergeFeatures(out.settings.features, d.settings.features);
     }
     if (isObj(d.practiceSeconds)) {
       for (const [k, v] of Object.entries(d.practiceSeconds)) if (isNum(v) && v >= 0) out.practiceSeconds[k] = v;
@@ -184,10 +192,11 @@ export function createStore(storage: Storage | null): Store {
       flush();
     },
     getPracticeSeconds: () => ({ ...data.practiceSeconds }),
-    getSettings: () => ({ ...data.settings, goal: { ...data.goal }, theme: data.themes.active }),
+    getSettings: () => ({ ...data.settings, features: { ...data.settings.features }, goal: { ...data.goal }, theme: data.themes.active }),
     setSettings(p) {
       if (p.staff !== undefined) data.settings.staff = p.staff;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
+      if (p.features) mergeFeatures(data.settings.features, p.features);
       if (p.goal && isValidGoal(p.goal)) data.goal = { ...p.goal };
       if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;
       flush();

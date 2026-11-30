@@ -31,7 +31,8 @@ const STAFF: Record<Level, number> = { easy: 0.3, medium: 0.7, hard: 1 };
 const BLOCKS: Record<Level, BlockStyle> = { easy: 'solid', medium: 'dim', hard: 'outline' };
 
 /** Staff opacity (0 = not shown) and block style. On Hard the staff stays and the toggle hides the blocks. */
-export function levelLook(level: Level, toggleOn: boolean): LevelLook {
+export function levelLook(level: Level, toggleOn: boolean, staffFeature = true): LevelLook {
+  if (!staffFeature) return { staff: 0, blocks: level === 'hard' ? 'outline' : BLOCKS[level] };
   if (level === 'hard') return { staff: 1, blocks: toggleOn ? 'outline' : 'none' };
   return { staff: toggleOn ? STAFF[level] : 0, blocks: BLOCKS[level] };
 }

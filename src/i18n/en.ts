@@ -97,6 +97,16 @@ export const en = {
   themeHeading: 'Colour theme',
   themeNames: { default: 'Default', skog: 'Forest', solnedgang: 'Sunset', hav: 'Sea' } as Record<string, string>,
   staffDefault: 'Show notes by default',
+  featuresHeading: 'Features',
+  features: {
+    staff: { label: 'Note staff', help: 'The staff with the notes on the play screen.' },
+    legend: { label: 'Fingering chart', help: 'The finger diagram for the next note.' },
+    tone: { label: 'Tone feedback', help: 'Quiet feedback on clean, steady notes.' },
+    drills: { label: 'Practice drills', help: 'A short drill after a song, aimed at the weakest spot.' },
+    weeklyGoal: { label: 'Weekly goal', help: 'The goal ring on the song list.' },
+    themes: { label: 'Colour themes', help: 'Colour themes and the surprise unlocks.' },
+    leaderboard: { label: 'Top scores', help: 'The list of best runs after a song.' },
+  },
   masteryLabel: (level: string, pct: number) => `${level} mastery: ${pct}%`,
   levelLetters: { easy: 'E', medium: 'M', hard: 'H' } as Record<string, string>,
 };

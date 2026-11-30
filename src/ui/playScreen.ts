@@ -14,6 +14,7 @@ import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
 import { StaffView } from './staff';
+import { isOn } from '../features';
 import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
@@ -45,6 +46,8 @@ export function renderPlayScreen(
   let mode: Mode = loop ? 'practice' : initialMode;
   let level: Level = store.getLevel(song.id);
   let tempo = LEVELS[level].tempo;
+  const staffFeature = isOn(store, 'staff');
+  const legendFeature = isOn(store, 'legend');
   let staffOn = store.getSettings().staff;
   let hardBlocks = true; // Hard only, this visit: the toggle hides the blocks instead of the staff.
   let phase: Phase = 'idle';
@@ -81,7 +84,7 @@ export function renderPlayScreen(
     { class: 'more', testid: 'more' },
     el('summary', { text: en.more }),
     el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: en.tempo }), tempoIn, tempoOut),
-    el('p', { class: 'more-note', text: en.legendTip }),
+    legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
   );
   const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
@@ -122,7 +125,7 @@ export function renderPlayScreen(
   const staffBand = el('div', { class: 'staff-band' }, staffCanvas);
   const staffToggle = el('button', { type: 'button', class: 'chip', testid: 'staff-toggle' });
   const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
-  const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffToggle);
+  const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffFeature && staffToggle);
   const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull });
   const loopDone = el(
     'div',
@@ -165,7 +168,7 @@ export function renderPlayScreen(
     now: 0,
     blocks: 'solid',
   };
-  let look: LevelLook = levelLook(level, staffOn);
+  let look: LevelLook = levelLook(level, staffOn, staffFeature);
   let mic: Mic | null = null;
   let unsub: (() => void) | null = null;
   let releaseWake: (() => void) | null = null;
@@ -195,7 +198,7 @@ export function renderPlayScreen(
     m === null ? '–' : (view.labelFor(m) ?? hintName(m, active.keySig));
 
   function applyLook(): void {
-    look = levelLook(level, level === 'hard' ? hardBlocks : staffOn);
+    look = levelLook(level, level === 'hard' ? hardBlocks : staffOn, staffFeature);
     ds.blocks = look.blocks;
     if (look.staff > 0 && !staffBand.isConnected) stage.insertBefore(staffBand, gradeLabel);
     if (look.staff === 0 && staffBand.isConnected) staffBand.remove();
@@ -534,7 +537,7 @@ export function renderPlayScreen(
         hintText.textContent = '';
         hintUntil = 0;
       }
-      const legendOn = LEVELS[level].legend || t < legendUntil;
+      const legendOn = legendFeature && (LEVELS[level].legend || t < legendUntil);
       showLegend(legendOn && ds.current >= 0 ? active.notes[ds.current]!.midi : null);
       if (clock.elapsed(t) > FLUSH_S) flushSeconds(false);
     }

@@ -6,6 +6,7 @@ import { hardestBars, type RunSummary } from '../game/grading';
 import { LEVELS, type Level } from '../game/levels';
 import { drawTheme, THEMES, weekStart, type Run } from '../game/progress';
 import type { Store } from '../storage/store';
+import { isOn } from '../features';
 import { endView, themeDrawDue } from './endModel';
 import { localIsoDate } from './playModel';
 import { loopHref } from './router';
@@ -74,6 +75,7 @@ function alongPanel(o: {
   );
 
   const board =
+    isOn(store, 'leaderboard') &&
     runs.length > 0 &&
     el(
       'div',
@@ -122,7 +124,7 @@ function alongPanel(o: {
   const wk = weekStart(today);
   const secs = store.getPracticeSeconds();
   const goal = store.getSettings().goal;
-  if (!v.slow && themeDrawDue(secs, goal, today)) {
+  if (isOn(store, 'themes') && !v.slow && themeDrawDue(secs, goal, today)) {
     const won = drawTheme(store.getThemes(), THEMES, o.rand ?? Math.random, store.getLastThemeUnlockWeek() === wk);
     if (won) {
       store.unlockTheme(won);

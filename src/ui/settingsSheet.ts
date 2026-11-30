@@ -1,6 +1,7 @@
 import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el } from './dom';
+import { FEATURES, isOn } from '../features';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
 export function applyTheme(name: string): void {
@@ -40,6 +41,19 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const staff = el('input', { type: 'checkbox', testid: 'staff-default', id: 'staff-default', checked: s.staff });
   staff.addEventListener('change', () => store.setSettings({ staff: staff.checked }));
 
+  const featureRows = FEATURES.map((f) => {
+    const box = el('input', { type: 'checkbox', testid: `feature-${f.id}`, id: `feature-${f.id}`, checked: s.features[f.id] });
+    box.addEventListener('change', () => {
+      store.setSettings({ features: { [f.id]: box.checked } as never });
+      onChange();
+      // Rebuild so dependent rows (goal, themes, staff default) appear or vanish.
+      close();
+      openSettingsSheet(store, onChange);
+    });
+    return el('label', { class: 'check', for: `feature-${f.id}` }, box,
+      el('span', {}, el('span', { text: f.label }), el('small', { class: 'help', text: ` ${f.help}` })));
+  });
+
   const close = (): void => {
     backdrop.remove();
     document.removeEventListener('keydown', onKey);
@@ -52,15 +66,17 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
 
   const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title', testid: 'settings-sheet' },
     el('h2', { id: 'sheet-title', text: en.settings }),
-    el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: en.goalMinutes }), minutes),
-    el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
-    el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
-    el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
+    isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: en.goalMinutes }), minutes),
+    isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
+    isOn(store, 'themes') && el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
+    isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
+    el('h3', { text: en.featuresHeading }),
+    ...featureRows,
     closeBtn);
   const backdrop = el('div', { class: 'sheet-backdrop' }, sheet);
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
   document.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', close);
   document.body.append(backdrop);
-  minutes.focus();
+  (isOn(store, 'weeklyGoal') ? minutes : closeBtn).focus();
 }
