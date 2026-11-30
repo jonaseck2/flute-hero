@@ -5,8 +5,14 @@ const EXCLUDED =
   /Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/;
 
 describe('LIBRARY', () => {
-  it('holds at least 29 songs', () => {
-    expect(LIBRARY.length).toBeGreaterThanOrEqual(29);
+  it('holds at least 24 songs', () => {
+    expect(LIBRARY.length).toBeGreaterThanOrEqual(24);
+  });
+
+  it('omits the five songs written from memory with unreliable notes', () => {
+    const banned = ['grodorna', 'tomtegubbar', 'staffan', 'jul igen', 'kråka'];
+    for (const s of LIBRARY)
+      for (const b of banned) expect(s.title.toLowerCase(), s.id).not.toContain(b);
   });
 
   it('has unique ids', () => {

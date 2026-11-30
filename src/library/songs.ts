@@ -5,7 +5,7 @@ import type { Song, TimeSig } from '../song/types';
 // The first 19 songs are transcribed from photos of the children's own sheet music, so the
 // melody matches the version they play. Written pitch for soprano recorder, key as on the sheet.
 // Repeats are played once (A A B B form, first/second endings as printed).
-// The last 10 songs are well-known Swedish public-domain songs written from memory.
+// The last 5 songs are well-known Swedish public-domain songs written from memory.
 
 type Spec = {
   id: string;
@@ -328,17 +328,6 @@ const broderJakob = song({
     G4:1 D4:1 G4:2 | G4:1 D4:1 G4:2`,
 });
 
-const smaGrodornaA = 'G4:1.5 G4:0.5 G4:1 B4:1 | A4:1.5 A4:0.5 A4:1 C5:1 | B4:1 B4:1 A4:1 A4:1 | G4:4';
-const smaGrodorna = song({
-  id: 'sma-grodorna',
-  title: 'Små grodorna',
-  bpm: 110,
-  timeSig: [4, 4],
-  keySig: 1,
-  melody: `${twice(smaGrodornaA)} |
-    D5:1 B4:1 D5:1 B4:1 | D5:1 B4:1 G4:2 | D5:1 B4:1 D5:1 B4:1 | A4:1 B4:1 G4:2`,
-});
-
 const gubbenNoak = song({
   id: 'gubben-noak',
   title: 'Gubben Noak',
@@ -363,42 +352,6 @@ const baBaVitaLamm = song({
     D5:1 D5:0.5 D5:0.5 C5:0.5 C5:0.5 C5:1 | B4:0.5 B4:0.5 B4:0.5 B4:0.5 A4:2 | ${baVers}`,
 });
 
-const hejTomtegubbar = song({
-  id: 'hej-tomtegubbar',
-  title: 'Hej tomtegubbar',
-  bpm: 110,
-  timeSig: [4, 4],
-  keySig: 1,
-  pickupBeats: 1,
-  melody: `
-    D4:1 | G4:1 G4:0.5 G4:0.5 G4:1 B4:1 | A4:1 A4:0.5 A4:0.5 A4:1 C5:1 | B4:1 D5:1 C5:1 A4:1 | G4:3 D4:1 |
-    G4:1 G4:0.5 G4:0.5 G4:1 B4:1 | A4:1 A4:0.5 A4:0.5 A4:1 C5:1 | B4:1 D5:1 C5:1 A4:1 | G4:3`,
-});
-
-const staffan = song({
-  id: 'staffan-var-en-stalledrang',
-  title: 'Staffan var en stalledräng',
-  bpm: 100,
-  timeSig: [3, 4],
-  keySig: 1,
-  pickupBeats: 1,
-  melody: `
-    D4:1 | G4:1 G4:1 A4:1 | B4:2 G4:1 | A4:1 A4:1 F#4:1 | G4:2 B4:1 |
-    D5:1 D5:1 C5:1 | B4:2 G4:1 | A4:1 B4:1 A4:1 | G4:3`,
-});
-
-const nuArDetJulIgen = song({
-  id: 'nu-ar-det-jul-igen',
-  title: 'Nu är det jul igen',
-  bpm: 110,
-  timeSig: [4, 4],
-  keySig: 1,
-  pickupBeats: 1,
-  melody: `
-    D4:1 | G4:1 G4:1 G4:1 B4:1 | A4:1 A4:1 A4:1 C5:1 | B4:1 B4:1 B4:1 D5:1 | C5:1 B4:1 A4:1 D4:1 |
-    G4:1 G4:1 G4:1 B4:1 | A4:1 A4:1 A4:1 C5:1 | B4:1 D5:1 A4:1 F#4:1 | G4:3`,
-});
-
 const imseVimse = song({
   id: 'imse-vimse-spindel',
   title: 'Imse vimse spindel',
@@ -411,17 +364,6 @@ const imseVimse = song({
     B4:1.5 B4:1 C5:0.5 | D5:3 | C5:1 B4:0.5 C5:1 D5:0.5 | B4:3 |
     G4:1.5 G4:1 A4:0.5 | B4:1.5 B4:1 B4:0.5 | A4:1 G4:0.5 A4:1 B4:0.5 | G4:1.5 D4:1 D4:0.5 |
     G4:1 G4:0.5 G4:1 A4:0.5 | B4:1.5 B4:1 B4:0.5 | A4:1 G4:0.5 A4:1 B4:0.5 | G4:3`,
-});
-
-const prastensKraka = song({
-  id: 'prastens-lilla-kraka',
-  title: 'Prästens lilla kråka',
-  bpm: 110,
-  timeSig: [2, 4],
-  keySig: 1,
-  melody: `
-    G4:0.5 G4:0.5 B4:0.5 B4:0.5 | D5:0.5 D5:0.5 B4:1 | C5:0.5 C5:0.5 A4:0.5 A4:0.5 | B4:0.5 B4:0.5 G4:1 |
-    G4:0.5 G4:0.5 B4:0.5 B4:0.5 | D5:0.5 D5:0.5 B4:1 | A4:0.5 B4:0.5 A4:0.5 F#4:0.5 | G4:2`,
 });
 
 export const LIBRARY: Song[] = [
@@ -446,12 +388,7 @@ export const LIBRARY: Song[] = [
   vysjnij,
   blinka,
   broderJakob,
-  smaGrodorna,
   gubbenNoak,
   baBaVitaLamm,
-  hejTomtegubbar,
-  staffan,
-  nuArDetJulIgen,
   imseVimse,
-  prastensKraka,
 ];
