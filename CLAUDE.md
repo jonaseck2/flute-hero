@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Starter template for building small projects mostly agentically with Claude Code.
+Flute Hero: a Swedish recorder practice game for Android phones that listens through the microphone, built mostly agentically with Claude Code.
 This file is loaded into every session and every subagent — it's the shared brief.
 
 ## What this template gives you

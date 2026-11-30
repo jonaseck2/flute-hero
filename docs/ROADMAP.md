@@ -8,7 +8,7 @@ done.
 
 _Actively building. Link the active plan._
 
-- [Flute Hero v1](plans/2026-11-30-flute-hero.md) — recorder practice game, spec [here](plans/2026-11-30-flute-hero-design.md)
+- [Flute Hero v1](plans/2026-11-30-flute-hero.md) — recorder practice game, spec [here](plans/2026-11-30-flute-hero-design.md). Implementation complete on branch feat/flute-hero, awaiting merge and phone test.
 
 ## Next
 
