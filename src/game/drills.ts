@@ -8,7 +8,7 @@ export type WeaknessInput = {
   from?: number;
   to?: number;
   airDir?: 'sharp' | 'flat' | 'wobble';
-  beats?: number;
+  noteBeats?: number;
 };
 
 export type Drill = {
@@ -94,7 +94,11 @@ export function makeDrill(w: WeaknessInput, source: Song): Drill {
     }
     case 'rhythm': {
       const bl = barLen(source);
-      const idx = Math.max(0, Math.floor(((w.beats ?? 0) - source.pickupBeats) / bl + 1e-9));
+      const barOf = (n: Note): number => Math.max(0, Math.floor((n.beat - source.pickupBeats) / bl + 1e-9));
+      const hits = new Map<number, number>();
+      for (const n of source.notes) if (Math.abs(n.beats - (w.noteBeats ?? 1)) < 1e-6) hits.set(barOf(n), (hits.get(barOf(n)) ?? 0) + 1);
+      let idx = 0, most = 0;
+      for (const [bar, c] of [...hits].sort((a, b) => a[0] - b[0])) if (c > most) { idx = bar; most = c; }
       const lo = source.pickupBeats + idx * bl;
       let unit: Note[] = source.notes
         .filter((n) => n.beat >= lo - 1e-6 && n.beat < lo + bl - 1e-6)
