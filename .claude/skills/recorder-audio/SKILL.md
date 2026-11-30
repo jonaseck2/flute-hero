@@ -1,0 +1,17 @@
+---
+name: recorder-audio
+description: Use when touching pitch detection, microphone settings, recorder octave or audio test fixtures
+---
+
+# Recorder audio facts
+
+Design-driving facts for Flute Hero pitch detection. They outlive the plan that found them.
+
+- **Detector.** YIN in `src/audio/yin.ts`. Threshold 0.12, fmin 400 Hz, fmax 2600 Hz, 2048-sample buffer from an `AnalyserNode`. Silence gate: `SILENCE_DB = -45` (`rmsDb` in `src/audio/pitch.ts`).
+- **Microphone.** `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all `false`. The defaults distort a recorder tone.
+- **Octave.** Soprano recorder: written note = sounding note − 12 semitones. `freqToWritten` subtracts 12 after rounding to the nearest semitone.
+- **Spike result.** 95–100% detected while sounding, on a Mac, 2026-11-30. YIN alone is enough.
+- **Rejected: approach C (CREPE, an ML pitch model).** The spike result removes the need, and a model adds load time and size on a phone. Revisit if any device drops below 90%.
+- **Target device.** Android Chrome, one phone per child. The real-phone check (play G, A, B, a scale and one song on the pitch test page) is still open. Record the phone model and result here.
+- **Test fixtures.** `tests/helpers/tone.ts` synthesises tones with harmonics and noise. YIN tests cover sounding MIDI 72–98 within ±10 cents.
+- **Sheet photos.** Task 5 states that the sheet photos are not committed to the repository.

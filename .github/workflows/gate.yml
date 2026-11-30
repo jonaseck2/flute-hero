@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, unit tests, build, e2e
+        run: npm run gate
       # No setup-python step on purpose: check_context_budget.py is stdlib-only, and the
       # runner's system python3 is enough. Keep it that way — a gate that needs a toolchain
       # is a gate that rots.

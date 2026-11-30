@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flute Hero pitch test</title>
+<style>
+  :root { --bg:#0f1220; --fg:#e8ebf5; --dim:#8a90a8; --ok:#5ad19a; --warn:#f2c14e; --grid:#262b42; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px system-ui, sans-serif; padding:16px; }
+  h1 { font-size:18px; margin:0 0 12px; }
+  button { font-size:18px; padding:10px 20px; border-radius:8px; border:0; background:#5b6cff; color:#fff; cursor:pointer; }
+  .big { font-size:96px; font-weight:700; line-height:1; margin:16px 0 4px; }
+  .row { display:flex; gap:24px; flex-wrap:wrap; color:var(--dim); }
+  .row b { color:var(--fg); }
+  canvas { width:100%; height:320px; background:#151a2e; border-radius:8px; margin-top:16px; display:block; }
+  #cents { height:14px; background:var(--grid); border-radius:7px; position:relative; margin:8px 0; max-width:400px; }
+  #needle { position:absolute; top:-3px; width:4px; height:20px; background:var(--ok); left:50%; }
+  p { color:var(--dim); max-width:720px; }
+</style>
+</head>
+<body>
+<h1>Pitch test — YIN, no ML</h1>
+<p>Play single long notes, then a scale, then a song you know. The graph shows each detected note over the last 10 seconds. A steady straight line means YIN is good enough and the ML model (C) is not needed.</p>
+<button id="start">Start microphone</button>
+<label style="margin-left:16px;color:var(--dim)"><input type="checkbox" id="soprano" checked> Soprano recorder (written note = sounding − 1 octave)</label>
+<div class="big" id="note">–</div>
+<div id="cents"><div id="needle"></div></div>
+<div class="row">
+  <span>Frequency <b id="freq">–</b></span>
+  <span>Cents <b id="centsTxt">–</b></span>
+  <span>Clarity <b id="clar">–</b></span>
+  <span>Level <b id="lvl">–</b></span>
+</div>
+<div class="row" style="margin-top:8px">
+  <span>Detected while sounding <b id="hit">–</b></span>
+  <span>Note flips per second <b id="flips">–</b></span>
+  <span>Median |cents| jitter <b id="jit">–</b></span>
+</div>
+<canvas id="graph"></canvas>
+<script type="module" src="/src/pitch-test.ts"></script>
+</body>
+</html>

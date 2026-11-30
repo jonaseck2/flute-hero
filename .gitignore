@@ -10,3 +10,12 @@ CLAUDE.local.md
 
 __pycache__/
 *.pyc
+
+# Build and test output
+node_modules
+dist
+test-results
+playwright-report
+
+# Subagent-driven-development scratch
+.superpowers/
