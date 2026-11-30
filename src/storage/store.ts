@@ -80,7 +80,7 @@ const isRun = (r: unknown): r is Run => {
 };
 const isStat = (s: unknown): s is NoteStat =>
   isObj(s) && [s.midi, s.cents, s.wobble, s.beats].every(isNum) && (s.prevMidi === null || isNum(s.prevMidi)) &&
-  (s.dtMs === null || isNum(s.dtMs)) && typeof s.clean === 'boolean' &&
+  (s.dtMs === null || isNum(s.dtMs)) && typeof s.clean === 'boolean' && (s.firstTry === undefined || typeof s.firstTry === 'boolean') &&
   (s.grade === null || s.grade === 'perfect' || s.grade === 'great' || s.grade === 'good' || s.grade === 'close');
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
@@ -147,7 +147,7 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.noteStats)) {
       for (const [k, v] of Object.entries(d.noteStats)) {
-        if (Array.isArray(v)) out.noteStats[k] = v.filter((r): r is NoteStat[] => Array.isArray(r) && r.every(isStat)).slice(-MAX_RUNS);
+        if (Array.isArray(v)) out.noteStats[k] = v.filter((r): r is NoteStat[] => Array.isArray(r) && r.every(isStat)).slice(-MAX_RUNS).map((r) => r.map((x) => ({ ...x, firstTry: x.firstTry !== false })));
       }
     }
     return out;

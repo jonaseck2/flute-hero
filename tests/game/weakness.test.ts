@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { pickWeakness, type NoteStat } from '../../src/game/weakness';
 
 const ok = (o: Partial<NoteStat> = {}): NoteStat => ({
-  midi: 67, prevMidi: 64, grade: 'perfect', cents: 0, wobble: 2, clean: true, dtMs: 0, beats: 1, ...o,
+  midi: 67, prevMidi: 64, grade: 'perfect', cents: 0, wobble: 2, clean: true, dtMs: 0, beats: 1, firstTry: true, ...o,
 });
 const runs = (n: number, s: NoteStat): NoteStat[][] => Array.from({ length: n }, () => [ok(), s]);
 
@@ -71,5 +71,25 @@ describe('pickWeakness', () => {
     expect(pickWeakness(all)).toBeNull();
     const x = runs(4, ok({ cents: 40, clean: false }));
     expect(pickWeakness(x)).toEqual(pickWeakness(x));
+  });
+
+  describe('Practice evidence (firstTry)', () => {
+    const retry = (o: Partial<NoteStat> = {}): NoteStat => ok({ grade: 'good', firstTry: false, dtMs: null, ...o });
+    it('a hit that needed retries counts as a miss for a transition', () => {
+      expect(pickWeakness(runs(3, retry({ midi: 72, prevMidi: 65 })))).toEqual({ kind: 'transition', from: 65, to: 72, evidence: 3 });
+    });
+    it('a hit that needed retries counts as a miss for a note', () => {
+      const r = [64, 65, 66].map((p) => [ok({ midi: 72, prevMidi: p, grade: 'good', firstTry: false })]);
+      expect(pickWeakness(r)).toEqual({ kind: 'note', midi: 72, evidence: 3 });
+    });
+    it('a first-try hit is no evidence', () => {
+      expect(pickWeakness(runs(5, ok({ midi: 72, prevMidi: 65, grade: 'perfect', firstTry: true, dtMs: null })))).toBeNull();
+    });
+    it('Practice notes (no timing) do not dilute the rhythm rate', () => {
+      // 3 late long notes from Play along, 40 untimed Practice notes of the same length.
+      const timed = [[ok({ dtMs: 150, beats: 2 }), ok({ dtMs: 150, beats: 2 }), ok({ dtMs: 150, beats: 2 })]];
+      const practice = Array.from({ length: 4 }, () => Array.from({ length: 10 }, () => ok({ dtMs: null, beats: 2 })));
+      expect(pickWeakness([...timed, ...practice])).toEqual({ kind: 'rhythm', noteBeats: 2, evidence: 3 });
+    });
   });
 });

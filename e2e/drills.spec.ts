@@ -17,7 +17,7 @@ test('tone line after a run; three sharp runs offer the air drill, which opens t
   await expect(page.getByTestId('stars')).toBeVisible({ timeout: (fixture.seconds + 10) * 1000 });
   await expect(page.getByTestId('tone-line')).toHaveText(/^Tone: \d+ % clean$/);
   const offer = page.getByTestId('drill-offer');
-  await expect(offer).toHaveText(/^30 s drill: Long tone: /);
+  await expect(offer).toHaveText(/^30 s drill · Long tone: /);
   await offer.click();
   await expect(page.getByTestId('air-needle')).toBeVisible();
   await expect(page.getByTestId('air-status')).toBeVisible();

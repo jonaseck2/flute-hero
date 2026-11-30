@@ -188,7 +188,7 @@ export function renderPlayScreen(
     marker: null,
     now: 0,
     blocks: 'solid',
-    cleanAt: new Array(n).fill(0),
+    cleanAt: toneFeature ? new Array(n).fill(0) : undefined,
   };
   let look: LevelLook = levelLook(level, staffOn, staffFeature);
   let mic: Mic | null = null;
@@ -328,8 +328,10 @@ export function renderPlayScreen(
   function resetNotes(): void {
     ds.status.fill('pending');
     ds.changedAt.fill(0);
-    ds.cleanAt!.fill(0);
-    canvas.dataset.cleanCount = '0';
+    if (ds.cleanAt) {
+      ds.cleanAt.fill(0);
+      canvas.dataset.cleanCount = '0';
+    }
     ds.current = 0;
     ds.marker = null;
     ds.played = null;
@@ -448,10 +450,10 @@ export function renderPlayScreen(
   function noteEnded(frames: ToneFrame[]): void {
     if (frames.length === 0) return;
     const r = toneLog?.onEnded(frames);
-    if (r?.clean && toneFeature) {
-      ds.cleanAt![r.index] = now();
+    if (r?.clean && ds.cleanAt) {
+      ds.cleanAt[r.index] = now();
       // DOM hook for e2e: the rings are canvas pixels.
-      canvas.dataset.cleanCount = String(ds.cleanAt!.filter((t) => t > 0).length);
+      canvas.dataset.cleanCount = String(ds.cleanAt.filter((t) => t > 0).length);
     }
   }
 
@@ -469,7 +471,7 @@ export function renderPlayScreen(
     const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
     if (resolved) {
       const dtMs = along ? Math.round((e.t - t0 - latencyS - along.noteTime(j.index)) * 1000) : null;
-      toneLog?.onHit(j.index, j.grade, dtMs);
+      toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry);
       const faster = steps?.onHit(j.index, j.firstTry) ?? null;
       if (faster !== null) {
         tempo = faster;

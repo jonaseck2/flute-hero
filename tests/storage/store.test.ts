@@ -204,7 +204,7 @@ describe('lastThemeUnlockWeek', () => {
 });
 
 describe('run stats', () => {
-  const st = (midi: number) => ({ midi, prevMidi: null, grade: 'perfect' as const, cents: 0, wobble: 1, clean: true, dtMs: 0, beats: 1 });
+  const st = (midi: number) => ({ midi, prevMidi: null, grade: 'perfect' as const, cents: 0, wobble: 1, clean: true, dtMs: 0, beats: 1, firstTry: true });
   it('keeps the last 10 runs and persists them', () => {
     const storage = fake();
     const s = createStore(storage);
@@ -220,6 +220,12 @@ describe('run stats', () => {
     expect(createStore(storage).getRunStats('a')).toEqual([]);
     expect(createStore(storage).getLevel('a')).toBe('hard');
     storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[{ midi: 'x' }], [st(60)]] } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
+  });
+  it('stats saved before firstTry existed load as firstTry true', () => {
+    const storage = fake();
+    const { firstTry: _drop, ...old } = st(60);
+    storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[old]] } }));
     expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
   });
 });

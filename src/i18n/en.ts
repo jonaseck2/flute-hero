@@ -116,7 +116,7 @@ export const en = {
     softStart: "Start notes with a soft 'tu'.",
     softer: 'A squeak or two — blow a little softer.',
   } as Record<string, string>,
-  drillOffer: (title: string) => `30 s drill: ${title}`,
+  drillOffer: (title: string) => `30 s drill · ${title}`,
   drillHeading: 'Drill',
   drillInfo: 'A short drill for one spot of the song.',
   drillNone: 'No drill yet. Play the song a few more times.',

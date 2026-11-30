@@ -13,18 +13,21 @@ export class RunToneLog {
   private owner: number | null = null;
   private grades: (Grade | null)[];
   private dts: (number | null)[];
+  private firsts: boolean[];
   private tone: (ToneSample | null)[];
 
   constructor(private notes: Note[]) {
     this.grades = notes.map(() => null);
     this.dts = notes.map(() => null);
+    this.firsts = notes.map(() => true);
     this.tone = notes.map(() => null);
   }
 
-  onHit(index: number, grade: Grade | null, dtMs: number | null): void {
+  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry = true): void {
     this.owner = index;
     this.grades[index] = grade;
     this.dts[index] = dtMs;
+    this.firsts[index] = firstTry;
   }
 
   onWrong(): void {
@@ -62,6 +65,7 @@ export class RunToneLog {
         clean: s ? isClean(s) : false,
         dtMs: this.dts[i]!,
         beats: n.beats,
+        firstTry: this.firsts[i]!,
       };
     });
   }

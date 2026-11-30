@@ -9,6 +9,7 @@ import { TONE } from './toneConfig';
 export type NoteStat = {
   midi: number; prevMidi: number | null; grade: Grade | null; cents: number; wobble: number;
   clean: boolean; dtMs: number | null; beats: number; // beats = the note's length
+  firstTry: boolean; // false: a Practice hit that needed retries (old data: true)
 };
 
 export type Weakness = {
@@ -22,7 +23,10 @@ export const MAX_RUNS = 10;
 export const MIN_RATE = 0.1;
 const DT_LIMIT = 120;
 
-const missed = (s: NoteStat): boolean => s.grade === null || s.grade === 'close';
+/** No clean hit: nothing sounded, or the pitch was off (air judges tone, so a retried hit still counts there). */
+const noHit = (s: NoteStat): boolean => s.grade === null || s.grade === 'close';
+/** noHit, or a Practice hit that needed retries. */
+const missed = (s: NoteStat): boolean => noHit(s) || !s.firstTry;
 
 /**
  * Occurrence per kind (counted over the last 10 runs):
@@ -31,6 +35,8 @@ const missed = (s: NoteStat): boolean => s.grade === null || s.grade === 'close'
  * - air: a note that was not missed and not clean, with |cents| > 25 (sharp/flat by sign) or wobble > 12.
  *   Key = direction; a wobbly note counts as 'wobble' only when its mean is inside +-25 cents.
  * - tonguing: a repeated note (prevMidi == midi) with grade null. One key for all pitches, so repeats on different notes add up (a single-pitch repeat ties with 'note' and loses).
+ * Practice: a hit that needed retries (firstTry false) is a miss for note, transition and tonguing. Practice has no
+ *   timing (dtMs null), so its notes are left out of the rhythm denominator.
  * - rhythm: a note with |dtMs| > 120. Key = note length + sign (early/late), so "consistently the same sign".
  * A key needs >= 3 occurrences and >= 10 % of its opportunities (transition: plays of that pair; note: plays of
  * that pitch; air: all notes; tonguing: repeated notes; rhythm: notes of that length).
@@ -80,19 +86,19 @@ export function pickWeakness(runs: NoteStat[][]): Weakness | null {
   const no = top(tally(runs, (s) => (missed(s) ? String(s.midi) : null)), (k) => count((s) => s.midi === Number(k)));
   if (no) cands.push({ kind: 'note', midi: Number(no[0]), evidence: no[1] });
   const airKey = (s: NoteStat): 'sharp' | 'flat' | 'wobble' | null => {
-    if (missed(s) || s.clean) return null;
+    if (noHit(s) || s.clean) return null;
     if (s.cents > TONE.cents) return 'sharp';
     if (s.cents < -TONE.cents) return 'flat';
     return s.wobble > TONE.wobble ? 'wobble' : null;
   };
   const air = top(tally(runs, airKey), () => all.length);
   if (air) cands.push({ kind: 'air', airDir: air[0], midi: modeMidi(runs, (s) => airKey(s) === air[0]), evidence: air[1] });
-  const tonKey = (s: NoteStat): 'all' | null => (s.prevMidi === s.midi && s.grade === null ? 'all' : null);
+  const tonKey = (s: NoteStat): 'all' | null => (s.prevMidi === s.midi && (s.grade === null || !s.firstTry) ? 'all' : null);
   const to = top(tally(runs, tonKey), () => count((s) => s.prevMidi === s.midi));
   if (to) cands.push({ kind: 'tonguing', midi: modeMidi(runs, (s) => tonKey(s) !== null), evidence: to[1] });
   const rh = top(
     tally(runs, (s) => (s.dtMs !== null && Math.abs(s.dtMs) > DT_LIMIT ? `${s.beats}${s.dtMs > 0 ? 'L' : 'E'}` : null)),
-    (k) => count((s) => s.beats === Number(k.slice(0, -1))),
+    (k) => count((s) => s.dtMs !== null && s.beats === Number(k.slice(0, -1))),
   );
   if (rh) cands.push({ kind: 'rhythm', noteBeats: Number(rh[0].slice(0, -1)), evidence: rh[1] });
   let best: Weakness | null = null;

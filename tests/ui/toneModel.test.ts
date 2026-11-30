@@ -25,7 +25,7 @@ describe('RunToneLog', () => {
     expect(log.onEnded(held(66, 1, 40))).toEqual({ index: 1, clean: false });
     const st = log.stats();
     expect(st).toHaveLength(3);
-    expect(st[0]).toMatchObject({ midi: 67, prevMidi: null, grade: 'perfect', clean: true, dtMs: null, beats: 1 });
+    expect(st[0]).toMatchObject({ midi: 67, prevMidi: null, grade: 'perfect', clean: true, dtMs: null, beats: 1, firstTry: true });
     expect(st[1]).toMatchObject({ midi: 66, prevMidi: 67, grade: 'great', clean: false, dtMs: 140, beats: 2 });
     expect(st[1]!.cents).toBeCloseTo(40, 5);
     expect(st[2]).toMatchObject({ midi: 66, prevMidi: 66, grade: null, clean: false, cents: 0, dtMs: null });
@@ -119,5 +119,14 @@ describe('drill route', () => {
   it('round-trips a song id', () => {
     expect(parseRoute(drillHref('a b'))).toEqual({ name: 'drill', id: 'a b' });
     expect(parseRoute('#/drill/xyz')).toEqual({ name: 'drill', id: 'xyz' });
+  });
+});
+
+describe('RunToneLog firstTry', () => {
+  it('stores whether a hit needed retries', () => {
+    const log = new RunToneLog([{ midi: 67, beat: 0, beats: 1 }, { midi: 69, beat: 1, beats: 1 }]);
+    log.onHit(0, 'good', null, false);
+    log.onHit(1, 'perfect', null);
+    expect(log.stats().map((s) => s.firstTry)).toEqual([false, true]);
   });
 });
