@@ -81,7 +81,14 @@ type Song  = { id: string; title: string; bpm: number; notes: Note[];
                source: 'recorded' | 'library'; libraryId?: string; createdAt: number };
 ```
 
-Beats are quarter notes. The quantiser grid is an eighth note (0.5 beat).
+Beats are quarter notes. A `Song` also stores `beatsPerBar` (3 or 4) for bar lines and a
+`pickupBeats` count for an upbeat. The children's songs use both 3/4 and 4/4, and many start on an
+upbeat.
+
+**Quantiser grid (my call):** the sheets include sixteenth notes (Vår tupp är död) and triplets
+(Blockflöjtsfest!). An eighth-note grid would distort both. The quantiser therefore picks per beat
+between a sixteenth-note grid and an eighth-note-triplet grid, whichever fits the onsets with the
+smaller error.
 
 ### Pitch detection
 
@@ -89,6 +96,12 @@ YIN runs on every animation frame with the spike settings above. One pure module
 `Float32Array` into `{ freq, clarity } | null`. A second module converts the frequency into a
 written MIDI note plus a cents offset. A note counts as **played** when the same MIDI note holds for
 at least 80 ms. A short hold filter stops single-frame flips from counting.
+
+**Repeated notes (my call):** a tongued repeat of the same note may never fall below the −45 dBFS
+gate. An onset detector therefore also starts a new note when the RMS level drops at least 6 dB below
+its running peak and then rises again within 150 ms. Recording uses this to split repeated notes.
+Practice mode uses it to require a fresh attack for the second of two equal notes. Synthetic tests
+cover this case, and real recordings (see Verification) confirm it.
 
 ### Play screen
 
@@ -107,6 +120,11 @@ at least 80 ms. A short hold filter stops single-frame flips from counting.
   it. The microphone is off during playback, so the game does not detect its own sound.
 - **End screen:** 1–3 stars, the longest streak, and an improvement note only when the result went
   up ("4 more notes than last time!"). A lower result shows only the encouragement and the stars.
+- **Scoring (my call):** the score is the share of notes played right **on the first try**. In
+  Practice, a first try is the first note detected while the song waits. In Play along, it is a
+  correct note inside the timing window. Stars: 1 star for finishing, 2 stars at ≥ 70%, 3 stars at
+  ≥ 90%. Progress stores the best result and the last result per song and mode. "Last time" compares
+  with the last result.
 
 ### Recording
 
@@ -124,7 +142,29 @@ at least 80 ms. A short hold filter stops single-frame flips from counting.
 
 ### Song recognition
 
-The library holds 20–30 traditional or public-domain melodies in a TypeScript data file. The matcher
+The library holds traditional or public-domain melodies in a TypeScript data file. Its core is the
+public-domain songs from the children's own sheet music (photographed 2026-11-30), transcribed from
+those sheets so the keys and versions match what they play:
+
+| In the library (public domain) | Source on the sheet |
+|---|---|
+| Jingle Bells | J. S. Pierpont, 1857 |
+| Nu tändas tusen juleljus | Emmy Köhler (died 1925) |
+| Vår tupp är död | Traditional |
+| Uti gröna lunden | Traditional, Sweden |
+| Ulv, räv och hare | French medieval ballad |
+| Vinden går i träden | Traditional, Brittany |
+| Nu grönskar det | J. S. Bach |
+| Skye Boat Song | Traditional |
+| French Branle | Traditional, France |
+| 300-årig koral | Traditional, Sweden, 1693 |
+
+**Not in the library (copyrighted or unknown author), recorded by the family instead:** Genom eld och
+vatten (Eriksson/Jadelius), Jag gör så att blommorna blommar (Riedel, 1971), Blockflöjtsfest! (Maria
+Larsson, 2023), Skye Dance (arrangement by Ronnie Larsson), Premiärlåten, Johanna, Ettan, Svärdsdans,
+Mörker på jorden, Pavane. A recording stays in the family's own browser. A share link sends it to
+one person and publishes nothing. The builder adds 10–15 more well-known Swedish traditional
+children's songs and carols to fill the library. The matcher
 compares **interval sequences** (semitone steps between consecutive notes), so the key does not
 matter. Duration ratios carry a lower weight. A local alignment (Smith-Waterman) allows a recording
 that starts mid-song, plays only part of the song or contains a wrong note. A match needs a score
@@ -143,6 +183,13 @@ limited to 4 KB and is sent with every page request.
 then base64url, into the URL fragment: `…/#song=<data>`. The browser never sends the fragment to the
 server. Opening such a link shows the song and **Save to my songs**. A 60-note song gives a link of
 about 250 characters.
+
+### Language and note names (my call, from the sheets)
+
+The interface is in Swedish. Lane labels use the letters the children wrote on their sheets: C D E
+F G A **B** (B, not H). Sharps show as F♯ and G♯ in the lanes, and as "Fiss" and "Giss" in hints,
+because the teacher's notes use those names. All strings live in one file, so English can be added
+later.
 
 ### Technology
 
@@ -169,5 +216,5 @@ about 250 characters.
 ## Left to the builder
 
 The visual theme and colours, the exact matcher weights and threshold, the binary share format, the
-choice of library songs (within the public-domain constraint), and the wording of encouragement
+extra library songs beyond the table above (within the public-domain constraint), and the wording of encouragement
 messages (within the anti-goals).
