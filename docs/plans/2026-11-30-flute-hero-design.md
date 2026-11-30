@@ -116,7 +116,7 @@ cover this case, and real recordings (see Verification) confirm it.
 ### Play screen
 
 - One lane per distinct note in the song, ordered by pitch, with note names at the bottom (*my call*:
-  showing only the notes the song uses keeps lanes wide on a tablet).
+  showing only the notes the song uses keeps lanes wide on a phone).
 - **Two modes (my call):**
   - **Practice:** the song waits at each note until it is played. There is no time pressure. This is
     the default.
@@ -144,7 +144,7 @@ cover this case, and real recordings (see Verification) confirm it.
 3. **Tempo estimate:** the game tests candidate tempos from 50 to 160 BPM and picks the one with the
    smallest total quantisation error of the note onsets, preferring simpler grids. If a count-in was
    used, its tempo is the starting estimate.
-4. **Quantise:** each onset and length snaps to the nearest eighth note. The result is previewed as
+4. **Quantise:** each onset and length snaps to the quantiser grid (see Song model). The result is previewed as
    lanes, with Listen, a tempo slider, a title field, **Save** and **Record again**.
 5. **Recognise:** the melody is compared with the built-in library (see below). On a match, the game
    asks "Sounds like *Twinkle Twinkle* — use the standard version?" A yes stores the library version,
@@ -191,8 +191,8 @@ above a threshold tuned in tests. Below the threshold, the game offers no sugges
 
 ### Storage
 
-One browser is one player. `localStorage` key `flute-hero.v1` holds `{ songs: Song[], progress: Record<songId, { bestStars,
-bestStreak, plays }> }`. Every read and write is wrapped in `try/catch`. If storage is unavailable, the
+One browser is one player. `localStorage` key `flute-hero.v1` holds `{ songs: Song[], progress }`, where progress keeps the
+best result, the last result and a play count per song and mode (see Scoring). Every read and write is wrapped in `try/catch`. If storage is unavailable, the
 game still runs and shows "songs will not be saved in this browser". A cookie was rejected: it is
 limited to 4 KB and is sent with every page request.
 
