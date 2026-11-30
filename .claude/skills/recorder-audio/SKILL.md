@@ -14,5 +14,6 @@ Design-driving facts for Flute Hero pitch detection. They outlive the plan that 
 - **Spike result.** 95–100% detected while sounding, on a Mac, 2026-11-30. YIN alone is enough.
 - **Rejected: approach C (CREPE, an ML pitch model).** The spike result removes the need, and a model adds load time and size on a phone. Revisit if any device drops below 90%.
 - **Target device.** Android Chrome, one phone per child. The real-phone check (play G, A, B, a scale and one song on the pitch test page) is still open. Record the phone model and result here.
+- **Polyphony spike tooling.** `poly-test.html` records takes. `src/poly/verify.ts` checks them against the score, and `npm run poly:verify -- <dir>` prints pass/fail. Runbook: `docs/runbooks/poly-test.md`. Two verifier facts found on synthetic duets (2026-11-30). A harmonic-sum salience credits an absent note an octave below a sounding one, so the h1 amplitude must clear its own threshold. A partner note within ±94 Hz (1024-sample main lobe) hides a narrowband onset, so those onsets are skipped, not measured.
 - **Test fixtures.** `tests/helpers/tone.ts` synthesises tones with harmonics and noise. YIN tests cover sounding MIDI 72–98 within ±10 cents.
 - **Sheet photos.** Task 5 states that the sheet photos are not committed to the repository.
