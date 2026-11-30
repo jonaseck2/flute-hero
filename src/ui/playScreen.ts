@@ -110,6 +110,7 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
   let lastFrame = 0;
   let hintUntil = 0;
   let raf = 0;
+  let finishAt = 0;
   let disposed = false;
 
   const now = (): number => performance.now() / 1000;
@@ -155,6 +156,8 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
 
   function toIdle(): void {
     stopAll();
+    finishAt = 0;
+    hintUntil = 0;
     phase = 'idle';
     practice = null;
     along = null;
@@ -267,7 +270,6 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     });
   }
 
-  let finishAt = 0;
   function frame(): void {
     if (disposed) return;
     const t = now();
@@ -284,20 +286,20 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     } else if (phase === 'running' && along) {
       const st = t - t0;
       ds.pos = st * bps();
-      for (const i of along.tick(st)) {
+      for (const i of along.tick(st - 0.1)) {
         ds.status[i] = 'missed';
         ds.changedAt[i] = t;
       }
       let next = -1;
       for (let i = 0; i < n; i++) {
-        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - 0.25) {
+        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - 0.35) {
           next = i;
           break;
         }
       }
       ds.current = next;
       nextName.textContent = next < 0 ? '✓' : label(song.notes[next]!.midi);
-      if (along.done(st) && !finishAt) finishAt = t + 0.9;
+      if (along.done(st - 0.1) && !finishAt) finishAt = t + 0.9;
     } else if (phase === 'listening') {
       ds.pos = (t - t0) * bps();
       const sounding = song.notes.find((nt) => ds.pos >= nt.beat && ds.pos < nt.beat + nt.beats * 0.9);

@@ -80,6 +80,13 @@ describe('PlayAlong', () => {
     expect(a.onEvent(on(0, 60), 0.2)).toMatchObject({ kind: 'hit', firstTry: false });
     expect(a.result().firstTry).toBe(0);
   });
+  it('wrong onset then correct onset 0.1 s later is a hit (not firstTry), never missed', () => {
+    const a = new PlayAlong(mk([60, 62]), 1); // note 1 at 1.0 s
+    expect(a.onEvent(on(0, 70), 0.9)).toMatchObject({ kind: 'wrong', index: 1 });
+    expect(a.onEvent(on(0, 62), 1.0)).toMatchObject({ kind: 'hit', index: 1, firstTry: false });
+    expect(a.tick(5)).toEqual([0]);
+    expect(a.result()).toMatchObject({ total: 2, firstTry: 0 });
+  });
   it('tick reports skipped notes once', () => {
     const a = new PlayAlong(mk([60, 62]), 1);
     expect(a.tick(0.2)).toEqual([]);
