@@ -1,0 +1,81 @@
+import type { Song } from '../song/types';
+import type { Store } from '../storage/store';
+import { sv } from '../i18n/sv';
+import { el, backLink } from './dom';
+import { laneHue } from './lanes';
+import { playHref } from './router';
+import { starRow } from './stars';
+
+/** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
+function noteStrip(song: Song): HTMLElement {
+  const lanes = [...new Set(song.notes.map((n) => n.midi))].sort((a, b) => a - b);
+  const strip = el('span', { class: 'strip', 'aria-hidden': 'true' });
+  const lo = lanes[0] ?? 60;
+  const hi = lanes[lanes.length - 1] ?? 60;
+  for (const m of lanes) {
+    const tick = el('i');
+    tick.style.background = `hsl(${laneHue(m)}, 80%, 64%)`;
+    tick.style.height = `${8 + (hi > lo ? ((m - lo) / (hi - lo)) * 14 : 7)}px`;
+    strip.append(tick);
+  }
+  return strip;
+}
+
+function row(song: Song, store: Store): HTMLElement {
+  const bestStars = Math.max(
+    store.getProgress(song.id, 'practice')?.best.stars ?? 0,
+    store.getProgress(song.id, 'playalong')?.best.stars ?? 0,
+  );
+  const [num, den] = song.timeSig;
+  return el(
+    'li',
+    {},
+    el(
+      'a',
+      { class: 'song', href: playHref(song.id), testid: `song-${song.id}` },
+      el(
+        'span',
+        { class: 'song-main' },
+        el('span', { class: 'song-name', text: song.title }),
+        el('span', { class: 'song-meta', text: `${num}/${den}   ${sv.notes(song.notes.length)}` }),
+      ),
+      noteStrip(song),
+      bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
+    ),
+  );
+}
+
+export function renderSongList(root: HTMLElement, store: Store): void {
+  const songs = store.listSongs();
+  const mine = songs.filter((s) => s.source === 'recorded');
+  const lib = songs.filter((s) => s.source !== 'recorded');
+  root.replaceChildren(
+    el(
+      'section',
+      { class: 'list' },
+      el(
+        'header',
+        { class: 'list-head' },
+        el('h1', { class: 'brand', text: sv.appName }),
+        el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: sv.record }),
+      ),
+      !store.persistent && el('p', { class: 'notice', role: 'status', text: sv.notPersistent }),
+      mine.length > 0 && el('h2', { text: sv.mySongs }),
+      mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store))),
+      el('h2', { text: sv.library }),
+      el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store))),
+      el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: sv.micTest })),
+    ),
+  );
+}
+
+export function renderPlaceholder(root: HTMLElement, title: string, text: string): void {
+  root.replaceChildren(
+    el(
+      'section',
+      { class: 'placeholder' },
+      el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: title })),
+      el('p', { class: 'notice', text }),
+    ),
+  );
+}
