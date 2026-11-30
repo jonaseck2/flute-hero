@@ -5,8 +5,8 @@ export type Accidental = '♯' | '♭' | '♮' | null;
 /** Natural pitch class per letter C D E F G A B. */
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 /** Letter indices (C=0) in key-signature order. */
-const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6];
-const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];
+export const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6];
+export const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];
 /** Diatonic number of E4, the bottom line. */
 const E4 = 4 * 7 + 2;
 
@@ -53,4 +53,18 @@ export function barBeats(song: Song): number[] {
 
 export function headKind(beats: number): 'filled' | 'open' {
   return beats >= 2 ? 'open' : 'filled';
+}
+
+/** Half-open index range [lo, hi) of the sorted beats that lie within [from, to]. */
+export function visibleRange(sortedBeats: number[], from: number, to: number): [number, number] {
+  const bound = (v: number, strict: boolean): number => {
+    let lo = 0, hi = sortedBeats.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const b = sortedBeats[mid]!;
+      if (strict ? b <= v : b < v) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  };
+  return [bound(from, false), bound(to, true)];
 }

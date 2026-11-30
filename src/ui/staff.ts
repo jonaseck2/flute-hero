@@ -1,6 +1,6 @@
 import type { Song } from '../song/types';
 import { laneHue } from './lanes';
-import { staffY, ledgerLines, barBeats, headKind, keyAlter } from './staffLayout';
+import { staffY, ledgerLines, barBeats, headKind, visibleRange, SHARP_ORDER, FLAT_ORDER } from './staffLayout';
 
 const INK = '240, 242, 255';
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
@@ -12,6 +12,10 @@ export class StaffView {
   private g: CanvasRenderingContext2D;
   private w = 0;
   private h = 0;
+  private cw = -1;
+  private ch = -1;
+  private cdpr = -1;
+  private cache = new WeakMap<Song, { bars: number[]; beats: number[] }>();
 
   constructor(private canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d')!;
@@ -20,6 +24,9 @@ export class StaffView {
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    this.cw = this.canvas.clientWidth;
+    this.ch = this.canvas.clientHeight;
+    this.cdpr = dpr;
     this.w = Math.max(1, r.width);
     this.h = Math.max(1, r.height);
     this.canvas.width = Math.round(this.w * dpr);
@@ -29,7 +36,15 @@ export class StaffView {
 
   /** `pos` = beat at the playhead, `current` = index of the note to play (or -1). */
   draw(song: Song, pos: number, current: number, opacity: number, _now: number): void {
-    if (this.w <= 1) this.resize();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (this.w <= 1 || this.canvas.clientWidth !== this.cw || this.canvas.clientHeight !== this.ch || dpr !== this.cdpr) {
+      this.resize();
+    }
+    let c = this.cache.get(song);
+    if (!c) {
+      c = { bars: barBeats(song), beats: song.notes.map((n) => n.beat) };
+      this.cache.set(song, c);
+    }
     const { g, w, h } = this;
     g.clearRect(0, 0, w, h);
     if (w < 40 || h < 40 || opacity <= 0) return;
@@ -55,16 +70,18 @@ export class StaffView {
 
     g.strokeStyle = `rgba(${INK}, 0.55)`;
     g.lineWidth = 1.5;
-    for (const b of barBeats(song)) {
-      const x = xOf(b);
-      if (x < left || x > w) continue;
+    const beatAt = (x: number): number => pos + (x - playX) / ppb;
+    const [b0, b1] = visibleRange(c.bars, beatAt(left), beatAt(w));
+    for (let bi = b0; bi < b1; bi++) {
+      const x = xOf(c.bars[bi]!);
       g.beginPath(); g.moveTo(x, yOf(0)); g.lineTo(x, yOf(8)); g.stroke();
     }
 
     const noteR = gap * 0.62;
-    song.notes.forEach((n, i) => {
+    const [n0, n1] = visibleRange(c.beats, beatAt(left - 30), beatAt(w + 30));
+    for (let i = n0; i < n1; i++) {
+      const n = song.notes[i]!;
       const x = xOf(n.beat);
-      if (x < left - 30 || x > w + 30) return;
       const { step, accidental } = staffY(n.midi, song.keySig);
       const y = yOf(step);
       const isCur = i === current;
@@ -90,7 +107,7 @@ export class StaffView {
       const sx = down ? x - noteR * 1.05 : x + noteR * 1.05;
       g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(sx, y); g.lineTo(sx, down ? y + gap * 3.3 : y - gap * 3.3); g.stroke();
-    });
+    }
     g.restore();
 
     // Staff lines.
@@ -100,17 +117,16 @@ export class StaffView {
       g.beginPath(); g.moveTo(8, yOf(l * 2)); g.lineTo(w - 8, yOf(l * 2)); g.stroke();
     }
 
-    // Fixed clef and key signature on a plain backdrop.
+    // Fixed clef and key signature (drawn after the clipped scroll area).
     g.fillStyle = `rgba(${INK}, 0.9)`;
     g.font = `${gap * 6.4}px ${FONT}`;
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillText('\u{1D11E}', 10, yOf(-1.2));
     const steps = song.keySig > 0 ? SHARP_STEPS : FLAT_STEPS;
-    const letters = song.keySig > 0 ? [3, 0, 4, 1, 5, 2, 6] : [6, 2, 5, 1, 4, 0, 3];
+    const letters = song.keySig > 0 ? SHARP_ORDER : FLAT_ORDER;
     g.font = `700 ${gap * 1.9}px ${FONT}`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let k = 0; k < nSig; k++) {
-      if (keyAlter(letters[k]!, song.keySig) === 0) continue;
       g.fillText(song.keySig > 0 ? '♯' : '♭', 12 + gap * 3.2 + k * gap * 0.9, yOf(steps[k]!));
     }
 
