@@ -44,11 +44,13 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const featureRows = FEATURES.map((f) => {
     const box = el('input', { type: 'checkbox', testid: `feature-${f.id}`, id: `feature-${f.id}`, checked: s.features[f.id] });
     box.addEventListener('change', () => {
-      store.setSettings({ features: { [f.id]: box.checked } as never });
+      store.setSettings({ features: { [f.id]: box.checked } });
+      if (f.id === 'themes') applyTheme(isOn(store, 'themes') ? store.getSettings().theme : 'default');
       onChange();
       // Rebuild so dependent rows (goal, themes, staff default) appear or vanish.
       close();
       openSettingsSheet(store, onChange);
+      document.querySelector<HTMLElement>(`[data-testid="feature-${f.id}"]`)?.focus();
     });
     return el('label', { class: 'check', for: `feature-${f.id}` }, box,
       el('span', {}, el('span', { text: f.label }), el('small', { class: 'help', text: ` ${f.help}` })));

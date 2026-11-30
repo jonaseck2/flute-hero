@@ -67,9 +67,9 @@ describe('features', () => {
     expect(isOn(s, 'staff')).toBe(true);
   });
 
-  it('with the staff feature off, Hard still shows its blocks and no staff', () => {
-    expect(levelLook('hard', true, false)).toEqual({ staff: 0, blocks: 'outline' });
-    expect(levelLook('hard', false, false)).toEqual({ staff: 0, blocks: 'outline' });
+  it('with the staff feature off, Hard shows solid blocks and no staff', () => {
+    expect(levelLook('hard', true, false)).toEqual({ staff: 0, blocks: 'solid' });
+    expect(levelLook('hard', false, false)).toEqual({ staff: 0, blocks: 'solid' });
     expect(levelLook('easy', true, false).staff).toBe(0);
     expect(levelLook('hard', true).staff).toBe(1);
   });

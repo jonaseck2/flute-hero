@@ -24,7 +24,7 @@ export interface Store {
   addPracticeSeconds(isoDate: string, s: number): void;
   getPracticeSeconds(): Record<string, number>;
   getSettings(): Settings;
-  setSettings(p: Partial<Settings>): void;
+  setSettings(p: Partial<Omit<Settings, 'features'>> & { features?: Partial<Record<FeatureId, boolean>> }): void;
   getThemes(): string[];
   unlockTheme(t: string): void;
   offerShown(songId: string, l: Level): boolean;
