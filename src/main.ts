@@ -5,6 +5,7 @@ import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
+import { renderDrillScreen } from './ui/drillScreen';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
 import { isOn } from './features';
@@ -37,6 +38,9 @@ function render(): void {
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
     }
+    case 'drill':
+      cleanup = renderDrillScreen(root, store, r.id);
+      break;
     case 'record':
       cleanup = renderRecordScreen(root, store);
       break;

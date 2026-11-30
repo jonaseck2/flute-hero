@@ -330,3 +330,29 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 }
 .sheet h3 { margin: 14px 0 4px; font-size: 18px; }
 .sheet .help { display: block; font-size: 14px; color: var(--muted, var(--text)); opacity: 0.75; }
+
+/* ---- tone and drills. Gold is praise only; nothing marks an unclean note. */
+.end-tone { margin: 16px 0 0; display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 650; }
+.end-tone-dot { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--amber); }
+.end-tip { margin: 4px 0 0; max-width: 320px; font-size: 16px; color: var(--muted); }
+.drill-offer { margin-top: 14px; }
+.end .drill-offer { width: min(100%, 360px); }
+
+.air-body { padding: 4px 16px 24px; display: grid; gap: 12px; }
+.air-note { margin: 8px 0 0; text-align: center; font-size: 64px; font-weight: 800; line-height: 1; font-variation-settings: 'opsz' 96; }
+.air-gauge { position: relative; height: 72px; margin-top: 8px; border-radius: 16px; background: var(--surface); overflow: hidden; }
+.air-band { position: absolute; top: 0; bottom: 0; background: rgba(110, 220, 150, 0.28); border-left: 2px solid rgba(110, 220, 150, 0.7); border-right: 2px solid rgba(110, 220, 150, 0.7); }
+.air-centre { position: absolute; left: 50%; top: 12px; bottom: 12px; width: 2px; margin-left: -1px; background: rgba(238, 240, 255, 0.35); }
+.air-needle-pin {
+  position: absolute; top: 6px; bottom: 6px; width: 6px; margin-left: -3px; border-radius: 3px;
+  background: #9aa0c8; transition: left 60ms linear, background-color 160ms;
+}
+.air-needle-pin.in { background: #6edc96; }
+.air-needle-pin.idle { opacity: 0.35; }
+.air-ends { display: flex; justify-content: space-between; margin: -6px 6px 0; font-size: 18px; color: var(--muted); }
+.air-status { margin: 0; text-align: center; font-size: 24px; font-weight: 700; min-height: 1.4em; }
+.air-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.air-track { height: 10px; border-radius: 5px; background: var(--surface-hi); overflow: hidden; }
+.air-fill { height: 100%; width: 0; background: var(--amber); transition: width 80ms linear; }
+.air-held { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.air-body .loop-done { padding: 8px 0 0; }

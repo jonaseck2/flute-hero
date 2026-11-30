@@ -20,6 +20,9 @@ import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
 import { playHref, loopHref, type BarRange } from './router';
+import { RunToneLog, TempoSteps } from './toneModel';
+import type { ToneFrame } from '../audio/tracker';
+import type { Drill } from '../game/drills';
 import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
@@ -29,6 +32,11 @@ const LEGEND_S = 3;
 const LEGEND_PX = 72;
 const FLUSH_S = 10;
 const CLOSE_INK = '#a6abd6';
+/** Notes per unit of a transition drill (the pair four times). */
+const PAIR_UNIT = 8;
+
+/** A drill run: the drill song in Practice, no grades stored, a link back to the source song at the end. */
+export type DrillRun = { kind: Drill['kind']; sourceId: string };
 
 /**
  * Song screen: setup (level, mode, Listen, Start, "More" with tempo), then the lanes and staff while playing.
@@ -40,11 +48,13 @@ export function renderPlayScreen(
   song: Song,
   initialMode: Mode,
   bars?: BarRange,
+  drill?: DrillRun,
 ): () => void {
   const loop = bars ? loopSong(song, bars) : null;
   const active = loop ?? song;
-  let mode: Mode = loop ? 'practice' : initialMode;
-  let level: Level = store.getLevel(song.id);
+  let mode: Mode = loop || drill ? 'practice' : initialMode;
+  let level: Level = store.getLevel(drill ? drill.sourceId : song.id);
+  const toneFeature = isOn(store, 'tone');
   let tempo = LEVELS[level].tempo;
   const staffFeature = isOn(store, 'staff');
   const legendFeature = isOn(store, 'legend');
@@ -94,10 +104,12 @@ export function renderPlayScreen(
     'div',
     { class: 'setup' },
     el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
-    loop
-      ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
-      : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
-    !loop && modeInfo,
+    drill
+      ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })
+      : loop
+        ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
+        : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
+    !loop && !drill && modeInfo,
     more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
@@ -133,6 +145,14 @@ export function renderPlayScreen(
     el('p', { class: 'loop-done-text', text: en.loopDone }),
     fullLink,
   );
+  const drillDone =
+    drill &&
+    el(
+      'div',
+      { class: 'loop-done', testid: 'drill-done', hidden: true },
+      el('p', { class: 'loop-done-text', text: en.drillDone }),
+      el('a', { class: 'btn primary', testid: 'drill-to-song', href: playHref(drill.sourceId, 'practice'), text: en.drillToSong }),
+    );
   const screen = el(
     'section',
     { class: 'play' },
@@ -145,6 +165,7 @@ export function renderPlayScreen(
     ),
     setup,
     loopDone,
+    drillDone,
     readout,
     stage,
   );
@@ -167,6 +188,7 @@ export function renderPlayScreen(
     marker: null,
     now: 0,
     blocks: 'solid',
+    cleanAt: new Array(n).fill(0),
   };
   let look: LevelLook = levelLook(level, staffOn, staffFeature);
   let mic: Mic | null = null;
@@ -175,6 +197,9 @@ export function renderPlayScreen(
   let synth: { stop(): void } | null = null;
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
+  let tracker: NoteTracker | null = null;
+  let toneLog: RunToneLog | null = null;
+  let steps: TempoSteps | null = null;
   let combo = new Combo();
   let score = 0;
   let latencyS = 0;
@@ -233,7 +258,7 @@ export function renderPlayScreen(
   function setLevel(l: Level): void {
     if (phase !== 'idle') return;
     level = l;
-    store.setLevel(song.id, l);
+    if (!drill) store.setLevel(song.id, l);
     tempo = LEVELS[l].tempo;
     showTempo();
     levelBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(LEVEL_ORDER[i] === l)));
@@ -244,7 +269,8 @@ export function renderPlayScreen(
   function setMode(m: Mode): void {
     if (phase !== 'idle') return;
     mode = m;
-    history.replaceState(null, '', bars && loop ? loopHref(song.id, bars.fromBeat, bars.toBeat) : playHref(song.id, m));
+    // A drill keeps its own #/drill/ address.
+    if (!drill) history.replaceState(null, '', bars && loop ? loopHref(song.id, bars.fromBeat, bars.toBeat) : playHref(song.id, m));
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
@@ -302,6 +328,7 @@ export function renderPlayScreen(
   function resetNotes(): void {
     ds.status.fill('pending');
     ds.changedAt.fill(0);
+    ds.cleanAt!.fill(0);
     ds.current = 0;
     ds.marker = null;
     ds.played = null;
@@ -380,7 +407,10 @@ export function renderPlayScreen(
     if (disposed) return stopMic();
     releaseWake = holdWakeLock();
     resetNotes();
-    const tracker = new NoteTracker();
+    const tr = new NoteTracker();
+    tracker = tr;
+    toneLog = new RunToneLog(active.notes);
+    steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
     combo = new Combo();
     score = 0;
     if (mode === 'practice') {
@@ -403,22 +433,45 @@ export function renderPlayScreen(
     lastFrame = now();
     clock.start(now());
     unsub = mic.frames((f) => {
-      const evs = tracker.push(f);
-      ds.played = tracker.current();
+      const evs = tr.push(f);
+      // The ended frames belong to the note before these events.
+      noteEnded(tr.endedFrames());
+      ds.played = tr.current();
       for (const e of evs) onEvent(e);
     });
   });
 
   stopBtn.addEventListener('click', toIdle);
 
+  /** Tone of a note that just ended. A clean note gets a gold ring (tone feature on). */
+  function noteEnded(frames: ToneFrame[]): void {
+    if (frames.length === 0) return;
+    const r = toneLog?.onEnded(frames);
+    if (r?.clean && toneFeature) ds.cleanAt![r.index] = now();
+  }
+
   function onEvent(e: TrackEvent): void {
     let j: GradedJudgement | null = null;
     if (practice) j = practice.onEvent(e);
     else if (along) j = along.onEvent(e, e.t - t0);
-    if (!j) return;
+    if (e.type === 'release') toneLog?.onRelease();
+    if (!j) {
+      if (e.type === 'onset') toneLog?.onWrong();
+      return;
+    }
     const t = now();
     // A hit, or (Play along) the right pitch 250–400 ms off, resolves the note.
     const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
+    if (resolved) {
+      const dtMs = along ? Math.round((e.t - t0 - latencyS - along.noteTime(j.index)) * 1000) : null;
+      toneLog?.onHit(j.index, j.grade, dtMs);
+      const faster = steps?.onHit(j.index, j.firstTry) ?? null;
+      if (faster !== null) {
+        tempo = faster;
+        hintText.textContent = en.drillFaster;
+        hintUntil = t + 1.5;
+      }
+    } else toneLog?.onWrong();
     if (along) {
       score += j.points;
       if (resolved && j.grade) combo.hit(j.grade);
@@ -429,8 +482,10 @@ export function renderPlayScreen(
     if (resolved) {
       ds.status[j.index] = 'hit';
       ds.changedAt[j.index] = t;
-      hintText.textContent = '';
-      hintUntil = 0;
+      if (hintText.textContent !== en.drillFaster) {
+        hintText.textContent = '';
+        hintUntil = 0;
+      }
     } else {
       const fb = practiceFeedback(j.kind === 'close' ? 'close' : 'wrong', j.expected, j.played);
       if (practice && fb.label) popGrade(fb.label, CLOSE_INK);
@@ -466,9 +521,24 @@ export function renderPlayScreen(
     if (loop) return loopPass();
     const engine = practice ?? along;
     if (!engine) return;
+    // The last note is still held: its frames so far are its tone.
+    if (tracker) noteEnded(tracker.heldFrames());
+    if (drill && drillDone) {
+      stopAll();
+      phase = 'done';
+      readout.hidden = true;
+      setup.hidden = true;
+      drillDone.hidden = false;
+      screen.classList.remove('running');
+      showLegend(null);
+      ds.current = -1;
+      return;
+    }
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
+    if (toneLog) store.addRunStats(song.id, toneLog.stats());
+    const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
     if (summary) store.setSettings({ latencyMs: nextLatency(store.getSettings().latencyMs, summary.dts) });
     phase = 'idle';
@@ -483,6 +553,7 @@ export function renderPlayScreen(
       level,
       tempo,
       store,
+      tone,
       onAgain: () => {
         dispose();
         cleanupRef.current = renderPlayScreen(root, store, song, mode);

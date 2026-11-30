@@ -9,7 +9,11 @@ import type { Store } from '../storage/store';
 import { isOn } from '../features';
 import { endView, themeDrawDue } from './endModel';
 import { localIsoDate } from './playModel';
-import { loopHref } from './router';
+import { drillHref, loopHref } from './router';
+import { toneTip, type ToneSample } from '../game/tone';
+import { pickWeakness } from '../game/weakness';
+import { makeDrill } from '../game/drills';
+import { tonePct } from './toneModel';
 
 export function renderEndScreen(
   root: HTMLElement,
@@ -18,6 +22,8 @@ export function renderEndScreen(
     /** Play along only. */
     summary?: RunSummary; level?: Level; tempo?: number;
     store?: Store; rand?: () => number;
+    /** Tone of the notes of this run; undefined when tone feedback is off. */
+    tone?: ToneSample[];
   },
 ): void {
   const { result } = o;
@@ -43,7 +49,9 @@ export function renderEndScreen(
       // Practice: no raw score here, a lower count than last time must never appear.
       !along && result.streak > 0 &&
         el('dl', { class: 'end-facts' }, el('div', {}, el('dt', { text: en.factStreak }), el('dd', { text: en.inARow(result.streak) }))),
+      ...tonePanel(o.tone),
       ...extra,
+      o.store && drillOffer(o.store, o.song),
       el('div', { class: 'end-spacer' }),
       el('div', { class: 'end-actions' }, again, el('a', { class: 'btn ghost', href: '#/', text: en.toSongs })),
     ),
@@ -142,4 +150,23 @@ function alongPanel(o: {
     offer,
     loop,
   ];
+}
+
+/** "Tone: N % clean" and one calm tip for the most common problem. Nothing without measured notes. */
+function tonePanel(samples: ToneSample[] | undefined): (HTMLElement | false)[] {
+  const pct = samples ? tonePct(samples) : null;
+  if (!samples || pct === null) return [];
+  const tip = toneTip(samples);
+  return [
+    el('p', { class: 'end-tone', testid: 'tone-line' }, el('span', { class: 'end-tone-dot', 'aria-hidden': 'true' }), en.toneLine(pct)),
+    tip !== null && el('p', { class: 'end-tip', testid: 'tone-tip', text: en.toneTips[tip] }),
+  ];
+}
+
+/** One drill for the weakest spot over the last runs, when there is enough evidence (drills feature on). */
+function drillOffer(store: Store, song: Song): HTMLElement | false {
+  if (!isOn(store, 'drills') || song.notes.length === 0) return false;
+  const w = pickWeakness(store.getRunStats(song.id));
+  if (!w) return false;
+  return el('a', { class: 'btn ghost drill-offer', testid: 'drill-offer', href: drillHref(song.id), text: en.drillOffer(makeDrill(w, song).title) });
 }
