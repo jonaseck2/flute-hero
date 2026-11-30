@@ -93,4 +93,111 @@ describe('store', () => {
     expect(s.getProgress('x', 'practice')).toBeUndefined();
     expect(s.getProgress('y', 'practice')).toBeUndefined();
   });
+
+  describe('v2 fields', () => {
+    const run = (score: number, tempo = 1) => ({ score, stars: 2 as const, date: '2026-11-30', perfect: 1, great: 1, good: 1, tempo });
+    it('a v1 blob keeps songs and progress and defaults the rest', () => {
+      const st = fake();
+      const prog = { best: res(8), last: res(7), plays: 3 };
+      st.setItem('flute-hero.v1', JSON.stringify({ songs: [song('mine', 5)], progress: { 'mine:practice': prog } }));
+      const s = createStore(st);
+      expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
+      expect(s.getProgress('mine', 'practice')).toEqual(prog);
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getThemes()).toEqual(['default']);
+      expect(s.getLevel('mine')).toBe('easy');
+      expect(s.getRuns('mine', 'hard')).toEqual([]);
+      expect(s.getMastery('mine', 'hard')).toBe(0);
+      expect(s.getPracticeSeconds()).toEqual({});
+      expect(s.offerShown('mine', 'easy')).toBe(false);
+    });
+    it('records runs, ranks them and persists', () => {
+      const st = fake();
+      const s = createStore(st);
+      expect(s.recordRun('a', 'hard', run(100), 0.6, 1)).toEqual({ rank: 1, masteryRose: 0.6 });
+      expect(s.recordRun('a', 'hard', run(50), 0.4, 1)).toEqual({ rank: 2, masteryRose: 0 });
+      expect(s.getMastery('a', 'hard')).toBe(0.6);
+      const s2 = createStore(st);
+      expect(s2.getRuns('a', 'hard').map((r) => r.score)).toEqual([100, 50]);
+      expect(s2.getMastery('a', 'hard')).toBe(0.6);
+    });
+    it('sorts loaded runs before cutting, and getRuns returns a copy', () => {
+      const st = fake();
+      const s = createStore(st);
+      for (const sc of [10, 20, 30, 40, 50]) s.recordRun('a', 'hard', run(sc), 0.1, 1);
+      const raw = JSON.parse(st.getItem(st.key(0)!)!);
+      raw.runs['a:hard'] = [...raw.runs['a:hard']].reverse().concat({ ...raw.runs['a:hard'][0], score: 99 });
+      st.setItem(st.key(0)!, JSON.stringify(raw));
+      const t = createStore(st);
+      expect(t.getRuns('a', 'hard').map((r) => r.score)).toEqual([99, 50, 40, 30, 20]);
+      t.getRuns('a', 'hard').length = 0;
+      expect(t.getRuns('a', 'hard')).toHaveLength(5);
+    });
+    it('ignores an invalid goal', () => {
+      const s = createStore(fake());
+      s.setSettings({ goal: { minutes: 7, days: 9 } as never });
+      expect(s.getSettings().goal).toEqual({ minutes: 10, days: 5 });
+    });
+    it('a slow run on Hard changes nothing', () => {
+      const s = createStore(fake());
+      expect(s.recordRun('a', 'hard', run(999, 0.5), 1, 1)).toEqual({ rank: null, masteryRose: 0 });
+      expect(s.getRuns('a', 'hard')).toEqual([]);
+      expect(s.getMastery('a', 'hard')).toBe(0);
+    });
+    it('settings, themes, offers, practice seconds and levels round-trip', () => {
+      const st = fake();
+      const s = createStore(st);
+      s.setLevel('a', 'medium');
+      s.addPracticeSeconds('2026-11-30', 60);
+      s.addPracticeSeconds('2026-11-30', 30);
+      s.unlockTheme('hav');
+      s.setSettings({ staff: false, latencyMs: 999, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      s.markOffer('a', 'easy');
+      const t = createStore(st);
+      expect(t.getLevel('a')).toBe('medium');
+      expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
+      expect(t.getThemes()).toEqual(['default', 'hav']);
+      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      expect(t.offerShown('a', 'easy')).toBe(true);
+    });
+    it('drops malformed v2 entries and defaults them', () => {
+      const st = fake();
+      st.setItem('flute-hero.v1', JSON.stringify({
+        songs: [], progress: {},
+        levels: { a: 'expert', b: 'hard' },
+        runs: { 'a:hard': [run(1), { score: 'x' }], 'b:hard': 'nope' },
+        mastery: { 'a:hard': 'x', 'b:hard': 0.5 },
+        themes: { unlocked: ['hav', 'nonsuch', 7], active: 'skog' },
+        goal: { minutes: 7, days: 9 },
+        settings: { staff: 'yes', latencyMs: 'x' },
+        practiceSeconds: { '2026-11-30': -5, '2026-12-01': 60 },
+        offers: { 'a:easy': true, 'b:easy': 1 },
+      }));
+      const s = createStore(st);
+      expect(s.getLevel('a')).toBe('easy');
+      expect(s.getLevel('b')).toBe('hard');
+      expect(s.getRuns('a', 'hard')).toHaveLength(1);
+      expect(s.getRuns('b', 'hard')).toEqual([]);
+      expect(s.getMastery('a', 'hard')).toBe(0);
+      expect(s.getMastery('b', 'hard')).toBe(0.5);
+      expect(s.getThemes()).toEqual(['default', 'hav']);
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default' });
+      expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
+      expect(s.offerShown('a', 'easy')).toBe(true);
+      expect(s.offerShown('b', 'easy')).toBe(false);
+    });
+  });
+});
+
+describe('lastThemeUnlockWeek', () => {
+  it('defaults to null, persists, and ignores a malformed stored value', () => {
+    const st = fake();
+    const s = createStore(st);
+    expect(s.getLastThemeUnlockWeek()).toBeNull();
+    s.setLastThemeUnlockWeek('2026-11-30');
+    expect(createStore(st).getLastThemeUnlockWeek()).toBe('2026-11-30');
+    const bad = fake();
+    bad.setItem('flute-hero.v1', JSON.stringify({ lastThemeUnlockWeek: 42 }));
+    expect(createStore(bad).getLastThemeUnlockWeek()).toBeNull();
+  });
 });

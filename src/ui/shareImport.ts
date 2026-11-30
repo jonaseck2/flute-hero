@@ -2,7 +2,7 @@ import type { Song } from '../song/types';
 import type { Store } from '../storage/store';
 import { decodeSong, encodeSong } from '../share/codec';
 import { playSong } from '../audio/synth';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el, backLink, showToast } from './dom';
 import { noteStrip } from './songList';
 
@@ -23,9 +23,9 @@ export async function shareSong(song: Song): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(url);
-    showToast(sv.linkCopied);
+    showToast(en.linkCopied);
   } catch {
-    showToast(sv.linkFailed);
+    showToast(en.linkFailed);
   }
 }
 
@@ -37,8 +37,8 @@ export function decodeShared(data: string): Song | null {
 /** Shows a shared song with a save button. Returns cleanup. */
 export function renderShareImport(root: HTMLElement, store: Store, song: Song): () => void {
   let player: { stop(): void } | null = null;
-  const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: sv.listen });
-  const save = el('button', { type: 'button', class: 'btn primary', testid: 'import-save', text: sv.importSave });
+  const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
+  const save = el('button', { type: 'button', class: 'btn primary', testid: 'import-save', text: en.importSave });
   listen.addEventListener('click', () => {
     player?.stop();
     const p = playSong(song, 1);
@@ -46,7 +46,7 @@ export function renderShareImport(root: HTMLElement, store: Store, song: Song): 
   });
   save.addEventListener('click', () => {
     store.saveSong({ ...song, id: crypto.randomUUID(), source: 'recorded', createdAt: Date.now() });
-    showToast(sv.saved);
+    showToast(en.saved);
     location.hash = '#/';
   });
   const [num, den] = song.timeSig;
@@ -54,7 +54,7 @@ export function renderShareImport(root: HTMLElement, store: Store, song: Song): 
     el(
       'section',
       { class: 'rec' },
-      el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: sv.sharedHeading })),
+      el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: en.sharedHeading })),
       el(
         'div',
         { class: 'rec-body' },
@@ -63,7 +63,7 @@ export function renderShareImport(root: HTMLElement, store: Store, song: Song): 
           { class: 'rec-preview' },
           el('p', { class: 'song-name', testid: 'shared-title', text: song.title }),
           noteStrip(song),
-          el('p', { class: 'rec-meta', text: `${num}/${den}   ${sv.notes(song.notes.length)}` }),
+          el('p', { class: 'rec-meta', text: `${num}/${den}   ${en.notes(song.notes.length)}` }),
         ),
         el('div', { class: 'actions' }, listen, save),
       ),

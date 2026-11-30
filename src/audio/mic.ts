@@ -1,7 +1,7 @@
 import { yin } from './yin';
 import { freqToWritten, levelDb, SILENCE_DB } from './pitch';
 import type { Frame } from './tracker';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 
 export type Mic = { frames(cb: (f: Frame) => void): () => void; close(): void };
 
@@ -55,7 +55,7 @@ export async function openMic(): Promise<Mic> {
 
 export function micErrorMessage(err: unknown): string {
   const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: unknown }).name) : '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return sv.micDenied;
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return sv.micMissing;
-  return sv.micOther;
+  if (name === 'NotAllowedError' || name === 'SecurityError') return en.micDenied;
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return en.micMissing;
+  return en.micOther;
 }

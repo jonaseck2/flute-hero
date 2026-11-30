@@ -55,6 +55,7 @@ the parent asked for.
 - Phone first, portrait 360 px. The staff, the blocks and the legend share the lane area without
   covering the "Nästa / Du" header.
 - Swedish UI strings in `src/i18n/sv.ts`, short and matter-of-fact.
+  Superseded 2026-11-30: the parent chose English for the UI; strings live in src/i18n/en.ts.
 
 ## Approaches considered
 

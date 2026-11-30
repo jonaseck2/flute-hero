@@ -1,12 +1,16 @@
 import type { Song } from '../song/types';
 import type { Store } from '../storage/store';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
 import { playHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
+import { weekProgress } from '../game/progress';
+import { bestMastery, weekRingView } from './listModel';
+import { openSettingsSheet } from './settingsSheet';
+import { localIsoDate } from './playModel';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -24,10 +28,41 @@ export function noteStrip(song: Song): HTMLElement {
 }
 
 function shareBtn(song: Song): HTMLElement {
-  const b = el('button', { type: 'button', class: 'share-btn', testid: `share-${song.id}`, 'aria-label': sv.shareLabel(song.title) });
+  const b = el('button', { type: 'button', class: 'share-btn', testid: `share-${song.id}`, 'aria-label': en.shareLabel(song.title) });
   b.innerHTML =
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   b.addEventListener('click', () => void shareSong(song));
+  return b;
+}
+
+function masteryBar(song: Song, store: Store): HTMLElement | null {
+  const m = bestMastery(store, song.id);
+  if (!m) return null;
+  const pct = Math.round(m.value * 100);
+  const letter = en.levelLetters[m.level] ?? '';
+  const fill = el('i');
+  fill.style.width = `${pct}%`;
+  return el('span', { class: 'mastery-bar', testid: `mastery-${song.id}`, role: 'img', 'aria-label': en.masteryLabel(en.levels[m.level] ?? letter, pct) },
+    el('b', { text: letter, 'aria-hidden': 'true' }), el('span', { class: 'track', 'aria-hidden': 'true' }, fill));
+}
+
+function weekRing(store: Store): HTMLElement | null {
+  const goal = store.getSettings().goal;
+  const p = weekProgress(store.getPracticeSeconds(), goal, localIsoDate(new Date()));
+  const v = weekRingView(p.daysDone, p.complete, goal.days);
+  if (!v) return null;
+  const r = 11, c = 2 * Math.PI * r;
+  const ring = el('span', { class: 'week', testid: 'week-ring' });
+  ring.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><circle cx="14" cy="14" r="${r}" class="ring-bg"/><circle cx="14" cy="14" r="${r}" class="ring-fg" stroke-dasharray="${(c * v.done) / v.total} ${c}" transform="rotate(-90 14 14)"/></svg>`;
+  ring.append(el('span', { text: en.weekRing(v.done, v.total) }));
+  return v.complete ? el('span', { class: 'week-wrap' }, ring, el('span', { class: 'week-done', testid: 'week-done', text: en.weekDone })) : ring;
+}
+
+function settingsBtn(store: Store, root: HTMLElement): HTMLElement {
+  const b = el('button', { type: 'button', class: 'icon-btn', testid: 'settings', 'aria-label': en.settings });
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  b.addEventListener('click', () => openSettingsSheet(store, () => renderSongList(root, store)));
   return b;
 }
 
@@ -47,7 +82,8 @@ function row(song: Song, store: Store): HTMLElement {
         'span',
         { class: 'song-main' },
         el('span', { class: 'song-name', text: song.title }),
-        el('span', { class: 'song-meta', text: `${num}/${den}   ${sv.notes(song.notes.length)}` }),
+        el('span', { class: 'song-meta', text: `${num}/${den}   ${en.notes(song.notes.length)}` }),
+        masteryBar(song, store),
       ),
       noteStrip(song),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
@@ -58,7 +94,7 @@ function row(song: Song, store: Store): HTMLElement {
 
 export function renderSongList(root: HTMLElement, store: Store): void {
   const songs = store.listSongs();
-  // "Mina låtar" holds every saved song, including recordings adopted from the library.
+  // "My songs" holds every saved song, including recordings adopted from the library.
   const builtIn = new Set(LIBRARY.map((s) => s.id));
   const mine = songs.filter((s) => !builtIn.has(s.id));
   const lib = songs.filter((s) => builtIn.has(s.id));
@@ -69,15 +105,17 @@ export function renderSongList(root: HTMLElement, store: Store): void {
       el(
         'header',
         { class: 'list-head' },
-        el('h1', { class: 'brand', text: sv.appName }),
-        el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: sv.record }),
+        el('h1', { class: 'brand', text: en.appName }),
+        el('span', { class: 'head-actions' }, settingsBtn(store, root),
+          el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
-      !store.persistent && el('p', { class: 'notice', role: 'status', text: sv.notPersistent }),
-      mine.length > 0 && el('h2', { text: sv.mySongs }),
+      weekRing(store),
+      !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
+      mine.length > 0 && el('h2', { text: en.mySongs }),
       mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store))),
-      el('h2', { text: sv.library }),
+      el('h2', { text: en.library }),
       el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store))),
-      el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: sv.micTest })),
+      el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: en.micTest })),
     ),
   );
 }

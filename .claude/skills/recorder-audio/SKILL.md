@@ -17,3 +17,12 @@ Design-driving facts for Flute Hero pitch detection. They outlive the plan that 
 - **Polyphony spike tooling.** `poly-test.html` records takes. `src/poly/verify.ts` checks them against the score, and `npm run poly:verify -- <dir>` prints pass/fail. Runbook: `docs/runbooks/poly-test.md`. Two verifier facts found on synthetic duets (2026-11-30). A harmonic-sum salience credits an absent note an octave below a sounding one, so the h1 amplitude must clear its own threshold. A partner note within ±94 Hz (1024-sample main lobe) hides a narrowband onset, so those onsets are skipped, not measured.
 - **Test fixtures.** `tests/helpers/tone.ts` synthesises tones with harmonics and noise. YIN tests cover sounding MIDI 72–98 within ±10 cents.
 - **Sheet photos.** Task 5 states that the sheet photos are not committed to the repository.
+
+## Judging notes (learning levels, 2026-11-30)
+
+- **Windows.** The Play-along hit window is ±250 ms on every level. Perfect is ±150/100/60 ms (Easy/Medium/Hard). Great is ≤ min(2 × Perfect, 200 ms). Good is ≤ 250 ms. Close is the right pitch 250–400 ms **late** (signed, never early), or a neighbour 1–2 semitones within 250 ms. A neighbour Close does not resolve the note. A note is swept at +400 ms.
+- **Precedence.** An onset goes to the earliest unresolved note of that pitch inside its window. This keeps a late first note from stealing a repeated note's slot. A re-onset within 0.25 s of a hit on the same pitch is ignored.
+- **Latency.** Per-device `settings.latencyMs` (±150) is subtracted inside `PlayAlong` only, never twice. After each run it moves halfway to the median raw Δt of Perfect/Great/Good hits; Close samples are excluded.
+- **Fingering.** Baroque soprano table in `src/song/fingering.ts`. 26/27 entries match the Dolmetsch chart. G♯4 follows the children's teacher (hole 6 fully closed, the chart half-closes it); confirm with the kids.
+- **e2e fake microphone.** Chromium `--use-file-for-fake-audio-capture=<wav>` loops the WAV. Use 1.5 s of leading silence and enough trailing silence. `vite preview` serves `dist`, so always run the full `npm run gate` (it rebuilds) rather than `npm run e2e` alone. Tongued-repeat dips in the WAV are 25 ms at −10 dB.
+- **Closed loop.** See `.claude/rules/closed-loop.md`. Render imperfect performances and measure the detection gap; don't assume it.
