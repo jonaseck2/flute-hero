@@ -1,4 +1,5 @@
 import type { Grade } from './grading';
+import { TONE } from './toneConfig';
 
 /**
  * One judged note of one run. `grade` null = missed. `cents` = mean pitch error over the held
@@ -19,8 +20,6 @@ export const MIN_EVIDENCE = 3;
 export const MAX_RUNS = 10;
 /** A key also needs this share of its opportunities (e.g. 3 of 100 plays of a note is not a weakness). */
 export const MIN_RATE = 0.1;
-const CENTS_LIMIT = 25;
-const WOBBLE_LIMIT = 12;
 const DT_LIMIT = 120;
 
 const missed = (s: NoteStat): boolean => s.grade === null || s.grade === 'close';
@@ -82,9 +81,9 @@ export function pickWeakness(runs: NoteStat[][]): Weakness | null {
   if (no) cands.push({ kind: 'note', midi: Number(no[0]), evidence: no[1] });
   const airKey = (s: NoteStat): 'sharp' | 'flat' | 'wobble' | null => {
     if (missed(s) || s.clean) return null;
-    if (s.cents > CENTS_LIMIT) return 'sharp';
-    if (s.cents < -CENTS_LIMIT) return 'flat';
-    return s.wobble > WOBBLE_LIMIT ? 'wobble' : null;
+    if (s.cents > TONE.cents) return 'sharp';
+    if (s.cents < -TONE.cents) return 'flat';
+    return s.wobble > TONE.wobble ? 'wobble' : null;
   };
   const air = top(tally(runs, airKey), () => all.length);
   if (air) cands.push({ kind: 'air', airDir: air[0], midi: modeMidi(runs, (s) => airKey(s) === air[0]), evidence: air[1] });
