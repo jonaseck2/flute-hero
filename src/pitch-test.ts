@@ -1,5 +1,5 @@
 import { yin } from './audio/yin';
-import { freqToWritten, rmsDb, SILENCE_DB } from './audio/pitch';
+import { freqToWritten, levelDb, SILENCE_DB } from './audio/pitch';
 
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const midiToName = (m: number) => (NAMES[((m % 12) + 12) % 12] ?? '?') + (Math.floor(m / 12) - 1);
@@ -34,9 +34,10 @@ $('start').onclick = async () => {
 
   function tick() {
     an.getFloatTimeDomainData(buf);
-    const db = rmsDb(buf);
+    // Same level function and gate as src/audio/mic.ts, so this page tests the game's pipeline.
+    const db = levelDb(buf, sr);
     $('lvl').textContent = (Number.isFinite(db) ? db.toFixed(0) : '-∞') + ' dB';
-    const sounding = db > SILENCE_DB;
+    const sounding = db >= SILENCE_DB;
     const r = sounding ? yin(buf, sr) : null;
     const now = performance.now();
     if (r) {

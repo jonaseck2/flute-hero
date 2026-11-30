@@ -1,4 +1,5 @@
 import type { Song, Note, TimeSig } from '../song/types';
+import { isValidSong } from '../song/validate';
 
 const VERSION = 1;
 const LATTICE = 12;
@@ -83,11 +84,12 @@ export function decodeSong(s: string): Song | null {
       notes.push({ midi, beat: start / LATTICE, beats: len / LATTICE });
     }
     if (p !== bytes.length) return null;
-    return {
+    const song: Song = {
       id: `rec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       title, bpm, notes, timeSig: [num, den] as TimeSig, pickupBeats, keySig,
       source: 'recorded', createdAt: Date.now(),
     };
+    return isValidSong(song) ? song : null;
   } catch {
     return null;
   }

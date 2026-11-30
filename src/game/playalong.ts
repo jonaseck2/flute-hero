@@ -9,12 +9,14 @@ export class PlayAlong {
   private resolved: boolean[];
   private missed: boolean[];
   private firstTry: boolean[];
+  private hitAt: number[];
   constructor(private song: Song, tempoFactor: number) {
     this.factor = Math.min(1.2, Math.max(0.5, tempoFactor));
     const n = song.notes.length;
     this.resolved = new Array(n).fill(false);
     this.missed = new Array(n).fill(false);
     this.firstTry = new Array(n).fill(false);
+    this.hitAt = new Array(n).fill(-Infinity);
   }
   noteTime(i: number): number {
     return (this.song.notes[i]!.beat * 60) / (this.song.bpm * this.factor);
@@ -28,14 +30,21 @@ export class PlayAlong {
       const d = Math.abs(songTime - this.noteTime(i));
       if (d > WINDOW_S) continue;
       if (near < 0 || d < Math.abs(songTime - this.noteTime(near))) near = i;
-      if (this.song.notes[i]!.midi === e.midi && (hit < 0 || d < Math.abs(songTime - this.noteTime(hit)))) hit = i;
+      // Earliest unresolved note of this pitch: a late first note must not take the second one's slot.
+      if (hit < 0 && this.song.notes[i]!.midi === e.midi) hit = i;
     }
     if (hit >= 0) {
       const ft = !this.missed[hit];
       this.resolved[hit] = true;
+      this.hitAt[hit] = songTime;
       this.firstTry[hit] = ft;
       return { kind: 'hit', index: hit, expected: e.midi, played: e.midi, firstTry: ft };
     }
+    // A re-onset of a note hit within the last window is not a wrong note for the pending neighbour.
+    const again = this.song.notes.some(
+      (n, i) => n.midi === e.midi && songTime - this.hitAt[i]! >= 0 && songTime - this.hitAt[i]! <= WINDOW_S,
+    );
+    if (again) return null;
     if (near >= 0) {
       this.missed[near] = true;
       return { kind: 'wrong', index: near, expected: this.song.notes[near]!.midi, played: e.midi, firstTry: false };

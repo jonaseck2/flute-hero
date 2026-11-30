@@ -1,5 +1,6 @@
 import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
+import { isValidSong } from '../song/validate';
 
 export type ProgressEntry = { best: Result; last: Result; plays: number };
 export interface Store {
@@ -12,6 +13,17 @@ export interface Store {
 }
 
 const KEY = 'flute-hero.v1';
+const isResult = (r: unknown): boolean => {
+  if (!r || typeof r !== 'object') return false;
+  const o = r as Record<string, unknown>;
+  return [o.stars, o.firstTry, o.total, o.streak].every((v) => typeof v === 'number' && Number.isFinite(v));
+};
+const isProgress = (p: unknown): p is ProgressEntry => {
+  if (!p || typeof p !== 'object') return false;
+  const o = p as Record<string, unknown>;
+  return isResult(o.best) && isResult(o.last) && typeof o.plays === 'number' && Number.isFinite(o.plays);
+};
+
 type Data = { songs: Song[]; progress: Record<string, ProgressEntry> };
 
 function load(storage: Storage | null): Data {
@@ -22,10 +34,11 @@ function load(storage: Storage | null): Data {
     if (!raw) return empty;
     const d = JSON.parse(raw) as Partial<Data> | null;
     if (!d || typeof d !== 'object') return empty;
-    return {
-      songs: Array.isArray(d.songs) ? d.songs : [],
-      progress: d.progress && typeof d.progress === 'object' && !Array.isArray(d.progress) ? d.progress : {},
-    };
+    const progress: Record<string, ProgressEntry> = {};
+    if (d.progress && typeof d.progress === 'object' && !Array.isArray(d.progress)) {
+      for (const [k, v] of Object.entries(d.progress)) if (isProgress(v)) progress[k] = v;
+    }
+    return { songs: Array.isArray(d.songs) ? d.songs.filter(isValidSong) : [], progress };
   } catch {
     return empty;
   }

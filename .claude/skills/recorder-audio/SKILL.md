@@ -7,7 +7,7 @@ description: Use when touching pitch detection, microphone settings, recorder oc
 
 Design-driving facts for Flute Hero pitch detection. They outlive the plan that found them.
 
-- **Detector.** YIN in `src/audio/yin.ts`. Threshold 0.12, fmin 400 Hz, fmax 2600 Hz, 2048-sample buffer from an `AnalyserNode`. Silence gate: `SILENCE_DB = -45` (`rmsDb` in `src/audio/pitch.ts`).
+- **Detector.** YIN in `src/audio/yin.ts`. Threshold 0.12, fmin 400 Hz, fmax 2600 Hz, 2048-sample buffer from an `AnalyserNode`. Silence gate: `levelDb(buf, sampleRate) >= SILENCE_DB`, `SILENCE_DB = -45`, RMS over the last 10 ms (`levelDb` in `src/audio/pitch.ts`). `src/audio/mic.ts` and `src/pitch-test.ts` both use it.
 - **Frame level.** Onset and dip detection use `levelDb` over the last 10 ms. YIN uses the full 2048-sample buffer. A 43 ms level window smeared 25 ms tongued-repeat dips below the 6 dB rule (found by e2e, 2026-11-30).
 - **Microphone.** `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all `false`. The defaults distort a recorder tone.
 - **Octave.** Soprano recorder: written note = sounding note − 12 semitones. `freqToWritten` subtracts 12 after rounding to the nearest semitone.

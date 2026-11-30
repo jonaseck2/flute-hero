@@ -18,7 +18,7 @@ function fake(opts: { throwOnSet?: boolean } = {}): Storage {
   };
 }
 const song = (id: string, createdAt: number): Song => ({
-  id, title: id, bpm: 100, notes: [], timeSig: [4, 4], pickupBeats: 0, keySig: 0,
+  id, title: id, bpm: 100, notes: [{ midi: 67, beat: 0, beats: 1 }], timeSig: [4, 4], pickupBeats: 0, keySig: 0,
   source: 'recorded', createdAt,
 });
 const res = (firstTry: number, stars: 1 | 2 | 3 = 2): Result => ({ stars, firstTry, total: 10, streak: 3 });
@@ -77,5 +77,20 @@ describe('store', () => {
     const s = createStore(st);
     expect(s.listSongs()).toHaveLength(LIBRARY.length);
     expect(() => s.saveSong(song('a', 1))).not.toThrow();
+  });
+  it('drops malformed entries instead of throwing', () => {
+    const st = fake();
+    const good = { ...song('ok', 5), notes: [{ midi: 67, beat: 0, beats: 1 }] };
+    const badBpm = { ...good, id: 'bad', bpm: 0 };
+    const goodProgress = { best: res(5), last: res(5), plays: 1 };
+    st.setItem('flute-hero.v1', JSON.stringify({
+      songs: [null, 3, badBpm, good],
+      progress: { 'ok:practice': goodProgress, 'x:practice': null, 'y:practice': { plays: 'a' } },
+    }));
+    const s = createStore(st);
+    expect(s.listSongs().filter((x) => x.source === 'recorded').map((x) => x.id)).toEqual(['ok']);
+    expect(s.getProgress('ok', 'practice')).toEqual(goodProgress);
+    expect(s.getProgress('x', 'practice')).toBeUndefined();
+    expect(s.getProgress('y', 'practice')).toBeUndefined();
   });
 });

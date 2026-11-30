@@ -6,6 +6,7 @@ import { laneHue } from './lanes';
 import { playHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
+import { LIBRARY } from '../library/songs';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -57,8 +58,10 @@ function row(song: Song, store: Store): HTMLElement {
 
 export function renderSongList(root: HTMLElement, store: Store): void {
   const songs = store.listSongs();
-  const mine = songs.filter((s) => s.source === 'recorded');
-  const lib = songs.filter((s) => s.source !== 'recorded');
+  // "Mina låtar" holds every saved song, including recordings adopted from the library.
+  const builtIn = new Set(LIBRARY.map((s) => s.id));
+  const mine = songs.filter((s) => !builtIn.has(s.id));
+  const lib = songs.filter((s) => builtIn.has(s.id));
   root.replaceChildren(
     el(
       'section',

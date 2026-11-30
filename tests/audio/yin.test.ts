@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { yin } from '../../src/audio/yin';
-import { tone } from '../helpers/tone';
+import { tone, mulberry32 } from '../helpers/tone';
 
 const midiToFreq = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
@@ -17,7 +17,8 @@ describe('yin', () => {
 
   it('returns null for white noise at amplitude 0.1', () => {
     const buf = new Float32Array(2048);
-    for (let i = 0; i < buf.length; i++) buf[i] = (Math.random() * 2 - 1) * 0.1;
+    const rand = mulberry32(7);
+    for (let i = 0; i < buf.length; i++) buf[i] = (rand() * 2 - 1) * 0.1;
     expect(yin(buf, 48000)).toBeNull();
   });
 

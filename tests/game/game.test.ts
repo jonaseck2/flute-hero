@@ -96,4 +96,22 @@ describe('PlayAlong', () => {
     expect(a.done(5)).toBe(true);
     expect(a.result()).toMatchObject({ firstTry: 0, total: 2, stars: 1 });
   });
+  it('repeated notes played 130 ms late each get their own slot (G-G-A eighths, 120 bpm)', () => {
+    const song: Song = {
+      ...mk([67, 67, 69], 120),
+      notes: [67, 67, 69].map((midi, i) => ({ midi, beat: i * 0.5, beats: 0.5 })),
+    };
+    const a = new PlayAlong(song, 1);
+    const js = song.notes.map((_, i) => a.onEvent(on(0, song.notes[i]!.midi), a.noteTime(i) + 0.13));
+    expect(js.map((j) => j?.kind)).toEqual(['hit', 'hit', 'hit']);
+    expect(js.map((j) => (j ? j.index : -1))).toEqual([0, 1, 2]);
+    expect(a.result()).toMatchObject({ firstTry: 3, total: 3, stars: 3 });
+  });
+  it('a re-onset of a note just hit does not mark the pending neighbour missed', () => {
+    const song: Song = { ...mk([60, 62], 120), notes: [60, 62].map((midi, i) => ({ midi, beat: i * 0.5, beats: 0.5 })) };
+    const a = new PlayAlong(song, 1); // note 1 at 0.25 s
+    expect(a.onEvent(on(0, 60), 0.05)).toMatchObject({ kind: 'hit', index: 0 });
+    expect(a.onEvent(on(0, 60), 0.2)).toBeNull();
+    expect(a.onEvent(on(0, 62), 0.3)).toMatchObject({ kind: 'hit', index: 1, firstTry: true });
+  });
 });

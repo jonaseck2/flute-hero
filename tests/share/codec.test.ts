@@ -58,4 +58,15 @@ describe('share codec', () => {
     const bad = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     expect(decodeSong(bad)).toBeNull();
   });
+  it('returns null for decodable but unplayable songs', () => {
+    const n = (midi: number, beats = 1) => ({ midi, beat: 0, beats });
+    for (const bad of [
+      base({ bpm: 0, notes: [n(67)] }),
+      base({ notes: [n(40)] }),
+      base({ notes: [n(67, 0)] }),
+      base({ notes: [] }),
+    ]) {
+      expect(decodeSong(encodeSong(bad))).toBeNull();
+    }
+  });
 });
