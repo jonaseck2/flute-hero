@@ -19,7 +19,7 @@
 - Levels: Easy tempo 0.70, Perfect ±150 ms, legend on, staff `dim`; Medium 0.85, ±100 ms, legend off, staff `equal`; Hard 1.00, ±60 ms, legend off, staff `lead`.
 - Play-along hit window stays ±250 ms on every level. Great = ≤ min(2 × perfectMs, 200 ms). Good = ≤ 250 ms. Close = right pitch 250–400 ms off, or a pitch 1–2 semitones from the target within 250 ms. A note is swept as missed at +400 ms (plus the existing 0.1 s detection lag in the play screen).
 - A hit on any unresolved note takes precedence over a Close. A neighbour-pitch Close does not resolve the note and breaks its first try. A late right-pitch Close resolves the note as Close.
-- Points: Perfect 100, Great 70, Good 40, Close 10, optional note played 50. Multiplier ×1→×4, +1 step after 8 Perfect/Great/Good in a row; a missed required note −1 step (min ×1); Close holds.
+- Points: Perfect 100, Great 70, Good 40, Close 10. Every note is required on every level (no optional notes; decided 2026-11-30). Multiplier ×1→×4, +1 step after 8 Perfect/Great/Good in a row; a missed required note −1 step (min ×1); Close holds.
 - Mastery weights: Perfect 1.0, Great 0.85, Good 0.7, Close 0, over required notes. Stored as a maximum. Only runs with tempo ≥ the level default count for mastery and the leaderboard.
 - Leaderboard: top 5 runs by score per `songId:level`, Play along only.
 - Weekly goal default `{ minutes: 10, days: 5 }`; minutes ∈ {5,10,15,20}, days 1–7. Weeks start Monday, local date. Counts seconds while a Practice or Play-along run listens.
@@ -34,7 +34,7 @@
 
 1. **A v1 player's saved songs and progress survive the upgrade.** Loading a v1 `flute-hero.v1` blob keeps every song and progress entry and adds defaults. Test: Task 4.
 2. **Mic lag on a real phone.** A constant 80 ms lag must not make Perfect unreachable after two runs. Test: Task 4 (`nextLatency` converges) and Task 2 (offset applied).
-3. **Easy with mostly short notes.** A song of all eighth notes still gets ≥ 50% main notes, and Practice on Easy never waits on an optional note. Tests: Tasks 1 and 3.
+3. **A Close in Practice.** A neighbouring note shows Close and the game keeps waiting for the right note. Test: Task 3.
 4. **Slow-tempo run on Hard.** It earns stars but never raises mastery or enters the leaderboard. Test: Task 4.
 5. **A song with no bars to loop** (fewer than 4 bars). "Öva svåraste takterna" picks the whole song, never an empty range. Test: Task 2 (`hardestBars`).
 
@@ -43,10 +43,10 @@
 ## File structure
 
 ```
-src/game/levels.ts        Level, LEVELS, mainNotes()                      (Task 1)
+src/game/levels.ts        Level, LEVELS                                   (Task 1)
 src/game/grading.ts       Grade, grade(), points, Combo, mastery(), hardestBars()   (Task 2)
 src/game/playalong.ts     graded PlayAlong with level options              (Task 2)
-src/game/practice.ts      optional notes on Easy                           (Task 3)
+src/game/practice.ts      Close hints in Practice                          (Task 3)
 src/game/progress.ts      leaderboard, mastery store rules, weekly goal, themes, latency (Task 4)
 src/storage/store.ts      v2 fields                                        (Task 4)
 src/song/fingering.ts     baroque fingering table                          (Task 5)
@@ -72,15 +72,13 @@ e2e/levels.spec.ts                    end-to-end                           (Task
   export type LevelSpec = { tempo: number; perfectMs: number; legend: boolean; staff: 'dim' | 'equal' | 'lead' };
   export const LEVELS: Record<Level, LevelSpec>;
   export const LEVEL_ORDER: Level[];               // ['easy','medium','hard']
-  export function mainNotes(song: Song): boolean[]; // true = required on Easy
-  export function requiredNotes(song: Song, level: Level): boolean[]; // all true unless easy
   ```
 
-- [ ] **Step 1: Failing tests:** `LEVELS.hard` → `{ tempo: 1, perfectMs: 60, legend: false, staff: 'lead' }` (and the other two per Global Constraints). For every song in `LIBRARY`: `mainNotes` marks ≥ 50% true, and every note with `beats >= 1` is true. A 4/4 song of 16 eighth notes from beat 0 → exactly the notes on beats 0 and 2 of each bar are true (50%). A 3/4 song with `pickupBeats: 1` → the first note (the pickup) is false unless ≥ 1 beat long, the note at beat 1 (bar start) is true. 6/8 strong beats are beat 0 and 1.5 of each bar (bar = 3 quarter beats). `requiredNotes(song,'medium')` is all true.
+- [ ] **Step 1: Failing tests:** `LEVELS.hard` → `{ tempo: 1, perfectMs: 60, legend: false, staff: 'lead' }` (and the other two per Global Constraints).
 - [ ] **Step 2: Run** `npx vitest run tests/game/levels.test.ts` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement.** Bar length in quarter beats = `timeSig[0] * 4 / timeSig[1]`; bar start offset = `pickupBeats`. Fill to 50% with the longest remaining notes (ties: earlier first).
+- [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** — Expected: PASS. Also `npx tsc --noEmit` exits 0.
-- [ ] **Step 5: Commit** `feat: levels and Easy main notes`.
+- [ ] **Step 5: Commit** `feat: levels`.
 
 ---
 
@@ -89,20 +87,19 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 **Files:** Create `src/game/grading.ts`, `tests/game/grading.test.ts`; Modify `src/game/playalong.ts`, `tests/game/game.test.ts`
 
 **Interfaces:**
-- Consumes: `LevelSpec`, `requiredNotes` (Task 1); `TrackEvent`; `Song`, `Result`.
+- Consumes: `LevelSpec` (Task 1); `TrackEvent`; `Song`, `Result`.
 - Produces:
   ```ts
   export type Grade = 'perfect' | 'great' | 'good' | 'close';
   export const POINTS: Record<Grade, number>;          // 100/70/40/10
-  export const OPTIONAL_POINTS = 50;
   export function gradeTiming(absDtMs: number, perfectMs: number): Grade | null; // null = > 400
   export class Combo { readonly multiplier: 1|2|3|4; readonly best: number; hit(g: Grade): void; miss(): void; }
-  export function masteryOf(grades: (Grade | null)[], required: boolean[]): number; // 0..1
+  export function masteryOf(grades: (Grade | null)[]): number; // 0..1
   export function hardestBars(song: Song, grades: (Grade | null)[], bars?: number): { fromBeat: number; toBeat: number };
-  export type GradedJudgement = Judgement & { grade: Grade | null; optional: boolean; points: number; multiplier: number };
-  export type PlayAlongOptions = { perfectMs: number; required: boolean[]; latencyMs: number };
+  export type GradedJudgement = Judgement & { grade: Grade | null; points: number; multiplier: number };
+  export type PlayAlongOptions = { perfectMs: number; latencyMs: number };
   export type RunSummary = Result & { score: number; bestCombo: number; grades: (Grade | null)[]; mastery: number; dts: number[] };
-  // PlayAlong: constructor(song, tempoFactor, opts?: PlayAlongOptions)  (opts default: Medium-like, all required, 0 ms)
+  // PlayAlong: constructor(song, tempoFactor, opts?: PlayAlongOptions)  (opts default: perfectMs 100, latencyMs 0)
   //   onEvent(e, songTime): GradedJudgement | null   — PlayAlong subtracts opts.latencyMs / 1000 from songTime itself
   //   tick(songTime): number[]; done(songTime): boolean; result(): Result; summary(): RunSummary
   ```
@@ -111,11 +108,11 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 - [ ] **Step 1: Failing tests** (in `grading.test.ts` and `game.test.ts`):
   - `gradeTiming(150,150)` → perfect; `151` → great; `200,150` → great; `201,150` → good; `250` → good; `300` → close; `401` → null. Hard: `61,60` → great, `121,60` → good.
   - Combo: 8 perfects → ×2; 32 → ×4 (cap); then `miss()` → ×3; Close keeps the multiplier and the run counter.
-  - PlayAlong Easy (perfectMs 150, required from `mainNotes`): skipping every optional note → stars 3, no note marked missed; playing an optional note adds 50 × multiplier.
+  - PlayAlong Easy (perfectMs 150): every note 140 ms late → all perfect, score = Σ 100 × multiplier.
   - Neighbour note (+1 semitone) at the right time → `kind 'close'`, note unresolved; the right note 0.1 s later → hit with `firstTry false`.
   - Right pitch 0.32 s late → `kind 'close'`, resolved, grade close.
   - `latencyMs: 80` with every onset 80 ms late → all perfect on Hard.
-  - `masteryOf` all perfect → 1; all good → 0.7; optional notes ignored.
+  - `masteryOf` all perfect → 1; all good → 0.7; a missed note counts 0.
   - `hardestBars` on a 2-bar song → the whole song; on a 12-bar song with misses in bars 5–8 → `{fromBeat: 16, toBeat: 32}` in 4/4.
   - Existing PlayAlong tests (equal notes late, wrong-then-right) stay green.
 - [ ] **Step 2: Run** `npx vitest run tests/game` — Expected: FAIL.
@@ -125,17 +122,17 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 
 ---
 
-### Task 3: Practice with optional notes on Easy
+### Task 3: Close hints in Practice
 
 **Files:** Modify `src/game/practice.ts`, `tests/game/game.test.ts`
 
 **Interfaces:**
-- Consumes: `requiredNotes` (Task 1), `GradedJudgement` shape (Task 2: `grade`, `optional`; points 0 in Practice).
-- Produces: `new Practice(song, required?: boolean[])`; `onEvent` returns hit grade `'perfect'` on first try else `'good'`, `'close'` for a pitch 1–2 semitones off (still waits), wrong otherwise. When the expected note is optional and the onset matches the next required note, it skips the optional note(s) and hits the required one.
+- Consumes: `GradedJudgement` shape (Task 2: `grade`; points 0 in Practice).
+- Produces: `new Practice(song)` unchanged; `onEvent` returns hit grade `'perfect'` on first try else `'good'`, `'close'` for a pitch 1–2 semitones off (still waits, breaks first try), wrong otherwise.
 
-- [ ] **Step 1: Failing tests:** required `[true,false,true]` with notes G,A,B: onsets G,B → done, stars 3. G,A,B → done, A graded optional. G, then A♯4 (70, one semitone below B) while B is expected → `'close'`, still waiting for B. Default constructor behaves exactly like v1 (existing tests green).
+- [ ] **Step 1: Failing tests:** notes G,A,B: onsets G,A,B → all `'perfect'`, stars 3. G, A, then A♯4 (70, one semitone below B) while B is expected → `'close'`, still waiting; then B → hit `'good'`, firstTry false. Existing tests stay green.
 - [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/game && npx tsc --noEmit` — PASS.
-- [ ] **Step 5: Commit** `feat: practice skips optional notes on Easy`.
+- [ ] **Step 5: Commit** `feat: Close hints in Practice`.
 
 ---
 
@@ -200,7 +197,7 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 
 **Interfaces:**
 - Consumes: Tasks 1–6.
-- Produces: level picker (`data-testid` `level-easy|level-medium|level-hard`), tempo slider moved under a "Mer" disclosure, defaulting to the level's tempo; staff toggle `staff-toggle`; staff canvas `staff` (present in DOM only when visible); fingering legend `fingering` beside "Nästa" (Easy, or long press); judgement pop label `grade` (text Perfekt/Bra/Okej/Nära… — copy left to the builder, Swedish); score `score` and multiplier `combo` in the header during Play along; optional notes drawn smaller and paler; Hard blocks as 40% outlines; route `#/play/<id>?mode=practice&bars=<from>-<to>` loops that beat range in Practice until two clean passes, then shows "Klart! Spela hela låten?". Seconds while listening go to `store.addPracticeSeconds`. After a Play-along run: `store.setSettings({ latencyMs: nextLatency(...) })`.
+- Produces: level picker (`data-testid` `level-easy|level-medium|level-hard`), tempo slider moved under a "Mer" disclosure, defaulting to the level's tempo; staff toggle `staff-toggle`; staff canvas `staff` (present in DOM only when visible); fingering legend `fingering` beside "Nästa" (Easy, or long press); judgement pop label `grade` (text Perfekt/Bra/Okej/Nära… — copy left to the builder, Swedish); score `score` and multiplier `combo` in the header during Play along; Hard blocks as 40% outlines; route `#/play/<id>?mode=practice&bars=<from>-<to>` loops that beat range in Practice until two clean passes, then shows "Klart! Spela hela låten?". Seconds while listening go to `store.addPracticeSeconds`. After a Play-along run: `store.setSettings({ latencyMs: nextLatency(...) })`.
 
 - [ ] **Step 1:** Implement. Keep the v1 data-testids working (`start`, `mode-practice`, `mode-playalong`, `stars`, …).
 - [ ] **Step 2: Check** `npx vitest run && npx tsc --noEmit && npm run build` — exit 0; existing e2e `npm run gate` stays green.

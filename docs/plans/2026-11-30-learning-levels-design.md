@@ -12,7 +12,7 @@ One idea carries all of it: the difficulty level is a learning ladder, not only 
 | | Easy | Medium | Hard |
 |---|---|---|---|
 | Tempo (default of the slider) | 70% | 85% | 100% |
-| Required notes | main notes only, the rest are optional bonus notes | all | all |
+| Required notes | all | all | all |
 | Baroque fingering legend for the next note | shown | hidden | hidden |
 | Falling blocks vs staff | blocks bright, staff dim | equal | staff leads, blocks fade to outlines |
 | Perfect window | ±150 ms | ±100 ms | ±60 ms |
@@ -71,12 +71,11 @@ the parent asked for.
 `type Level = 'easy' | 'medium' | 'hard'`, stored per song as the last level used, default `easy`.
 `LEVELS: Record<Level, { tempo: number; perfectMs: number; legend: boolean; staff: 'dim' | 'equal' | 'lead' }>`.
 
-### Main notes on Easy
+### No optional notes (decided 2026-11-30)
 
-A note is **main** when it starts on a strong beat (beat 1 of the bar, or the middle beat of a 4/4 or
-6/8 bar, with `pickupBeats` taken into account) or lasts at least 1 beat. If that marks fewer than 50%
-of the notes, add the longest remaining notes until 50% are main. Optional notes are drawn smaller and
-paler. Playing one earns a bonus. Skipping one has no effect on stars, mastery or combo.
+Every note is required on every level. Easy differs by tempo, the fingering legend, staff emphasis
+and a wider Perfect band. The children's songs have no ornaments that would justify thinning notes;
+if flourishes arrive later, Hard may add them instead.
 
 ### Judgement
 
@@ -95,7 +94,7 @@ shows "Blås mjukare".
 
 ### Score, combo, stars, mastery
 
-- Points: Perfect 100, Great 70, Good 40, Close 10, optional note played 50.
+- Points: Perfect 100, Great 70, Good 40, Close 10.
 - Multiplier ×1 → ×2 → ×3 → ×4, up one step after every 8 Perfect/Great/Good in a row. A missed
   required note steps it down one step (never below ×1). Close holds it.
 - Stars per run and level (v1 rule, on required notes): first-try share ≥ 0.90 → 3, ≥ 0.70 → 2, else 1.
@@ -161,9 +160,7 @@ without these fields loads with empty defaults. `isValidSong` is unchanged.
 ### Decisions after the builder check (my calls, 2026-11-30)
 
 1. **Modes.** Score, combo, judgement labels, mastery and the leaderboard belong to **Play along**.
-   Practice stays the calm learning mode: stars and the v1 progress only, plus Close hints. On Easy,
-   Practice waits only for main notes: an optional note may be played or skipped, and the next main
-   note is accepted while an optional one is pending.
+   Practice stays the calm learning mode: stars and the v1 progress only, plus Close hints.
 2. **Tempo counts.** Each run stores its tempo. Mastery and the leaderboard take only runs at or
    above the level's default tempo. A slower run still gets stars and shows "Övningstempo" on the end
    screen, so practising slowly is fine but the ladder stays honest.
@@ -193,8 +190,7 @@ without these fields loads with empty defaults. `isValidSong` is unchanged.
 
 ### Verification
 
-- Unit: level table; main-note selection on the 24 library songs (≥ 50% main, all on the 1/12
-  lattice); judgement boundaries for each level (149/151 ms on Easy, Close at 300 ms, a neighbour note
+- Unit: level table; judgement boundaries for each level (149/151 ms on Easy, Close at 300 ms, a neighbour note
   at 1 and 3 semitones); multiplier steps; mastery never decreases; leaderboard keeps 5 sorted;
   weekly goal across a week boundary; storage loads a v1 file unchanged; the fingering table covers
   60–86 with F♯ and G♯ matching the teacher's drawings.
