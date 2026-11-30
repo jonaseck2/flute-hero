@@ -16,8 +16,9 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- Alto and tenor as player instruments (2026-11-30).
-- Poly-test tooling for band and duets (branch feat/poly-test); research in docs/research/2026-11-30-polyphonic-detection-research.md.
+- [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). After drills and tone.
+- [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). After instruments.
+- Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 
 ## Later
 
