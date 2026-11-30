@@ -31,7 +31,7 @@ function render(): void {
     case 'play': {
       const song = store.listSongs().find((s) => s.id === r.id);
       if (!song) renderPlaceholder(root, sv.appName, sv.songNotFound);
-      else cleanup = renderPlayScreen(root, store, song, r.mode);
+      else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
     }
     case 'record':

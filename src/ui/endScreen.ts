@@ -2,10 +2,16 @@ import type { Mode, Result, Song } from '../song/types';
 import { sv } from '../i18n/sv';
 import { el } from './dom';
 import { starRow } from './stars';
+import type { RunSummary } from '../game/grading';
+import type { Level } from '../game/levels';
 
 export function renderEndScreen(
   root: HTMLElement,
-  o: { song: Song; mode: Mode; result: Result; improvedBy: number; onAgain(): void },
+  o: {
+    song: Song; mode: Mode; result: Result; improvedBy: number; onAgain(): void;
+    /** Play along only. Task 8 shows the score, leaderboard and mastery from these. */
+    summary?: RunSummary; level?: Level; tempo?: number;
+  },
 ): void {
   const { result } = o;
   const again = el('button', { class: 'btn primary', type: 'button', text: sv.playAgain });

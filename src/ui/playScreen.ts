@@ -1,31 +1,61 @@
 import type { Mode, Song } from '../song/types';
 import type { Store } from '../storage/store';
-import type { Judgement } from '../game/score';
 import { NoteTracker, type TrackEvent } from '../audio/tracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, SYNTH_LEAD_S } from '../audio/synth';
 import { Practice } from '../game/practice';
 import { PlayAlong } from '../game/playalong';
+import { Combo, type GradedJudgement } from '../game/grading';
+import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
+import { nextLatency } from '../game/progress';
 import { hint } from '../game/feedback';
 import { hintName } from '../song/noteNames';
+import { fingeringFor } from '../song/fingering';
 import { sv } from '../i18n/sv';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
+import { StaffView } from './staff';
+import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
-import { playHref } from './router';
+import { playHref, loopHref, type BarRange } from './router';
+import { levelLook, loopSong, LoopCounter, localIsoDate, type LevelLook } from './playModel';
 
-type Phase = 'idle' | 'listening' | 'starting' | 'running';
+type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 const LEAD_BEATS = 4;
+const LONG_PRESS_MS = 500;
+const LEGEND_S = 3;
+const LEGEND_PX = 72;
+const FLUSH_S = 10;
+const CLOSE_INK = '#a6abd6';
 
-/** Song screen: setup (mode, tempo, Listen, Start), then the lanes while playing. Returns cleanup. */
-export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, initialMode: Mode): () => void {
-  let mode = initialMode;
-  let tempo = 1;
+/**
+ * Song screen: setup (level, mode, Listen, Start, "Mer" with tempo), then the lanes and staff while playing.
+ * With `bars`, Practice loops that beat range until two clean passes. Returns cleanup.
+ */
+export function renderPlayScreen(
+  root: HTMLElement,
+  store: Store,
+  song: Song,
+  initialMode: Mode,
+  bars?: BarRange,
+): () => void {
+  const loop = bars ? loopSong(song, bars) : null;
+  const active = loop ?? song;
+  let mode: Mode = loop ? 'practice' : initialMode;
+  let level: Level = store.getLevel(song.id);
+  let tempo = LEVELS[level].tempo;
+  let staffOn = store.getSettings().staff;
+  let hardBlocks = true; // Hard only, this visit: the toggle hides the blocks instead of the staff.
   let phase: Phase = 'idle';
 
-  // ---- DOM
+  // ---- DOM: setup
+  const levelBtns = LEVEL_ORDER.map((l) => {
+    const b = el('button', { type: 'button', class: 'seg', testid: `level-${l}`, text: sv.levels[l] });
+    b.addEventListener('click', () => setLevel(l));
+    return b;
+  });
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
     b.addEventListener('click', () => setMode(m));
@@ -38,37 +68,69 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
   const tempoOut = el('output', { class: 'tempo-out' });
   const tempoIn = el('input', { type: 'range', min: 50, max: 120, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
   tempoOut.id = 'tempo-out';
+  const showTempo = (): void => {
+    tempoIn.value = String(Math.round(tempo * 100));
+    tempoOut.textContent = `${tempoIn.value} %`;
+  };
   tempoIn.addEventListener('input', () => {
     tempo = Number(tempoIn.value) / 100;
     tempoOut.textContent = `${tempoIn.value} %`;
   });
-  tempoOut.textContent = '100 %';
+  const latencyNote = el('p', { class: 'more-note' });
+  const more = el(
+    'details',
+    { class: 'more', testid: 'more' },
+    el('summary', { text: sv.more }),
+    el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: sv.tempo }), tempoIn, tempoOut),
+    el('p', { class: 'more-note', text: sv.legendTip }),
+    latencyNote,
+  );
   const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: sv.listen });
   const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'start', text: sv.start });
   const micError = el('p', { class: 'mic-error', testid: 'mic-error', role: 'alert', hidden: true });
   const setup = el(
     'div',
     { class: 'setup' },
-    el('div', { class: 'segmented', role: 'group', 'aria-label': 'Läge' }, bPractice, bAlong),
-    modeInfo,
-    el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: sv.tempo }), tempoIn, tempoOut),
+    el('div', { class: 'segmented three', role: 'group', 'aria-label': sv.level }, ...levelBtns),
+    loop
+      ? el('p', { class: 'mode-info', testid: 'loop-info', text: sv.loopInfo })
+      : el('div', { class: 'segmented', role: 'group', 'aria-label': sv.mode }, bPractice, bAlong),
+    !loop && modeInfo,
+    more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
   );
+
+  // ---- DOM: header score, readout, stage
+  const scoreOut = el('span', { class: 'hud-score', testid: 'score', 'aria-label': sv.scoreLabel, text: '0' });
+  const comboOut = el('span', { class: 'hud-combo', testid: 'combo', 'aria-label': sv.comboLabel, text: '×1' });
+  const hud = el('div', { class: 'hud', hidden: true }, scoreOut, comboOut);
 
   const nextName = el('span', { class: 'big-note' });
   const youName = el('span', { class: 'big-note you' });
   const hintText = el('p', { class: 'hint', 'aria-live': 'polite' });
   const stopBtn = el('button', { type: 'button', class: 'btn ghost small', text: sv.stop });
+  const nextPair = el('div', { class: 'pair next' }, el('span', { class: 'cap', text: sv.next }), nextName);
   const readout = el(
     'div',
     { class: 'readout', hidden: true },
-    el('div', { class: 'pair' }, el('span', { class: 'cap', text: sv.next }), nextName),
+    nextPair,
     el('div', { class: 'pair' }, el('span', { class: 'cap', text: sv.you }), youName),
     stopBtn,
   );
   const canvas = el('canvas', { class: 'lanes', 'aria-hidden': 'true' });
-  const stage = el('div', { class: 'stage' }, canvas, hintText);
+  const staffCanvas = el('canvas', { class: 'staff', testid: 'staff', 'aria-hidden': 'true' });
+  const staffBand = el('div', { class: 'staff-band' }, staffCanvas);
+  const staffToggle = el('button', { type: 'button', class: 'chip', testid: 'staff-toggle' });
+  const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
+  const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffToggle);
+  const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: sv.loopFull });
+  const loopDone = el(
+    'div',
+    { class: 'loop-done', testid: 'loop-done', hidden: true },
+    el('p', { class: 'loop-done-text', text: sv.loopDone }),
+    fullLink,
+  );
   const screen = el(
     'section',
     { class: 'play' },
@@ -76,17 +138,20 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
       'header',
       { class: 'topbar' },
       backLink(),
-      el('div', {}, el('h1', { class: 'song-title', text: song.title }), best),
+      el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), best),
+      hud,
     ),
     setup,
+    loopDone,
     readout,
     stage,
   );
   root.replaceChildren(screen);
 
-  const view = new LaneView(canvas, song);
-  const n = song.notes.length;
-  const firstBeat = song.notes[0]?.beat ?? 0;
+  const view = new LaneView(canvas, active);
+  const staffView = new StaffView(staffCanvas);
+  const n = active.notes.length;
+  const firstBeat = active.notes[0]?.beat ?? 0;
   const ro = new ResizeObserver(() => view.resize());
   ro.observe(canvas);
 
@@ -99,37 +164,140 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     played: null,
     marker: null,
     now: 0,
+    blocks: 'solid',
   };
+  let look: LevelLook = levelLook(level, staffOn);
   let mic: Mic | null = null;
   let unsub: (() => void) | null = null;
   let releaseWake: (() => void) | null = null;
   let synth: { stop(): void } | null = null;
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
+  let combo = new Combo();
+  let score = 0;
+  let latencyS = 0;
+  const loopCount = new LoopCounter();
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
+  let gradeTimer = 0;
+  let pressTimer = 0;
+  let legendUntil = 0;
+  let legendMidi: number | null = null;
+  let legendEl: HTMLElement | null = null;
+  let runSince = 0; // performance seconds not yet added to the practice log
   let raf = 0;
   let finishAt = 0;
   let disposed = false;
 
   const now = (): number => performance.now() / 1000;
-  const bps = (): number => (song.bpm * tempo) / 60;
+  const bps = (): number => (active.bpm * tempo) / 60;
   const label = (m: number | null): string =>
-    m === null ? '–' : (view.labelFor(m) ?? hintName(m, song.keySig));
+    m === null ? '–' : (view.labelFor(m) ?? hintName(m, active.keySig));
+
+  function applyLook(): void {
+    look = levelLook(level, level === 'hard' ? hardBlocks : staffOn);
+    ds.blocks = look.blocks;
+    if (look.staff > 0 && !staffBand.isConnected) stage.insertBefore(staffBand, gradeLabel);
+    if (look.staff === 0 && staffBand.isConnected) staffBand.remove();
+    // A backdrop so the staff reads over the blocks: none on Easy (blocks stay at 100%), most on Hard.
+    staffBand.style.setProperty('--band', String(Math.max(0, (0.6 * (look.staff - 0.3)) / 0.7)));
+    const pressed = level === 'hard' ? hardBlocks : staffOn;
+    staffToggle.textContent = level === 'hard' ? sv.blocksToggle : sv.staffToggle;
+    staffToggle.setAttribute('aria-pressed', String(pressed));
+  }
+  staffToggle.addEventListener('click', () => {
+    if (level === 'hard') hardBlocks = !hardBlocks;
+    else {
+      staffOn = !staffOn;
+      store.setSettings({ staff: staffOn });
+    }
+    applyLook();
+  });
+
+  function updateBest(): void {
+    best.replaceChildren();
+    if (mode === 'playalong') {
+      const top = Math.max(0, ...store.getRuns(song.id, level).map((r) => r.stars));
+      if (top > 0) best.append(sv.best, starRow(top as 1 | 2 | 3, 'stars tiny'));
+    } else {
+      const p = store.getProgress(song.id, mode);
+      if (p) best.append(sv.best, starRow(p.best.stars, 'stars tiny'));
+    }
+    const m = Math.round(store.getMastery(song.id, level) * 100);
+    if (m > 0) best.append(el('span', { class: 'mastery-tag', testid: 'song-mastery', text: sv.mastery(m) }));
+  }
+
+  function setLevel(l: Level): void {
+    if (phase !== 'idle') return;
+    level = l;
+    store.setLevel(song.id, l);
+    tempo = LEVELS[l].tempo;
+    showTempo();
+    levelBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(LEVEL_ORDER[i] === l)));
+    applyLook();
+    updateBest();
+  }
 
   function setMode(m: Mode): void {
     if (phase !== 'idle') return;
     mode = m;
-    history.replaceState(null, '', playHref(song.id, m));
+    history.replaceState(null, '', bars && loop ? loopHref(song.id, bars.fromBeat, bars.toBeat) : playHref(song.id, m));
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? sv.practiceInfo : sv.playalongInfo;
-    const p = store.getProgress(song.id, m);
-    best.replaceChildren();
-    if (p) best.append(sv.best, starRow(p.best.stars, 'stars tiny'));
+    updateBest();
   }
+  setLevel(level);
   setMode(mode);
+  latencyNote.textContent = sv.latency(Math.round(store.getSettings().latencyMs));
+
+  // ---- fingering legend: Easy always, other levels for 3 s after a long press on "Nästa".
+  nextPair.addEventListener('pointerdown', () => {
+    clearTimeout(pressTimer);
+    pressTimer = window.setTimeout(() => (legendUntil = now() + LEGEND_S), LONG_PRESS_MS);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+    nextPair.addEventListener(ev, () => clearTimeout(pressTimer));
+  }
+  nextPair.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function showLegend(midi: number | null): void {
+    if (midi === legendMidi) return;
+    legendMidi = midi;
+    legendEl?.remove();
+    legendEl = null;
+    const f = midi === null ? null : fingeringFor(midi);
+    if (!f) return;
+    legendEl = el('span', { class: 'legend', testid: 'fingering' }, renderFingering(f, LEGEND_PX));
+    nextPair.append(legendEl);
+  }
+
+  // ---- judgement label above the hit line
+  function popGrade(text: string, color: string): void {
+    gradeLabel.textContent = text;
+    gradeLabel.style.color = color;
+    gradeLabel.style.top = `${Math.max(40, view.hitY - 64)}px`;
+    gradeLabel.hidden = false;
+    gradeLabel.classList.remove('pop');
+    void gradeLabel.offsetWidth; // restart the animation
+    gradeLabel.classList.add('pop');
+    clearTimeout(gradeTimer);
+    gradeTimer = window.setTimeout(() => (gradeLabel.hidden = true), 650);
+  }
+
+  function showScore(): void {
+    scoreOut.textContent = score.toLocaleString('sv-SE');
+    comboOut.textContent = `×${combo.multiplier}`;
+  }
+
+  // ---- practice seconds (wall clock while a run listens)
+  function flushSeconds(stop: boolean): void {
+    if (!runSince) return;
+    const t = now();
+    store.addPracticeSeconds(localIsoDate(new Date()), t - runSince);
+    runSince = stop ? 0 : t;
+  }
 
   function resetNotes(): void {
     ds.status.fill('pending');
@@ -147,11 +315,13 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
   }
 
   function stopAll(): void {
+    flushSeconds(true);
     stopMic();
     synth?.stop();
     synth = null;
     releaseWake?.();
     releaseWake = null;
+    clearTimeout(pressTimer);
   }
 
   function toIdle(): void {
@@ -165,10 +335,13 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     ds.pos = firstBeat - 1;
     setup.hidden = false;
     readout.hidden = true;
+    hud.hidden = true;
+    gradeLabel.hidden = true;
     hintText.textContent = '';
     listenBtn.textContent = sv.listen;
     startBtn.disabled = false;
     screen.classList.remove('running');
+    showLegend(null);
   }
 
   // ---- Listen: the microphone is never open while the synth plays.
@@ -180,7 +353,7 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     phase = 'listening';
     listenBtn.textContent = sv.stopListen;
     startBtn.disabled = true;
-    const s = playSong(song, tempo);
+    const s = playSong(active, tempo);
     synth = s;
     t0 = now() + SYNTH_LEAD_S;
     void s.done.then(() => {
@@ -207,20 +380,27 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     releaseWake = holdWakeLock();
     resetNotes();
     const tracker = new NoteTracker();
+    combo = new Combo();
+    score = 0;
     if (mode === 'practice') {
-      practice = new Practice(song);
+      practice = new Practice(active);
       ds.pos = firstBeat - LEAD_BEATS;
     } else {
-      along = new PlayAlong(song, tempo);
+      const latencyMs = store.getSettings().latencyMs;
+      latencyS = latencyMs / 1000;
+      along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs });
       t0 = now() + LEAD_BEATS / bps() - firstBeat / bps();
+      showScore();
     }
     phase = 'running';
     setup.hidden = true;
     readout.hidden = false;
+    hud.hidden = mode !== 'playalong';
     screen.classList.add('running');
     hintText.textContent = sv.getReady;
     hintUntil = now() + 1.5;
     lastFrame = now();
+    runSince = now();
     unsub = mic.frames((f) => {
       const evs = tracker.push(f);
       ds.played = tracker.current();
@@ -231,12 +411,21 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
   stopBtn.addEventListener('click', toIdle);
 
   function onEvent(e: TrackEvent): void {
-    let j: Judgement | null = null;
+    let j: GradedJudgement | null = null;
     if (practice) j = practice.onEvent(e);
     else if (along) j = along.onEvent(e, e.t - t0);
     if (!j) return;
     const t = now();
-    if (j.kind === 'hit') {
+    // A hit, or (Play along) the right pitch 250–400 ms off, resolves the note.
+    const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
+    if (along) {
+      score += j.points;
+      if (resolved && j.grade) combo.hit(j.grade);
+      showScore();
+      // Misses and wrong notes get no label.
+      if (j.grade) popGrade(sv.grades[j.grade], j.grade === 'close' ? CLOSE_INK : `hsl(${laneHue(j.expected)}, 95%, 88%)`);
+    }
+    if (resolved) {
       ds.status[j.index] = 'hit';
       ds.changedAt[j.index] = t;
       hintText.textContent = '';
@@ -249,12 +438,37 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     }
   }
 
+  /** Bar loop: a pass ended. Two clean passes in a row finish the loop, else it starts over. */
+  function loopPass(): void {
+    if (!practice) return;
+    const r = practice.result();
+    if (loopCount.pass(r.firstTry === r.total) === 'done') {
+      stopAll();
+      phase = 'done';
+      readout.hidden = true;
+      setup.hidden = true;
+      loopDone.hidden = false;
+      screen.classList.remove('running');
+      showLegend(null);
+      ds.current = -1;
+      return;
+    }
+    practice = new Practice(active);
+    resetNotes();
+    ds.pos = firstBeat - LEAD_BEATS;
+    hintText.textContent = r.firstTry === r.total ? sv.loopClean : sv.loopAgain;
+    hintUntil = now() + 1.5;
+  }
+
   function finish(): void {
+    if (loop) return loopPass();
     const engine = practice ?? along;
     if (!engine) return;
     const result = engine.result();
+    const summary = along?.summary();
     stopAll();
     const { improvedBy } = store.recordResult(song.id, mode, result);
+    if (summary) store.setSettings({ latencyMs: nextLatency(store.getSettings().latencyMs, summary.dts) });
     phase = 'idle';
     cancelAnimationFrame(raf);
     ro.disconnect();
@@ -263,6 +477,9 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
       mode,
       result,
       improvedBy,
+      summary,
+      level,
+      tempo,
       onAgain: () => {
         dispose();
         cleanupRef.current = renderPlayScreen(root, store, song, mode);
@@ -278,31 +495,34 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     ds.now = t;
 
     if (phase === 'running' && practice) {
-      const target = practice.done ? (song.notes[n - 1]?.beat ?? 0) + 2 : song.notes[practice.index]!.beat;
+      const target = practice.done ? (active.notes[n - 1]?.beat ?? 0) + 2 : active.notes[practice.index]!.beat;
       ds.pos = Math.min(target, ds.pos + dt * bps());
       ds.current = practice.done ? -1 : practice.index;
-      nextName.textContent = practice.done ? '✓' : label(song.notes[practice.index]!.midi);
+      nextName.textContent = practice.done ? '✓' : label(active.notes[practice.index]!.midi);
       if (practice.done && !finishAt) finishAt = t + 0.9;
     } else if (phase === 'running' && along) {
       const st = t - t0;
       ds.pos = st * bps();
-      for (const i of along.tick(st - 0.1)) {
+      const missed = along.tick(st - 0.1);
+      for (const i of missed) {
         ds.status[i] = 'missed';
         ds.changedAt[i] = t;
+        combo.miss();
       }
+      if (missed.length) showScore();
       let next = -1;
       for (let i = 0; i < n; i++) {
-        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - 0.35) {
+        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - latencyS - 0.35) {
           next = i;
           break;
         }
       }
       ds.current = next;
-      nextName.textContent = next < 0 ? '✓' : label(song.notes[next]!.midi);
+      nextName.textContent = next < 0 ? '✓' : label(active.notes[next]!.midi);
       if (along.done(st - 0.1) && !finishAt) finishAt = t + 0.9;
     } else if (phase === 'listening') {
       ds.pos = (t - t0) * bps();
-      const sounding = song.notes.find((nt) => ds.pos >= nt.beat && ds.pos < nt.beat + nt.beats * 0.9);
+      const sounding = active.notes.find((nt) => ds.pos >= nt.beat && ds.pos < nt.beat + nt.beats * 0.9);
       ds.played = sounding ? sounding.midi : null;
       ds.current = -1;
     }
@@ -314,13 +534,17 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
         hintText.textContent = '';
         hintUntil = 0;
       }
+      const legendOn = LEVELS[level].legend || t < legendUntil;
+      showLegend(legendOn && ds.current >= 0 ? active.notes[ds.current]!.midi : null);
+      if (t - runSince > FLUSH_S) flushSeconds(false);
     }
 
     view.draw(ds);
+    if (staffBand.isConnected) staffView.draw(active, ds.pos, ds.current, look.staff, t);
     if (finishAt && t >= finishAt) {
       finishAt = 0;
       finish();
-      return;
+      if (phase !== 'running') return;
     }
     raf = requestAnimationFrame(frame);
   }
@@ -332,6 +556,7 @@ export function renderPlayScreen(root: HTMLElement, store: Store, song: Song, in
     cancelAnimationFrame(raf);
     ro.disconnect();
     stopAll();
+    clearTimeout(gradeTimer);
   }
   const cleanupRef = { current: dispose as () => void };
   return () => cleanupRef.current();

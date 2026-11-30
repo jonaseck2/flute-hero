@@ -1,5 +1,6 @@
 import type { Song } from '../song/types';
 import { laneLabels } from '../song/noteNames';
+import type { BlockStyle } from './playModel';
 
 export type NoteStatus = 'pending' | 'hit' | 'missed';
 
@@ -16,6 +17,8 @@ export type DrawState = {
   /** Soft marker for the last wrong note. */
   marker: { midi: number; at: number } | null;
   now: number;
+  /** Level emphasis for pending notes. Default 'solid'. */
+  blocks?: BlockStyle;
 };
 
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
@@ -34,6 +37,8 @@ export class LaneView {
   private g: CanvasRenderingContext2D;
   private w = 0;
   private h = 0;
+  /** y of the hit line in CSS pixels after the last draw. */
+  hitY = 0;
 
   constructor(private canvas: HTMLCanvasElement, private song: Song) {
     this.lanes = [...new Set(song.notes.map((n) => n.midi))].sort((a, b) => a - b);
@@ -66,6 +71,8 @@ export class LaneView {
     const laneW = (w - pad * 2 - gap * (n - 1)) / n;
     const labelH = Math.min(64, Math.max(48, laneW * 0.9));
     const hitY = h - labelH - 14;
+    this.hitY = hitY;
+    const blocks = s.blocks ?? 'solid';
     const ppb = Math.min(120, Math.max(54, h * 0.16));
     const x = (i: number): number => pad + i * (laneW + gap);
     const r = Math.min(12, laneW / 3);
@@ -125,14 +132,24 @@ export class LaneView {
         alpha = Math.max(0.28, 1 - age / 0.6);
         fill = hexA(MISS, alpha);
       } else {
-        fill = col(note.midi, 1);
+        if (blocks === 'none') return;
+        fill = col(note.midi, blocks === 'dim' ? 0.7 : 1);
       }
-      g.fillStyle = fill;
-      roundRect(g, x(i) + inset, yTop, laneW - inset * 2, len, Math.min(10, (laneW - inset * 2) / 2.5));
-      g.fill();
+      if (blocks === 'none' && st === 'missed') return;
+      const bw = laneW - inset * 2;
+      roundRect(g, x(i) + inset, yTop, bw, len, Math.min(10, bw / 2.5));
+      if (st === 'pending' && blocks === 'outline') {
+        // Hard: the staff leads, the blocks are 40% outlines.
+        g.strokeStyle = col(note.midi, 0.4);
+        g.lineWidth = 2;
+        g.stroke();
+      } else {
+        g.fillStyle = fill;
+        g.fill();
+      }
       if (k === s.current && st === 'pending') {
-        g.strokeStyle = 'rgba(255,255,255,0.95)';
-        g.lineWidth = 3;
+        g.strokeStyle = blocks === 'outline' ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.95)';
+        g.lineWidth = blocks === 'outline' ? 2 : 3;
         g.stroke();
       }
     });

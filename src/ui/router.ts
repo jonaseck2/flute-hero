@@ -1,10 +1,19 @@
 import type { Mode } from '../song/types';
 
+export type BarRange = { fromBeat: number; toBeat: number };
 export type Route =
   | { name: 'list' }
-  | { name: 'play'; id: string; mode: Mode }
+  | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
   | { name: 'shared'; data: string };
+
+function parseBars(v: string | null): BarRange | null {
+  const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(v ?? '');
+  if (!m) return null;
+  const fromBeat = Number(m[1]);
+  const toBeat = Number(m[2]);
+  return toBeat > fromBeat ? { fromBeat, toBeat } : null;
+}
 
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
@@ -13,12 +22,21 @@ export function parseRoute(hash: string): Route {
   const m = /^\/play\/([^?]+)(?:\?(.*))?$/.exec(h);
   if (m) {
     const params = new URLSearchParams(m[2] ?? '');
+    const id = decodeURIComponent(m[1]!);
+    const bars = parseBars(params.get('bars'));
+    // A bar loop always runs in Practice.
+    if (bars) return { name: 'play', id, mode: 'practice', bars };
     const mode: Mode = params.get('mode') === 'playalong' ? 'playalong' : 'practice';
-    return { name: 'play', id: decodeURIComponent(m[1]!), mode };
+    return { name: 'play', id, mode };
   }
   return { name: 'list' };
 }
 
 export function playHref(id: string, mode: Mode = 'practice'): string {
   return `#/play/${encodeURIComponent(id)}?mode=${mode}`;
+}
+
+/** Practice loop over the beat range [fromBeat, toBeat). */
+export function loopHref(id: string, fromBeat: number, toBeat: number): string {
+  return `${playHref(id, 'practice')}&bars=${fromBeat}-${toBeat}`;
 }
