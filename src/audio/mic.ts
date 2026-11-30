@@ -1,9 +1,7 @@
-import { yin } from './yin';
-import { freqToWritten, levelDb, SILENCE_DB } from './pitch';
-import type { Frame } from './tracker';
+import { analyseFrame, type AnalysedFrame } from './analyse';
 import { en } from '../i18n/en';
 
-export type Mic = { frames(cb: (f: Frame) => void): () => void; close(): void };
+export type Mic = { frames(cb: (f: AnalysedFrame) => void): () => void; close(): void };
 
 /** Opens the microphone with all browser processing off (spike settings). Call from a user gesture. */
 export async function openMic(): Promise<Mic> {
@@ -17,21 +15,14 @@ export async function openMic(): Promise<Mic> {
   an.fftSize = 2048;
   src.connect(an);
   const buf = new Float32Array(an.fftSize);
-  const subs = new Set<(f: Frame) => void>();
+  const subs = new Set<(f: AnalysedFrame) => void>();
   let raf = 0;
   let closed = false;
 
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
-    const db = levelDb(buf, ctx.sampleRate);
-    let midi: number | null = null;
-    let cents = 0;
-    if (db >= SILENCE_DB) {
-      const r = yin(buf, ctx.sampleRate);
-      if (r) ({ midi, cents } = freqToWritten(r.freq));
-    }
-    const f: Frame = { t: performance.now() / 1000, db, midi, cents };
+    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000);
     subs.forEach((cb) => cb(f));
     raf = requestAnimationFrame(tick);
   };
