@@ -14,6 +14,8 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
+- [Learning levels](plans/2026-11-30-learning-levels.md) — Easy/Medium/Hard ladder, positive grades, personal leaderboard, staff, baroque fingering legend, weekly goal. Spec [here](plans/2026-11-30-learning-levels-design.md)
+
 -
 
 ## Later
