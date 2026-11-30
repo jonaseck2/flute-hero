@@ -158,6 +158,39 @@ the game says "Klart! Spela hela låten?".
 (default `{ minutes: 10, days: 5 }`), `practiceSeconds: Record<isoDate, number>`, `offers: Record<"songId:level", true>`. A v1 file
 without these fields loads with empty defaults. `isValidSong` is unchanged.
 
+### Decisions after the builder check (my calls, 2026-11-30)
+
+1. **Modes.** Score, combo, judgement labels, mastery and the leaderboard belong to **Play along**.
+   Practice stays the calm learning mode: stars and the v1 progress only, plus Close hints. On Easy,
+   Practice waits only for main notes: an optional note may be played or skipped, and the next main
+   note is accepted while an optional one is pending.
+2. **Tempo counts.** Each run stores its tempo. Mastery and the leaderboard take only runs at or
+   above the level's default tempo. A slower run still gets stars and shows "Övningstempo" on the end
+   screen, so practising slowly is fine but the ladder stays honest.
+3. **End screen.** It shows the run's score, best combo and stars, and the leaderboard with the new
+   run highlighted if it entered. It never shows a difference to the best, a lost rank, or "+N %"
+   unless mastery rose. Older entries moving down one place is accepted: the player caused it.
+4. **Weekly goal data.** `practiceSeconds: Record<localIsoDate, seconds>`, counting wall-clock
+   seconds while a Practice or Play along run is listening (not Listen, not the record screen).
+   Weeks start on Monday, local time. A "session that adds to the week" is a finished run on a day
+   that reached the goal minutes. The theme draw takes an injectable random source. The settings
+   sheet on the song list holds the goal and a theme picker for unlocked themes.
+5. **Staff.** On by default on every level. On Hard the staff is always shown and the toggle hides
+   the blocks instead. The setting is stored as `settings.staff: boolean` in `flute-hero.v1`.
+6. **Latency.** A per-device offset `settings.latencyMs` (default 0, bounded −150…+150) is subtracted
+   from onset times. After each Play along run it moves halfway toward the median signed Δt of that
+   run's Perfect/Great/Good hits. Mic lag therefore does not make Hard's Perfect unreachable.
+7. **Fingering check.** The teacher's Fiss and Giss drawings are photos in the parent's uploads
+   (`/Users/jonasahnstedt/.claude/uploads/a0d708f1-8d66-445b-b603-c3a3a3a5de85/`, the
+   "300-årig Koral" and "Pavane" sheets). The builder reads them; the photos are never committed.
+   The table follows a standard baroque soprano chart. The children confirm on the phone.
+8. **Close window.** A hit on any unresolved note takes precedence over a Close. A neighbour-pitch
+   Close does not resolve the note and breaks its first try. A right-pitch onset 250–400 ms late
+   resolves the note as Close (played, not first try) if no later note of that pitch is unresolved
+   within its own window. A note is swept as missed at +400 ms plus the 0.1 s lag.
+9. **Where mastery shows.** The song screen shows best stars and mastery for the selected level.
+   The song list shows each song's highest mastery as a thin bar with the level letter (E, M, H).
+
 ### Verification
 
 - Unit: level table; main-note selection on the 24 library songs (≥ 50% main, all on the 1/12
