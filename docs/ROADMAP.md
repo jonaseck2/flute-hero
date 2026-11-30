@@ -14,6 +14,8 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
+- [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md)
+
 - [Learning levels](plans/2026-11-30-learning-levels.md) — Easy/Medium/Hard ladder, positive grades, personal leaderboard, staff, baroque fingering legend, weekly goal. Spec [here](plans/2026-11-30-learning-levels-design.md)
 
 -
