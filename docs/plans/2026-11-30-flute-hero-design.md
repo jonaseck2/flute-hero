@@ -31,7 +31,7 @@ last time.
 
 ## Non-goals (v1)
 
-- Fingering diagrams. The players already know their fingerings.
+- Fingering diagrams. The players already know their fingerings. (Revisited 2026-11-30: a fingering legend on Easy is planned after v1; see ROADMAP.)
 - A note-by-note editor for recordings. A bad recording is re-recorded, not edited.
 - Accounts, a server or cloud sync. Data stays in one browser on one device.
 - Alto, tenor or bass recorders. v1 targets the soprano (descant) recorder.

@@ -22,6 +22,7 @@ _Ideas worth keeping, not yet committed to._
 
 - Gamification: judgement tiers, score, combos, Easy/Medium/Hard. Research in progress (2026-11-30).
 - Note reading: a dim, horizontally scrolling staff in the same area as the falling blocks, toggled on and off (2026-11-30).
+- Fingering legend: show the fingering for the next note while a song plays, on Easy only (2026-11-30). Reverses the v1 non-goal "no fingering diagrams".
 
 ---
 
