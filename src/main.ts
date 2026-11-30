@@ -4,6 +4,9 @@ import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
 import { sv } from './i18n/sv';
+import { renderRecordScreen } from './ui/recordScreen';
+import { renderShareImport, decodeShared } from './ui/shareImport';
+import { showToast } from './ui/dom';
 
 function safeStorage(): Storage | null {
   try {
@@ -31,12 +34,18 @@ function render(): void {
       else cleanup = renderPlayScreen(root, store, song, r.mode);
       break;
     }
-    case 'record': // Task 11
-      renderPlaceholder(root, sv.record, sv.comingSoon);
+    case 'record':
+      cleanup = renderRecordScreen(root, store);
       break;
-    case 'shared': // Task 11
-      renderPlaceholder(root, sv.appName, sv.comingSoon);
+    case 'shared': {
+      const song = decodeShared(r.data);
+      if (!song) {
+        history.replaceState(null, '', location.pathname + location.search);
+        renderSongList(root, store);
+        showToast(sv.linkFailed);
+      } else cleanup = renderShareImport(root, store, song);
       break;
+    }
     default:
       renderSongList(root, store);
   }

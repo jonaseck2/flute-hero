@@ -41,3 +41,29 @@ export function playSong(song: Song, tempoFactor: number): { stop(): void; done:
 
 /** Seconds from the synth start until the first note sounds. */
 export const SYNTH_LEAD_S = 0.15;
+
+/** Plays `count` short metronome clicks at `bpm`. Resolves after the last click has sounded. */
+export function playClicks(count: number, bpm: number): Promise<void> {
+  const ctx = new AudioContext();
+  const spb = 60 / bpm;
+  const t0 = ctx.currentTime + 0.1;
+  for (let i = 0; i < count; i++) {
+    const t = t0 + i * spb;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = i === 0 ? 1600 : 1200;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.07);
+  }
+  const waitMs = (count * spb + 0.1) * 1000;
+  return new Promise<void>((resolve) => {
+    setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+      resolve();
+    }, waitMs);
+  });
+}

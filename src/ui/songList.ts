@@ -5,9 +5,10 @@ import { el, backLink } from './dom';
 import { laneHue } from './lanes';
 import { playHref } from './router';
 import { starRow } from './stars';
+import { shareSong } from './shareImport';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
-function noteStrip(song: Song): HTMLElement {
+export function noteStrip(song: Song): HTMLElement {
   const lanes = [...new Set(song.notes.map((n) => n.midi))].sort((a, b) => a - b);
   const strip = el('span', { class: 'strip', 'aria-hidden': 'true' });
   const lo = lanes[0] ?? 60;
@@ -21,6 +22,14 @@ function noteStrip(song: Song): HTMLElement {
   return strip;
 }
 
+function shareBtn(song: Song): HTMLElement {
+  const b = el('button', { type: 'button', class: 'share-btn', testid: `share-${song.id}`, 'aria-label': sv.shareLabel(song.title) });
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  b.addEventListener('click', () => void shareSong(song));
+  return b;
+}
+
 function row(song: Song, store: Store): HTMLElement {
   const bestStars = Math.max(
     store.getProgress(song.id, 'practice')?.best.stars ?? 0,
@@ -29,7 +38,7 @@ function row(song: Song, store: Store): HTMLElement {
   const [num, den] = song.timeSig;
   return el(
     'li',
-    {},
+    { class: 'song-row' },
     el(
       'a',
       { class: 'song', href: playHref(song.id), testid: `song-${song.id}` },
@@ -42,6 +51,7 @@ function row(song: Song, store: Store): HTMLElement {
       noteStrip(song),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
     ),
+    shareBtn(song),
   );
 }
 

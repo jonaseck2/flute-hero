@@ -109,3 +109,24 @@ export function adoptLibrary(lib: Song, transpose: number): Song {
     notes: lib.notes.map((n) => ({ ...n, midi: n.midi + transpose })),
   };
 }
+
+/**
+ * Shifts `transpose` by whole octaves so every adopted note lies in the written range 60-86.
+ * Picks the valid shift nearest the input. When none exists, returns transpose % 12 nearest 0.
+ */
+export function foldTranspose(lib: Song, transpose: number): number {
+  const mids = lib.notes.map((n) => n.midi);
+  const lo = Math.min(...mids);
+  const hi = Math.max(...mids);
+  let best: number | null = null;
+  for (let k = -8; k <= 8; k++) {
+    const t = transpose + 12 * k;
+    if (lo + t < 60 || hi + t > 86) continue;
+    if (best === null || Math.abs(t - transpose) < Math.abs(best - transpose)) best = t;
+  }
+  if (best !== null) return best;
+  let r = transpose % 12;
+  if (r > 6) r -= 12;
+  if (r < -6) r += 12;
+  return r + 0;
+}
