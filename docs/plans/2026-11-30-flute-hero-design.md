@@ -81,9 +81,11 @@ type Song  = { id: string; title: string; bpm: number; notes: Note[];
                source: 'recorded' | 'library'; libraryId?: string; createdAt: number };
 ```
 
-Beats are quarter notes. A `Song` also stores `beatsPerBar` (3 or 4) for bar lines and a
-`pickupBeats` count for an upbeat. The children's songs use both 3/4 and 4/4, and many start on an
-upbeat.
+Beats are quarter notes. A `Song` also stores a time signature (`[2|3|4|6, 4|8]`) for bar lines, a
+`pickupBeats` count for an upbeat, and a key signature (−1 to +2 accidentals). The children's songs
+use 2/4, 3/4, 4/4 and 6/8, many start on an upbeat, and the keys are G major, C major and F major /
+D minor. The key signature decides whether a black-key lane reads F♯ or G♭, and whether it reads
+A♯ or B♭ (Kling Klang uses B♭).
 
 **Quantiser grid (my call):** the sheets include sixteenth notes (Vår tupp är död) and triplets
 (Blockflöjtsfest!). An eighth-note grid would distort both. The quantiser therefore picks per beat
@@ -158,11 +160,20 @@ those sheets so the keys and versions match what they play:
 | Skye Boat Song | Traditional |
 | French Branle | Traditional, France |
 | 300-årig koral | Traditional, Sweden, 1693 |
+| Farandole | Traditional, Gascony |
+| Trä på nålen | Traditional (farandole) |
+| Det stod en jungfru | Traditional, Venjan |
+| Den blomstertid nu kommer | Swedish hymn, 1697 |
+| Polonäs "Evighetspolskan" | Traditional, Västergötland |
+| Kling Klang | Traditional |
+| Fairy Dance | Nathaniel Gow, 1802 |
+| Långdans från Skåne | No author on the sheet. Include only if the builder confirms it is traditional |
+| Vysnij Volontjeck | No author on the sheet. Include only if the builder confirms it is a folk tune |
 
 **Not in the library (copyrighted or unknown author), recorded by the family instead:** Genom eld och
 vatten (Eriksson/Jadelius), Jag gör så att blommorna blommar (Riedel, 1971), Blockflöjtsfest! (Maria
 Larsson, 2023), Skye Dance (arrangement by Ronnie Larsson), Premiärlåten, Johanna, Ettan, Svärdsdans,
-Mörker på jorden, Pavane. A recording stays in the family's own browser. A share link sends it to
+Mörker på jorden, Pavane, ABC-låten, Emma. A recording stays in the family's own browser. A share link sends it to
 one person and publishes nothing. The builder adds 10–15 more well-known Swedish traditional
 children's songs and carols to fill the library. The matcher
 compares **interval sequences** (semitone steps between consecutive notes), so the key does not
