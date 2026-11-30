@@ -11,6 +11,7 @@ try {
   // first load before make-wav: the launch arg points at a missing file
 }
 
+const MIC = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
@@ -22,14 +23,20 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     permissions: ['microphone'],
-    launchOptions: {
-      args: [
-        '--use-fake-ui-for-media-stream',
-        '--use-fake-device-for-media-stream',
-        `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`,
-      ],
-    },
   },
+  // Chromium's fake microphone is fixed per browser launch, so the sharp recording is its own project.
+  projects: [
+    {
+      name: 'clean',
+      testIgnore: /tone-sharp\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`] } },
+    },
+    {
+      name: 'sharp',
+      testMatch: /tone-sharp\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-sharp.wav`] } },
+    },
+  ],
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

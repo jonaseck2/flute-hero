@@ -329,6 +329,7 @@ export function renderPlayScreen(
     ds.status.fill('pending');
     ds.changedAt.fill(0);
     ds.cleanAt!.fill(0);
+    canvas.dataset.cleanCount = '0';
     ds.current = 0;
     ds.marker = null;
     ds.played = null;
@@ -447,7 +448,11 @@ export function renderPlayScreen(
   function noteEnded(frames: ToneFrame[]): void {
     if (frames.length === 0) return;
     const r = toneLog?.onEnded(frames);
-    if (r?.clean && toneFeature) ds.cleanAt![r.index] = now();
+    if (r?.clean && toneFeature) {
+      ds.cleanAt![r.index] = now();
+      // DOM hook for e2e: the rings are canvas pixels.
+      canvas.dataset.cleanCount = String(ds.cleanAt!.filter((t) => t > 0).length);
+    }
   }
 
   function onEvent(e: TrackEvent): void {
