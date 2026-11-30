@@ -3,10 +3,11 @@ import { createStore } from './storage/store';
 import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
-import { sv } from './i18n/sv';
+import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
+import { applyTheme } from './ui/settingsSheet';
 
 function safeStorage(): Storage | null {
   try {
@@ -20,6 +21,7 @@ function safeStorage(): Storage | null {
 }
 
 const store = createStore(safeStorage());
+applyTheme(store.getSettings().theme);
 const root = document.getElementById('app')!;
 let cleanup: (() => void) | null = null;
 
@@ -30,8 +32,8 @@ function render(): void {
   switch (r.name) {
     case 'play': {
       const song = store.listSongs().find((s) => s.id === r.id);
-      if (!song) renderPlaceholder(root, sv.appName, sv.songNotFound);
-      else cleanup = renderPlayScreen(root, store, song, r.mode);
+      if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
+      else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
     }
     case 'record':
@@ -42,7 +44,7 @@ function render(): void {
       if (!song) {
         history.replaceState(null, '', location.pathname + location.search);
         renderSongList(root, store);
-        showToast(sv.linkFailed);
+        showToast(en.linkFailed);
       } else cleanup = renderShareImport(root, store, song);
       break;
     }

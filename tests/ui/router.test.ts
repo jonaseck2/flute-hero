@@ -1,0 +1,19 @@
+import { describe, it, expect } from 'vitest';
+import { parseRoute, playHref, loopHref } from '../../src/ui/router';
+
+describe('play route', () => {
+  it('keeps the v1 shape', () => {
+    expect(parseRoute('#/play/abc?mode=playalong')).toEqual({ name: 'play', id: 'abc', mode: 'playalong' });
+    expect(parseRoute(playHref('a b'))).toEqual({ name: 'play', id: 'a b', mode: 'practice' });
+  });
+  it('reads a bar range and forces Practice', () => {
+    expect(parseRoute('#/play/abc?mode=playalong&bars=4-12')).toEqual({
+      name: 'play', id: 'abc', mode: 'practice', bars: { fromBeat: 4, toBeat: 12 },
+    });
+    expect(parseRoute(loopHref('abc', 1.5, 9.5))).toMatchObject({ bars: { fromBeat: 1.5, toBeat: 9.5 } });
+  });
+  it('ignores a bad bar range', () => {
+    expect(parseRoute('#/play/abc?bars=9-4')).not.toHaveProperty('bars');
+    expect(parseRoute('#/play/abc?bars=x')).not.toHaveProperty('bars');
+  });
+});
