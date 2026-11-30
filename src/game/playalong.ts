@@ -51,7 +51,8 @@ export class PlayAlong {
       if (this.resolved[i]) continue;
       const d = Math.abs(songTime - this.noteTime(i));
       const semis = Math.abs(this.song.notes[i]!.midi - e.midi);
-      if (d <= CLOSE_S && semis === 0 && d > WINDOW_S && late < 0) late = i;
+      const dtSigned = songTime - this.noteTime(i);
+      if (semis === 0 && dtSigned > WINDOW_S && dtSigned <= CLOSE_S && late < 0) late = i;
       if (d > WINDOW_S) continue;
       if (near < 0 || d < Math.abs(songTime - this.noteTime(near))) near = i;
       // Earliest unresolved note of this pitch: a late first note must not take the second one's slot.
@@ -71,7 +72,7 @@ export class PlayAlong {
     }
     // A re-onset of a note hit within the last window is not a wrong note for the pending neighbour.
     const again = this.song.notes.some(
-      (n, i) => n.midi === e.midi && songTime - this.hitAt[i]! >= 0 && songTime - this.hitAt[i]! <= WINDOW_S,
+      (n, i) => n.midi === e.midi && songTime - this.hitAt[i]! >= 0 && songTime - this.hitAt[i]! <= WINDOW_S + 1e-9,
     );
     if (again) return null;
     if (late >= 0) {
@@ -79,6 +80,7 @@ export class PlayAlong {
       this.resolved[late] = true;
       this.hitAt[late] = songTime;
       this.grades[late] = 'close';
+      this.dts.push((rawSongTime - this.noteTime(late)) * 1000);
       return this.judged('close', late, e.midi, e.midi, false, 'close', true);
     }
     if (neighbour >= 0) {

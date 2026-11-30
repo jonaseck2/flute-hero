@@ -17,18 +17,20 @@ export function gradeTiming(absDtMs: number, perfectMs: number): Grade | null {
 
 /** Multiplier x1..x4: one step up per 8 Perfect/Great/Good in a row, one step down per miss, Close holds. */
 export class Combo {
-  multiplier: 1 | 2 | 3 | 4 = 1;
-  best = 0;
+  private mult: 1 | 2 | 3 | 4 = 1;
+  private top = 0;
   private run = 0;
+  get multiplier(): 1 | 2 | 3 | 4 { return this.mult; }
+  get best(): number { return this.top; }
   hit(g: Grade): void {
     if (g === 'close') return;
     this.run++;
-    if (this.run > this.best) this.best = this.run;
-    if (this.run % 8 === 0 && this.multiplier < 4) this.multiplier = (this.multiplier + 1) as 2 | 3 | 4;
+    if (this.run > this.top) this.top = this.run;
+    if (this.run % 8 === 0 && this.mult < 4) this.mult = (this.mult + 1) as 2 | 3 | 4;
   }
   miss(): void {
     this.run = 0;
-    if (this.multiplier > 1) this.multiplier = (this.multiplier - 1) as 1 | 2 | 3;
+    if (this.mult > 1) this.mult = (this.mult - 1) as 1 | 2 | 3;
   }
 }
 

@@ -167,6 +167,32 @@ describe('graded PlayAlong', () => {
     expect(s.grades[9]).toBeNull();
     expect(s.mastery).toBeCloseTo(0.9);
   });
+  it('an onset 0.38 s early is ignored, the on-time onset after it still hits first try', () => {
+    const a = new PlayAlong(mk([60, 60]), 1, easy);
+    a.onEvent(on(0, 60), 0);
+    expect(a.onEvent(on(0, 60), 0.62)).toBeNull();
+    expect(a.onEvent(on(0, 60), 1.0)).toMatchObject({ kind: 'hit', index: 1, grade: 'perfect', firstTry: true });
+    expect(a.summary().grades).toEqual(['perfect', 'perfect']);
+    expect(a.result().firstTry).toBe(2);
+  });
+  it('an onset 0.3 s early then on time: hit, first try', () => {
+    const a = new PlayAlong(mk([60]), 1, easy);
+    expect(a.onEvent(on(0, 60), -0.3)).toBeNull();
+    expect(a.onEvent(on(0, 60), 0)).toMatchObject({ kind: 'hit', firstTry: true });
+  });
+  it('a 3-semitone onset in the window is wrong', () => {
+    const a = new PlayAlong(mk([60]), 1, easy);
+    expect(a.onEvent(on(0, 63), 0)).toMatchObject({ kind: 'wrong', index: 0, grade: null });
+  });
+  it('a neighbour 2 semitones below is close', () => {
+    const a = new PlayAlong(mk([60]), 1, easy);
+    expect(a.onEvent(on(0, 58), 0)).toMatchObject({ kind: 'close', index: 0, grade: 'close' });
+  });
+  it('a late Close records a dts sample', () => {
+    const a = new PlayAlong(mk([60]), 1, easy);
+    a.onEvent(on(0, 60), 0.32);
+    expect(a.summary().dts[0]).toBeCloseTo(320);
+  });
   it('default options keep the old constructor working', () => {
     const a = new PlayAlong(mk([60]), 1);
     expect(a.onEvent(on(0, 60), 0.2)).toMatchObject({ kind: 'hit', grade: 'great' });
