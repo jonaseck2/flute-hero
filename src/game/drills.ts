@@ -1,0 +1,107 @@
+import { hintName } from '../song/noteNames';
+import type { Note, Song } from '../song/types';
+
+/** Structurally compatible with Weakness in weakness.ts. */
+export type WeaknessInput = {
+  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm';
+  midi?: number;
+  from?: number;
+  to?: number;
+  airDir?: 'sharp' | 'flat' | 'wobble';
+  beats?: number;
+};
+
+export type Drill = {
+  kind: WeaknessInput['kind'];
+  title: string;
+  song: Song | null;
+  air?: { midi: number; holdS: number; bandCents: number };
+};
+
+const MIN_S = 20;
+const MAX_S = 40;
+const MIN_MIDI = 60;
+const MAX_MIDI = 86;
+const LATTICE = 12;
+const clampMidi = (m: number): number => Math.max(MIN_MIDI, Math.min(MAX_MIDI, Math.round(m)));
+const snap = (b: number): number => Math.round(b * LATTICE) / LATTICE;
+const barLen = (s: Song): number => s.timeSig[0] * (s.timeSig[1] === 8 ? 0.5 : 1);
+
+/** Repeats a unit (notes from beat 0, length `len`) until it lasts at least MIN_S, never beyond MAX_S. */
+function fill(unit: Note[], len: number, bpm: number): Note[] {
+  const spb = 60 / bpm;
+  const out: Note[] = [];
+  const unitEnd = Math.max(...unit.map((n) => n.beat + n.beats));
+  let reps = 0;
+  while (reps === 0 || (((reps - 1) * len + unitEnd) * spb < MIN_S && (reps * len + unitEnd) * spb <= MAX_S)) {
+    for (const n of unit) out.push({ midi: n.midi, beat: snap(n.beat + reps * len), beats: n.beats });
+    reps++;
+  }
+  return out;
+}
+
+function drillSong(source: Song, title: string, unit: Note[], len: number): Song {
+  return {
+    id: `drill-${source.id}-${title}`,
+    title,
+    bpm: source.bpm,
+    notes: fill(unit, len, source.bpm),
+    timeSig: source.timeSig,
+    pickupBeats: 0,
+    keySig: source.keySig,
+    source: 'library',
+    createdAt: source.createdAt,
+  };
+}
+
+/** The note repeated on four beats, then four source notes around its first occurrence. */
+function noteUnit(midi: number, source: Song): { unit: Note[]; len: number } {
+  const unit: Note[] = [0, 1, 2, 3].map((beat) => ({ midi, beat, beats: 1 }));
+  const sorted = [...source.notes].sort((a, b) => a.beat - b.beat);
+  const at = Math.max(0, sorted.findIndex((n) => n.midi === midi));
+  const start = Math.min(at, Math.max(0, sorted.length - 4));
+  sorted.slice(start, start + 4).forEach((n, i) => unit.push({ midi: n.midi, beat: 4 + i, beats: 1 }));
+  return { unit, len: 8 };
+}
+
+export function makeDrill(w: WeaknessInput, source: Song): Drill {
+  const k = source.keySig;
+  switch (w.kind) {
+    case 'air': {
+      const midi = clampMidi(w.midi ?? source.notes[0]!.midi);
+      return { kind: 'air', title: `Long tone: ${hintName(midi, k)}`, song: null, air: { midi, holdS: 4, bandCents: 15 } };
+    }
+    case 'note': {
+      const midi = clampMidi(w.midi ?? source.notes[0]!.midi);
+      const { unit, len } = noteUnit(midi, source);
+      const title = `Note: ${hintName(midi, k)}`;
+      return { kind: 'note', title, song: drillSong(source, title, unit, len) };
+    }
+    case 'transition': {
+      const a = clampMidi(w.from ?? source.notes[0]!.midi);
+      const b = clampMidi(w.to ?? source.notes[1]?.midi ?? a);
+      const unit: Note[] = [];
+      for (let i = 0; i < 8; i++) unit.push({ midi: i % 2 === 0 ? a : b, beat: i, beats: 1 });
+      const title = `${hintName(a, k)} → ${hintName(b, k)}`;
+      return { kind: 'transition', title, song: drillSong(source, title, unit, 8) };
+    }
+    case 'tonguing': {
+      const midi = clampMidi(w.midi ?? source.notes[0]!.midi);
+      const unit: Note[] = [];
+      for (let i = 0; i < 8; i++) unit.push({ midi, beat: i * 0.5, beats: 0.5 });
+      const title = `Tonguing: ${hintName(midi, k)}`;
+      return { kind: 'tonguing', title, song: drillSong(source, title, unit, 5) };
+    }
+    case 'rhythm': {
+      const bl = barLen(source);
+      const idx = Math.max(0, Math.floor(((w.beats ?? 0) - source.pickupBeats) / bl + 1e-9));
+      const lo = source.pickupBeats + idx * bl;
+      let unit: Note[] = source.notes
+        .filter((n) => n.beat >= lo - 1e-6 && n.beat < lo + bl - 1e-6)
+        .map((n) => ({ midi: n.midi, beat: snap(n.beat - lo), beats: Math.min(n.beats, snap(lo + bl - n.beat)) }));
+      if (unit.length === 0) unit = [{ midi: source.notes[0]!.midi, beat: 0, beats: bl }];
+      const title = `Rhythm: bar ${idx + 1}`;
+      return { kind: 'rhythm', title, song: drillSong(source, title, unit, bl) };
+    }
+  }
+}
