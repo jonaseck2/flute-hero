@@ -45,3 +45,7 @@ The page `pitch-test.html` shows the detected note live. Use it to check a phone
 ## Workflow
 
 This repository was forked from a Claude Code starter template. The workflow (spec, plan, worktree, close-out) is described in `CLAUDE.md` and `.claude/`. Plans live in `docs/plans/`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The song library holds public-domain melodies only.
