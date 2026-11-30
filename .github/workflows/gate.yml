@@ -24,6 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - name: Typecheck, unit tests, build, e2e
         run: npm run gate
       # No setup-python step on purpose: check_context_budget.py is stdlib-only, and the

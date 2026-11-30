@@ -8,10 +8,12 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "echo no e2e yet",
+    "e2e": "tsx e2e/make-wav.ts && playwright test",
     "gate": "npm run typecheck && npm test && npm run build && npm run e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "tsx": "^4.23.15",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
