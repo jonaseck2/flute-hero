@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         'pitch-test': 'pitch-test.html',
+        'poly-test': 'poly-test.html',
       },
     },
   },

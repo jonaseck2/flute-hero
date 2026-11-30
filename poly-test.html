@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flute Hero polyphony test</title>
+<style>
+  :root { --bg:#0f1220; --fg:#e8ebf5; --dim:#8a90a8; --ok:#5ad19a; --bad:#ff6b6b; --warn:#f2c14e; --panel:#151a2e; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px system-ui, sans-serif; padding:16px; }
+  h1 { font-size:18px; margin:0 0 12px; }
+  p { color:var(--dim); max-width:720px; margin:8px 0; }
+  label { display:block; color:var(--dim); margin:8px 0; }
+  select { font-size:16px; padding:6px; max-width:100%; }
+  button { font-size:18px; padding:10px 20px; border-radius:8px; border:0; background:#5b6cff; color:#fff; cursor:pointer; margin:8px 8px 0 0; }
+  button:disabled { opacity:.4; cursor:default; }
+  #stage { background:var(--panel); border-radius:12px; padding:16px; margin-top:16px; text-align:center; }
+  #count { font-size:28px; color:var(--warn); min-height:36px; }
+  #parts { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+  .part { min-width:140px; }
+  .part h2 { font-size:16px; color:var(--dim); margin:8px 0 0; font-weight:400; }
+  .now { font-size:88px; font-weight:700; line-height:1.1; }
+  .next { color:var(--dim); font-size:20px; }
+  .wrong { color:var(--bad); font-size:16px; min-height:20px; font-weight:700; }
+  #bar { height:8px; background:#262b42; border-radius:4px; margin-top:12px; overflow:hidden; }
+  #fill { height:100%; width:0; background:var(--ok); }
+  #status { color:var(--dim); margin-top:12px; min-height:20px; }
+  table { border-collapse:collapse; margin-top:12px; }
+  td, th { padding:4px 10px; border-bottom:1px solid #262b42; text-align:left; }
+  .pass { color:var(--ok); font-weight:700; }
+  .fail { color:var(--bad); font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Polyphony test — record a take</h1>
+<p>Choose a take. Press <b>Record take</b>. A sweep sound plays first, then a count-in, then play the notes shown. When the take ends, download the WAV and JSON, or press <b>Analyse here</b>.</p>
+<label>Take <select id="take"></select></label>
+<label id="songRow">Song <select id="song"></select></label>
+<label>Tempo <select id="tempo"><option value="1">100 %</option><option value="0.85">85 %</option><option value="0.7">70 %</option></select></label>
+<button id="start">Record take</button><button id="stop" disabled>Stop</button>
+<div id="stage">
+  <div id="count">–</div>
+  <div id="parts"></div>
+  <div id="bar"><div id="fill"></div></div>
+</div>
+<div id="status"></div>
+<div>
+  <button id="wav" disabled>Download WAV</button>
+  <button id="json" disabled>Download JSON</button>
+  <button id="analyse" disabled>Analyse here</button>
+</div>
+<label>Or analyse a downloaded pair (choose the .wav and the .json) <input type="file" id="files" multiple accept=".wav,.json"></label>
+<div id="result"></div>
+<script type="module" src="/src/poly/page.ts"></script>
+</body>
+</html>
