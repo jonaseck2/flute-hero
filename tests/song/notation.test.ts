@@ -11,8 +11,8 @@ describe('parseMelody', () => {
   it('parses triplets and accidentals', () => {
     const n = parseMelody('F#4:1/3 Bb4:1/3 C5:1/3');
     expect(n.map((x) => x.midi)).toEqual([66, 70, 72]);
-    expect(n[0].beats).toBeCloseTo(1 / 3);
-    expect(n[2].beat).toBeCloseTo(2 / 3);
+    expect(n[0]!.beats).toBeCloseTo(1 / 3);
+    expect(n[2]!.beat).toBeCloseTo(2 / 3);
   });
   it('throws on bad tokens', () => {
     expect(() => parseMelody('X4:1')).toThrow('bad token: X4:1');

@@ -18,14 +18,22 @@ export function parseMelody(src: string): Note[] {
   for (const tok of src.split(/[\s|]+/).filter(Boolean)) {
     const rest = REST_RE.exec(tok);
     if (rest) {
-      beat += beats(rest[1]);
+      const restLen = rest[1];
+      if (restLen === undefined) throw new Error(`bad token: ${tok}`);
+      beat += beats(restLen);
       continue;
     }
     const m = NOTE_RE.exec(tok);
     if (!m) throw new Error(`bad token: ${tok}`);
-    const len = beats(m[4]);
+    const [, letter, acc, oct, lenStr] = m;
+    if (letter === undefined || acc === undefined || oct === undefined || lenStr === undefined) {
+      throw new Error(`bad token: ${tok}`);
+    }
+    const semi = SEMI[letter];
+    if (semi === undefined) throw new Error(`bad token: ${tok}`);
+    const len = beats(lenStr);
     if (!(len > 0) || !isFinite(len)) throw new Error(`bad token: ${tok}`);
-    const midi = 12 * (Number(m[3]) + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+    const midi = 12 * (Number(oct) + 1) + semi + (acc === '#' ? 1 : acc === 'b' ? -1 : 0);
     notes.push({ midi, beat, beats: len });
     beat += len;
   }

@@ -78,7 +78,11 @@ export class NoteTracker {
   // maximum over the last 300 ms. A dip arms at >= dipDb below it. An onset fires when, within
   // dipWindow of arming, a frame at the held pitch rises >= dipDb above the dip minimum.
   private trackDip(f: Frame, atHeldPitch: boolean, out: TrackEvent[]): void {
-    while (this.hist.length > 0 && f.t - this.hist[0].t > REF_WINDOW_S + 1e-9) this.hist.shift();
+    while (this.hist.length > 0) {
+      const oldest = this.hist[0];
+      if (oldest === undefined || f.t - oldest.t <= REF_WINDOW_S + 1e-9) break;
+      this.hist.shift();
+    }
     if (this.dipStart !== null) {
       if (f.db < this.dipMin) this.dipMin = f.db;
       if (atHeldPitch && f.db >= this.dipMin + this.dipDb) {
