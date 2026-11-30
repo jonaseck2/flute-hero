@@ -6,6 +6,7 @@ import { playSong, playClicks } from '../audio/synth';
 import { segment } from '../record/segment';
 import { estimateBpm, quantize } from '../record/quantize';
 import { matchSong, adoptLibrary, foldTranspose, type Match } from '../match/matcher';
+import { deriveKeySig } from '../song/keySig';
 import { LIBRARY } from '../library/songs';
 import { sv } from '../i18n/sv';
 import { el, backLink, showToast } from './dom';
@@ -17,13 +18,6 @@ const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 const COUNT_IN = 4;
 const DEFAULT_COUNT_BPM = 80;
 
-/** B-flat without F-sharp gives -1, any F-sharp gives +1, otherwise 0. */
-export function deriveKeySig(notes: Note[]): number {
-  if (notes.some((n) => n.midi % 12 === 6)) return 1;
-  if (notes.some((n) => n.midi % 12 === 10)) return -1;
-  return 0;
-}
-
 /** Record screen: setup, capture, then a preview with Save. Returns cleanup. */
 export function renderRecordScreen(root: HTMLElement, store: Store): () => void {
   let mic: Mic | null = null;
@@ -33,6 +27,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
   let busy = false;
   let wake: (() => void) | null = null;
   let player: { stop(): void } | null = null;
+  let clicks: { stop(): void } | null = null;
   let disposed = false;
 
   const sigSel = el('select', { id: 'rec-sig', testid: 'rec-timesig' },
@@ -70,6 +65,8 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
   }
 
   function stopCapture(): void {
+    clicks?.stop();
+    clicks = null;
     unsub?.();
     unsub = null;
     mic?.close();
@@ -100,7 +97,9 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
     frames = [];
     if (bpmHint !== undefined) {
       status.textContent = sv.recCounting;
-      await playClicks(COUNT_IN, bpmHint);
+      const c = playClicks(COUNT_IN, bpmHint);
+      clicks = c;
+      await c.done;
       if (disposed || !mic) return;
     }
     status.textContent = sv.recListening;

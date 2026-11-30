@@ -1,4 +1,5 @@
 import type { Note, Song } from '../song/types';
+import { deriveKeySig } from '../song/keySig';
 
 export type Match = { libraryId: string; score: number; transpose: number };
 
@@ -100,13 +101,16 @@ export function matchSong(notes: Note[], library: Song[]): Match | null {
 }
 
 export function adoptLibrary(lib: Song, transpose: number): Song {
+  const t = Math.round(transpose);
+  const notes = lib.notes.map((n) => ({ ...n, midi: n.midi + t }));
   return {
     ...lib,
     id: crypto.randomUUID(),
     source: 'library',
     libraryId: lib.id,
     createdAt: Date.now(),
-    notes: lib.notes.map((n) => ({ ...n, midi: n.midi + transpose })),
+    notes,
+    keySig: deriveKeySig(notes),
   };
 }
 
@@ -114,7 +118,8 @@ export function adoptLibrary(lib: Song, transpose: number): Song {
  * Shifts `transpose` by whole octaves so every adopted note lies in the written range 60-86.
  * Picks the valid shift nearest the input. When none exists, returns transpose % 12 nearest 0.
  */
-export function foldTranspose(lib: Song, transpose: number): number {
+export function foldTranspose(lib: Song, rawTranspose: number): number {
+  const transpose = Math.round(rawTranspose);
   const mids = lib.notes.map((n) => n.midi);
   const lo = Math.min(...mids);
   const hi = Math.max(...mids);
