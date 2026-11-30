@@ -172,3 +172,41 @@ describe('graded PlayAlong', () => {
     expect(a.onEvent(on(0, 60), 0.2)).toMatchObject({ kind: 'hit', grade: 'great' });
   });
 });
+
+describe('Practice grades and close hints', () => {
+  it('first-try correct notes grade perfect, with 0 points and multiplier 1', () => {
+    const p = new Practice(mk([67, 69, 71]));
+    const js = [67, 69, 71].map((x, i) => p.onEvent(on(i, x))!);
+    expect(js.map((j) => [j.kind, j.grade])).toEqual([['hit', 'perfect'], ['hit', 'perfect'], ['hit', 'perfect']]);
+    expect(js.every((j) => j.points === 0 && j.multiplier === 1)).toBe(true);
+    expect(p.result().stars).toBe(3);
+  });
+  it('a neighbour pitch returns close, keeps waiting and breaks first try', () => {
+    const p = new Practice(mk([67, 69, 71]));
+    p.onEvent(on(0, 67));
+    p.onEvent(on(1, 69));
+    const c = p.onEvent(on(2, 70))!;
+    expect(c).toMatchObject({ kind: 'close', grade: 'close', index: 2, expected: 71, played: 70, firstTry: false });
+    expect(p.index).toBe(2);
+    expect(p.done).toBe(false);
+    const h = p.onEvent(on(3, 71))!;
+    expect(h).toMatchObject({ kind: 'hit', grade: 'good', index: 2, firstTry: false });
+    expect(p.done).toBe(true);
+  });
+  it('a note two semitones above or below is close', () => {
+    const p = new Practice(mk([67, 69]));
+    expect(p.onEvent(on(0, 65))).toMatchObject({ kind: 'close', grade: 'close' });
+    expect(p.onEvent(on(1, 69))).toMatchObject({ kind: 'close', grade: 'close' });
+    expect(p.index).toBe(0);
+  });
+  it('a note three or more semitones off is wrong with grade null', () => {
+    const p = new Practice(mk([67, 69]));
+    expect(p.onEvent(on(0, 64))).toMatchObject({ kind: 'wrong', grade: null, points: 0, multiplier: 1 });
+    expect(p.index).toBe(0);
+  });
+  it('a correct note after a close hit is never judged wrong', () => {
+    const p = new Practice(mk([67]));
+    expect(p.onEvent(on(0, 68))).toMatchObject({ kind: 'close' });
+    expect(p.onEvent(on(1, 67))).toMatchObject({ kind: 'hit', grade: 'good', firstTry: false });
+  });
+});
