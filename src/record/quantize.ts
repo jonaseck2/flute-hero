@@ -83,8 +83,8 @@ export function estimateBpm(raws: RawNote[], hint?: number): number {
   let lo = MIN_BPM;
   let hi = MAX_BPM;
   if (hint !== undefined) {
-    lo = Math.max(MIN_BPM, hint * 0.85);
-    hi = Math.min(MAX_BPM, hint * 1.15);
+    lo = Math.min(MAX_BPM, Math.max(MIN_BPM, hint * 0.85));
+    hi = Math.min(MAX_BPM, Math.max(MIN_BPM, hint * 1.15));
   }
   let best = DEFAULT_BPM;
   let bestCost = Infinity;
@@ -115,6 +115,12 @@ export function quantize(raws: RawNote[], bpm: number): Note[] {
   const { pos } = positions(raws.map((r) => r.t), bpm);
   const grids = gridPlan(pos).grids;
   const starts = pos.map((p) => snapWith(p, grids));
+  // Onsets closer than one grid unit snap to the same point. Push each start past the previous one.
+  for (let i = 1; i < starts.length; i++) {
+    const prev = starts[i - 1] as { v: number; step: number };
+    const cur = starts[i] as { v: number; step: number };
+    if (cur.v <= prev.v + 1e-9) starts[i] = { v: round12(prev.v + cur.step), step: cur.step };
+  }
 
   return raws.map((r, i) => {
     const s = starts[i] as { v: number; step: number };
@@ -125,7 +131,8 @@ export function quantize(raws: RawNote[], bpm: number): Note[] {
     let end: number;
     if (next && nextStart && gap < LEGATO_GAP_S) end = nextStart.v;
     else end = snapWith(rawEnd, grids).v;
-    const beats = Math.max(s.step, end - s.v);
-    return { midi: r.midi, beat: Math.max(0, round12(s.v)), beats: round12(beats) };
+    let beats = Math.max(s.step, end - s.v);
+    if (nextStart) beats = Math.min(beats, nextStart.v - s.v);
+    return { midi: r.midi, beat: Math.max(0, round12(s.v)), beats: Math.max(1 / 12, round12(beats)) };
   });
 }

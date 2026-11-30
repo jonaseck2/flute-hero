@@ -86,3 +86,45 @@ describe('edge cases', () => {
     expect(one[0]).toMatchObject({ midi: 67, beat: 0 });
   });
 });
+
+describe('quantize invariants on random takes', () => {
+  it('keeps beats strictly increasing, on the 1/12 lattice and without overlap', () => {
+    const rnd = mulberry32(20261130);
+    for (let run = 0; run < 2000; run++) {
+      const n = 1 + Math.floor(rnd() * 30);
+      const bpm = 50 + rnd() * 110;
+      const raws: RawNote[] = [];
+      let t = 1 + rnd();
+      for (let i = 0; i < n; i++) {
+        const gap = 0.05 + rnd() * 1.45;
+        raws.push({ midi: 60 + Math.floor(rnd() * 20), t, dur: Math.min(gap, 0.05 + rnd() * 1.2) });
+        t += gap;
+      }
+      const out = quantize(raws, bpm);
+      expect(out).toHaveLength(n);
+      out.forEach((note, i) => {
+        const ctx = `run ${run} note ${i}`;
+        expect(Number.isNaN(note.beat) || Number.isNaN(note.beats), ctx).toBe(false);
+        expect(note.beats, ctx).toBeGreaterThan(0);
+        expect(Math.abs(note.beat * 12 - Math.round(note.beat * 12)), ctx).toBeLessThan(1e-9);
+        expect(Math.abs(note.beats * 12 - Math.round(note.beats * 12)), ctx).toBeLessThan(1e-9);
+        expect(note.beats * 12, ctx).toBeGreaterThanOrEqual(1 - 1e-9);
+        const next = out[i + 1];
+        if (next) {
+          expect(next.beat, ctx).toBeGreaterThan(note.beat);
+          expect(note.beat + note.beats, ctx).toBeLessThanOrEqual(next.beat + 1e-9);
+        }
+      });
+    }
+  });
+});
+
+describe('estimateBpm hint window', () => {
+  it('stays within 50-160 for a hint above 188', () => {
+    const raws: RawNote[] = [0, 0.5, 1, 1.5].map((t) => ({ midi: 60, t, dur: 0.3 }));
+    const bpm = estimateBpm(raws, 200);
+    expect(bpm).toBeGreaterThanOrEqual(50);
+    expect(bpm).toBeLessThanOrEqual(160);
+    expect(bpm).toBeGreaterThan(130);
+  });
+});
