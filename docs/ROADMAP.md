@@ -20,7 +20,8 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 
 _Ideas worth keeping, not yet committed to._
 
--
+- Gamification: judgement tiers, score, combos, Easy/Medium/Hard. Research in progress (2026-11-30).
+- Note reading: a dim, horizontally scrolling staff in the same area as the falling blocks, toggled on and off (2026-11-30).
 
 ---
 
