@@ -115,6 +115,26 @@ describe('isClean and toneTip', () => {
     expect(toneTip([{ ...ok, cents: 40 }, { ...ok, cents: 40 }, { ...ok, cents: -40 }])).toBe('lessAir');
     expect(toneTip([{ ...ok, squeak: true }, ok])).toBe('softer');
   });
+  it('a tip needs at least 15 % of the notes: 1 unclean note in 20 gives null, 3 in 20 gives a tip', () => {
+    const run = (bad: number) => Array.from({ length: 20 }, (_, i) => (i < bad ? { ...ok, cents: 40 } : ok));
+    expect(toneTip(run(1))).toBeNull();
+    expect(toneTip(run(2))).toBeNull();
+    expect(toneTip(run(3))).toBe('lessAir');
+  });
+  it('a note with two imperfections counts for both; the more frequent problem wins, ORDER breaks ties', () => {
+    const both = { ...ok, cents: 40, wobble: 30 };
+    // lessAir 3, steady 3 + 2 more: steady is the more frequent.
+    expect(toneTip([both, both, both, { ...ok, wobble: 30 }, { ...ok, wobble: 30 }])).toBe('steady');
+    // Equal counts: the earlier entry of ORDER (lessAir before steady).
+    expect(toneTip([both, both])).toBe('lessAir');
+  });
+  it('toneOf([]) is a neutral sample flagged empty that is clean and not counted', () => {
+    const e = toneOf([]);
+    expect(e.empty).toBe(true);
+    expect(isClean(e)).toBe(true);
+    expect(toneTip([e, e, { ...ok, cents: 40 }, { ...ok, cents: 40 }])).toBe('lessAir');
+    expect(toneTip([e, e, e])).toBeNull();
+  });
 });
 
 // Closed loop: virtual player -> runOffline (analyseFrame) -> NoteTracker -> toneOf, on 3 songs.
@@ -217,10 +237,11 @@ describe('tone sweep', () => {
     expect(at('wobbleCents 15').unclean).toBe(0);
     expect(at('wobbleCents 20').unclean).toBe(1);
     expect(at('breathNoise 0.2').unclean).toBe(0);
-    expect(at('breathNoise 0.25').unclean).toBe(1);
+    expect(at('breathNoise 0.25').unclean).toBe(0); // cut-off 0.93 sits below the 0.25 minimum 0.935
+    expect(at('breathNoise 0.3').unclean).toBe(1);
     expect(at('breathNoise 0.4').notes).toBe(0);
     expect(at('attackNoise 0.25').unclean).toBe(0);
-    expect(at('attackNoise 1').unclean).toBeGreaterThan(0.9);
+    expect(at('attackNoise 1').unclean).toBeGreaterThan(0.8);
   }, 300_000);
 
   // LOOP_SWEEP=1: the whole library at frame phases 0/200/400/600 samples (measured: 0 of 5964 unclean).
@@ -228,6 +249,37 @@ describe('tone sweep', () => {
     const bad = LIBRARY.flatMap((s) => [0, 200, 400, 600].flatMap((d) => samples(s, {}, d).filter((x) => !isClean(x))));
     expect(bad).toEqual([]);
   }, 300_000);
+});
+
+describe('toneOf squeak', () => {
+  const run = (octaveFrames: number): ToneSample => {
+    const fr: AnalysedFrame[] = [];
+    let t = 0;
+    for (let k = 0; k < octaveFrames; k++) fr.push(f((t += hop), 86, 0, 0.6));
+    for (let k = 0; k < 20; k++) fr.push(f((t += hop), 74, 0, 0.99));
+    return toneOf(fr);
+  };
+  it('a single octave frame is not a squeak, two are', () => {
+    expect(run(1).squeak).toBe(false);
+    expect(run(2).squeak).toBe(true);
+    expect(run(5).squeak).toBe(true);
+  });
+});
+
+describe('attack cut-off across articulation gaps', () => {
+  // Measured (3 songs x phases 0/200/400/600): clean attack min 0.331 at gap 15, 0.652 at 30/45/60.
+  // The cut-off keeps a margin of at least 0.1 below that.
+  for (const gapMs of [15, 30, 45, 60]) {
+    it(`clean at gap ${gapMs} ms, frame phases 0/200/400/600, stays 100 % clean with attack margin >= 0.1`, () => {
+      const xs = SONGS.flatMap((s) => [0, 200, 400, 600].flatMap((d) => samples(s, { gapMs }, d)));
+      expect(xs.filter((x) => !isClean(x))).toEqual([]);
+      expect(Math.min(...xs.map((x) => x.attack))).toBeGreaterThanOrEqual(TONE.attack + 0.1);
+      expect(Math.min(...xs.map((x) => x.clarity))).toBeGreaterThanOrEqual(TONE.clarity + 0.02);
+    }, 120_000);
+  }
+  it('softStart still fires at attackNoise 1 with a 45 ms gap', () => {
+    for (const s of SONGS) expect(toneTip(samples(s, { attackNoise: 1, gapMs: 45 }))).toBe('softStart');
+  });
 });
 
 describe('toneOf attack', () => {

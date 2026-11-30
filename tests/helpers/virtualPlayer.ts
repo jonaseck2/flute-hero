@@ -23,6 +23,8 @@ export interface PerformanceOpts {
   wrongAt?: Record<number, number>;
   /** Equal adjacent notes are slurred: no tongued dip, one continuous tone. */
   mergeRepeats?: boolean;
+  /** Silent articulation gap between different adjacent notes, in ms (default 15). */
+  gapMs?: number;
   seed?: number;
   sampleRate?: number;
 }
@@ -95,7 +97,7 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
   const att = new Uint8Array(total);
   const squeak = new Set(squeakAt);
   const dipN = Math.round(DIP_S * rate);
-  const gapN = Math.round(GAP_S * rate);
+  const gapN = Math.round(((opts.gapMs ?? GAP_S * 1000) / 1000) * rate);
   const ramp = Math.round(RAMP_S * rate);
   const dipGain = 10 ** (-10 / 20);
   let phase = 0;

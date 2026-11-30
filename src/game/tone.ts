@@ -1,8 +1,8 @@
 import { SILENCE_DB } from '../audio/pitch';
 import type { ToneFrame } from '../audio/tracker';
-import { ATTACK_MS, END_TRIM_MS, TONE } from './toneConfig';
+import { ATTACK_MS, END_TRIM_MS, MIN_SQUEAK_FRAMES, MIN_TIP_SHARE, TONE } from './toneConfig';
 
-export type ToneSample = { midi: number; cents: number; wobble: number; clarity: number; attack: number; squeak: boolean };
+export type ToneSample = { midi: number; cents: number; wobble: number; clarity: number; attack: number; squeak: boolean; empty?: boolean };
 export type ToneTip = 'lessAir' | 'moreAir' | 'steady' | 'cover' | 'softStart' | 'softer';
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
@@ -12,9 +12,12 @@ const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / (xs.lengt
  * most frequent MIDI. Attack: mean clarity over the first ATTACK_MS from the first frame above the
  * silence gate, where a frame not at the held pitch counts 0 (a hissy start gives YIN no pitch).
  * Cents, wobble and clarity: frames at the held pitch after the attack, without the last END_TRIM_MS
- * (the 2048-sample window there already overlaps the gap or the next note). Squeak: a frame one octave up.
+ * (the 2048-sample window there already overlaps the gap or the next note). Squeak: at least
+ * MIN_SQUEAK_FRAMES frames one octave up (one YIN octave error is not a squeak). No frames: a neutral
+ * sample flagged `empty`, which isClean accepts and toneTip does not count.
  */
 export function toneOf(frames: ToneFrame[]): ToneSample {
+  if (frames.length === 0) return { midi: 0, cents: 0, wobble: 0, clarity: 1, attack: 1, squeak: false, empty: true };
   const count = new Map<number, number>();
   for (const f of frames) if (f.midi !== null) count.set(f.midi, (count.get(f.midi) ?? 0) + 1);
   let midi = 0;
@@ -35,7 +38,7 @@ export function toneOf(frames: ToneFrame[]): ToneSample {
     wobble,
     clarity: mean(body.map((f) => f.clarity)),
     attack: mean(head.map((f) => (f.midi === midi ? f.clarity : 0))),
-    squeak: frames.some((f) => f.midi === midi + 12),
+    squeak: frames.filter((f) => f.midi === midi + 12).length >= MIN_SQUEAK_FRAMES,
   };
 }
 
@@ -57,11 +60,15 @@ export function isClean(s: ToneSample): boolean {
 
 const ORDER: ToneTip[] = ['softer', 'lessAir', 'moreAir', 'steady', 'cover', 'softStart'];
 
-/** The most frequent problem over the notes; ties go to the earlier entry of ORDER. null when all clean. */
+/**
+ * The most frequent problem over the notes; ties go to the earlier entry of ORDER. null when all clean
+ * or when the most frequent problem affects fewer than MIN_TIP_SHARE of the notes. Empty samples do not count.
+ */
 export function toneTip(samples: ToneSample[]): ToneTip | null {
+  const real = samples.filter((s) => !s.empty);
   const n = new Map<ToneTip, number>();
-  for (const s of samples) for (const p of problems(s)) n.set(p, (n.get(p) ?? 0) + 1);
+  for (const s of real) for (const p of problems(s)) n.set(p, (n.get(p) ?? 0) + 1);
   let best: ToneTip | null = null;
   for (const t of ORDER) if ((n.get(t) ?? 0) > (best ? n.get(best)! : 0)) best = t;
-  return best;
+  return best && n.get(best)! >= MIN_TIP_SHARE * real.length ? best : null;
 }
