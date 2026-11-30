@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { NoteTracker, type Frame, type TrackEvent } from '../../src/audio/tracker';
+
+type Seg = { ms: number; midi: number | null; db: number | [number, number] };
+
+function run(spec: Seg[], tracker = new NoteTracker()): TrackEvent[] {
+  const events: TrackEvent[] = [];
+  let t = 0;
+  for (const seg of spec) {
+    const n = Math.round(seg.ms / 10);
+    for (let i = 0; i < n; i++) {
+      const db = Array.isArray(seg.db) ? seg.db[0] + ((seg.db[1] - seg.db[0]) * i) / n : seg.db;
+      const f: Frame = { t: t / 1000, db, midi: seg.midi, cents: 0 };
+      events.push(...tracker.push(f));
+      t += 10;
+    }
+  }
+  return events;
+}
+const onsets = (e: TrackEvent[]) => e.filter((x) => x.type === 'onset');
+
+describe('NoteTracker', () => {
+  it('onset after 80 ms', () => {
+    const e = run([{ ms: 100, midi: 67, db: -20 }]);
+    expect(onsets(e)).toEqual([{ type: 'onset', t: 0, midi: 67 }]);
+    expect(run([{ ms: 70, midi: 67, db: -20 }])).toEqual([]);
+  });
+  it('single-frame flip ignored', () => {
+    const e = run([
+      { ms: 150, midi: 67, db: -20 },
+      { ms: 10, midi: 69, db: -20 },
+      { ms: 140, midi: 67, db: -20 },
+    ]);
+    expect(onsets(e)).toHaveLength(1);
+  });
+  it('tongued repeat', () => {
+    const e = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 40, midi: 67, db: -28 },
+      { ms: 200, midi: 67, db: -20 },
+    ]);
+    const o = onsets(e);
+    expect(o).toHaveLength(2);
+    expect(o.every((x) => x.type === 'onset' && x.midi === 67)).toBe(true);
+  });
+  it('slow fade is not a repeat', () => {
+    const e = run([{ ms: 500, midi: 67, db: [-20, -30] }]);
+    expect(onsets(e)).toHaveLength(1);
+  });
+  it('silence releases', () => {
+    const e = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 100, midi: 67, db: -60 },
+    ]);
+    expect(e.map((x) => x.type)).toEqual(['onset', 'release']);
+  });
+  it('out of range ignored', () => {
+    const e = run([
+      { ms: 300, midi: 55, db: -20 },
+      { ms: 300, midi: 90, db: -20 },
+    ]);
+    expect(e).toEqual([]);
+  });
+});
