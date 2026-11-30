@@ -1,6 +1,6 @@
 # Flute Hero — design
 
-Date: 2026-11-30. Status: draft, awaiting approval.
+Date: 2026-11-30. Status: draft, awaiting approval. Builder check done 2026-11-30.
 
 ## Intent
 
@@ -26,7 +26,7 @@ last time.
 3. Recognise a recording as a public-domain tune from a built-in library, and offer the standard
    version.
 4. Share a song as a link that opens on another device with no server.
-5. Run as a static site on GitHub Pages, on a laptop or tablet browser.
+5. Run as a static site on GitHub Pages, in Chrome on the children's own Android phones.
 
 ## Non-goals (v1)
 
@@ -34,6 +34,8 @@ last time.
 - A note-by-note editor for recordings. A bad recording is re-recorded, not edited.
 - Accounts, a server or cloud sync. Data stays in one browser on one device.
 - Alto, tenor or bass recorders. v1 targets the soprano (descant) recorder.
+- Player profiles. Each child plays on their own phone, so one browser holds one player's songs and
+  progress (decided 2026-11-30).
 - Polyphony or several players playing at the same time.
 
 ## Anti-goals
@@ -53,8 +55,14 @@ The game fails, even if it works technically, if:
 - **Soprano recorder octave:** the soprano sounds one octave above written pitch. The game stores and
   shows **written** pitch and converts with `written = sounding − 12`.
 - **Written range:** C4 (MIDI 60) to D6 (MIDI 86), including sharps and flats.
-- **Browser audio rules:** an `AudioContext` and `getUserMedia` must start from a user gesture. This
-  matters most on iPad Safari.
+- **Target device:** Chrome on Android phones, one phone per child (decided 2026-11-30). The layout
+  is designed for portrait first, at 360 px width, and also works in landscape and on a laptop.
+- **Hands are busy:** the player holds the recorder with both hands. The screen must not sleep during
+  a song (Screen Wake Lock API). Every action during a song is optional, and Practice and Play along
+  continue without a tap.
+- **Browser audio rules:** an `AudioContext` and `getUserMedia` must start from a user gesture.
+- **Spike device:** the YIN spike ran on a laptop. Android phone microphones apply their own
+  processing, so the first plan task repeats the spike on a child's phone before the rest is built.
 - **Song copyright:** the built-in library holds only traditional or public-domain melodies.
 
 ## Approaches considered
@@ -183,12 +191,15 @@ above a threshold tuned in tests. Below the threshold, the game offers no sugges
 
 ### Storage
 
-`localStorage` key `flute-hero.v1` holds `{ songs: Song[], progress: Record<songId, { bestStars,
+One browser is one player. `localStorage` key `flute-hero.v1` holds `{ songs: Song[], progress: Record<songId, { bestStars,
 bestStreak, plays }> }`. Every read and write is wrapped in `try/catch`. If storage is unavailable, the
 game still runs and shows "songs will not be saved in this browser". A cookie was rejected: it is
 limited to 4 KB and is sent with every page request.
 
 ### Sharing
+
+Sharing is also how a song moves between the children's phones: a song recorded on one phone reaches
+the other phone as a link.
 
 **Share** encodes the song as compact binary (title, bpm, and per note: pitch, start delta, length),
 then base64url, into the URL fragment: `…/#song=<data>`. The browser never sends the fragment to the
@@ -209,8 +220,11 @@ later.
 - Web Audio `AnalyserNode` for input and `OscillatorNode` for Listen and metronome.
 - GitHub Actions: the gate runs `npm ci && npm run typecheck && npm test && npm run build`, and a
   deploy job publishes `dist/` to GitHub Pages from `main`.
-- The visual style is original. It must be readable at a distance, high-contrast, and usable on a
-  tablet in landscape.
+- The visual style is original. It must be readable from a music stand about 60 cm away, high-contrast,
+  and usable on a 360 px wide phone in portrait.
+- **Hosting prerequisite:** the repository `jonaseck2/flute-hero` is private. GitHub Pages on a private
+  repository needs a paid GitHub plan. Making the repository public, or a paid plan, is a step for the
+  parent before the first deploy.
 
 ### Verification
 
@@ -219,6 +233,11 @@ later.
   jitter recovers the exact grid. The matcher recognises each library song after transposition, a
   wrong note and a cut start, and rejects a random melody. Share encode and decode round-trip
   unchanged.
+- **Real device:** the first task deploys the pitch test page to GitHub Pages and runs it on a
+  child's Android phone. Pass: a pitch is detected in at least 90% of sounding frames. Below that,
+  approach C is reconsidered before more is built.
+- **Real recordings:** the parent records each child playing 2–3 songs on the phone. These files
+  become test fixtures for note splitting and song recognition.
 - **End-to-end:** Playwright runs Chromium with `--use-fake-device-for-media-stream
   --use-file-for-fake-audio-capture=<wav>`, where the WAV is a synthesised recorder melody. The test
   checks that (1) Practice mode completes the song with 3 stars, and (2) recording that WAV produces
