@@ -8,7 +8,7 @@ import { estimateBpm, quantize } from '../record/quantize';
 import { matchSong, adoptLibrary, foldTranspose, type Match } from '../match/matcher';
 import { deriveKeySig } from '../song/keySig';
 import { LIBRARY } from '../library/songs';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el, backLink, showToast } from './dom';
 import { noteStrip } from './songList';
 import { shareSong } from './shareImport';
@@ -35,27 +35,27 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
   const countIn = el('input', { type: 'checkbox', id: 'rec-count', testid: 'rec-countin' });
   const bpmIn = el('input', { type: 'range', id: 'rec-bpm', min: 50, max: 140, step: 5, value: DEFAULT_COUNT_BPM });
   const bpmOut = el('output', { text: `${DEFAULT_COUNT_BPM}` });
-  const bpmRow = el('label', { for: 'rec-bpm', hidden: true }, el('span', { text: sv.tempo }), bpmIn, bpmOut);
+  const bpmRow = el('label', { for: 'rec-bpm', hidden: true }, el('span', { text: en.tempo }), bpmIn, bpmOut);
   bpmIn.addEventListener('input', () => (bpmOut.textContent = bpmIn.value));
   countIn.addEventListener('change', () => (bpmRow.hidden = !countIn.checked));
   const err = el('p', { class: 'mic-error', role: 'alert', testid: 'mic-error', hidden: true });
-  const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'rec-start', text: sv.recStart });
-  const stopBtn = el('button', { type: 'button', class: 'btn primary', testid: 'rec-stop', text: sv.recStop });
+  const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'rec-start', text: en.recStart });
+  const stopBtn = el('button', { type: 'button', class: 'btn primary', testid: 'rec-stop', text: en.recStop });
   const status = el('p', { class: 'rec-status', role: 'status', testid: 'rec-status' });
 
   const body = el('div', { class: 'rec-body' });
   const screen = el(
     'section',
     { class: 'rec' },
-    el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: sv.recordTitle })),
+    el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: en.recordTitle })),
     body,
   );
   root.replaceChildren(screen);
 
   function showSetup(message?: string): void {
     body.replaceChildren(
-      el('label', { for: 'rec-sig' }, el('span', { text: sv.timeSig }), sigSel),
-      el('label', { class: 'check', for: 'rec-count' }, countIn, el('span', { text: sv.countIn })),
+      el('label', { for: 'rec-sig' }, el('span', { text: en.timeSig }), sigSel),
+      el('label', { class: 'check', for: 'rec-count' }, countIn, el('span', { text: en.countIn })),
       bpmRow,
       err,
       ...(message ? [el('p', { class: 'notice', testid: 'rec-empty', role: 'status', text: message })] : []),
@@ -96,13 +96,13 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
     stopBtn.disabled = true;
     frames = [];
     if (bpmHint !== undefined) {
-      status.textContent = sv.recCounting;
+      status.textContent = en.recCounting;
       const c = playClicks(COUNT_IN, bpmHint);
       clicks = c;
       await c.done;
       if (disposed || !mic) return;
     }
-    status.textContent = sv.recListening;
+    status.textContent = en.recListening;
     stopBtn.disabled = false;
     capturing = true;
     unsub = mic.frames((f) => {
@@ -121,7 +121,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
 
   function analyse(fr: Frame[], hint: number | undefined): void {
     const raws = segment(fr);
-    if (raws.length < 2) return showSetup(sv.recEmpty);
+    if (raws.length < 2) return showSetup(en.recEmpty);
     const origin = hint !== undefined ? (fr[0]?.t ?? 0) : (raws[0]?.t ?? 0);
     const shifted = raws.map((r) => ({ ...r, t: r.t - origin }));
     const bpm = estimateBpm(shifted, hint);
@@ -129,7 +129,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
     const [num, den] = SIGS[Number(sigSel.value)] ?? [4, 4];
     const song: Song = {
       id: crypto.randomUUID(),
-      title: sv.untitled,
+      title: en.untitled,
       bpm,
       notes,
       timeSig: [num, den] as TimeSig,
@@ -150,40 +150,40 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       tempo = Number(tempoIn.value) / 100;
       tempoOut.textContent = `${tempoIn.value} %`;
     });
-    const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: sv.listen });
+    const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
     listen.addEventListener('click', () => {
       player?.stop();
       player = playSong(song, tempo);
     });
     const finish = (s: Song): void => {
       store.saveSong(s);
-      showToast(sv.saved);
+      showToast(en.saved);
       location.hash = '#/';
     };
-    const save = el('button', { type: 'button', class: 'btn primary', testid: 'rec-save', text: sv.save });
+    const save = el('button', { type: 'button', class: 'btn primary', testid: 'rec-save', text: en.save });
     save.addEventListener('click', () => {
-      const saved = { ...song, title: title.value.trim() || sv.untitled };
+      const saved = { ...song, title: title.value.trim() || en.untitled };
       finish(saved);
     });
-    const again = el('button', { type: 'button', class: 'btn ghost', testid: 'rec-again', text: sv.recAgain });
+    const again = el('button', { type: 'button', class: 'btn ghost', testid: 'rec-again', text: en.recAgain });
     again.addEventListener('click', () => {
       player?.stop();
       showSetup();
     });
-    const share = el('button', { type: 'button', class: 'btn ghost', testid: 'share', text: sv.share });
-    share.addEventListener('click', () => void shareSong({ ...song, title: title.value.trim() || sv.untitled }));
+    const share = el('button', { type: 'button', class: 'btn ghost', testid: 'share', text: en.share });
+    share.addEventListener('click', () => void shareSong({ ...song, title: title.value.trim() || en.untitled }));
 
     const lib = match ? LIBRARY.find((s) => s.id === match.libraryId) : undefined;
     let box: HTMLElement | undefined;
     if (match && lib) {
-      const yes = el('button', { type: 'button', class: 'btn primary', testid: 'match-yes', text: sv.matchYes });
+      const yes = el('button', { type: 'button', class: 'btn primary', testid: 'match-yes', text: en.matchYes });
       yes.addEventListener('click', () => finish(adoptLibrary(lib, foldTranspose(lib, match.transpose))));
-      const no = el('button', { type: 'button', class: 'btn ghost', testid: 'match-no', text: sv.matchNo });
+      const no = el('button', { type: 'button', class: 'btn ghost', testid: 'match-no', text: en.matchNo });
       no.addEventListener('click', () => box?.remove());
       box = el(
         'div',
         { class: 'match-box' },
-        el('p', { testid: 'match-prompt', text: sv.matchPrompt(lib.title) }),
+        el('p', { testid: 'match-prompt', text: en.matchPrompt(lib.title) }),
         el('div', { class: 'actions' }, yes, no),
       );
     }
@@ -193,11 +193,11 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
         'div',
         { class: 'rec-preview' },
         noteStrip(song),
-        el('p', { class: 'rec-meta', text: `${song.timeSig[0]}/${song.timeSig[1]}   ${sv.notes(song.notes.length)}   ${Math.round(song.bpm)} bpm` }),
+        el('p', { class: 'rec-meta', text: `${song.timeSig[0]}/${song.timeSig[1]}   ${en.notes(song.notes.length)}   ${Math.round(song.bpm)} bpm` }),
       ),
       ...(box ? [box] : []),
-      el('label', { for: 'rec-title' }, el('span', { text: sv.songTitle }), title),
-      el('label', { for: 'rec-tempo' }, el('span', { text: sv.tempo }), tempoIn, tempoOut),
+      el('label', { for: 'rec-title' }, el('span', { text: en.songTitle }), title),
+      el('label', { for: 'rec-tempo' }, el('span', { text: en.tempo }), tempoIn, tempoOut),
       el('div', { class: 'actions' }, listen, save),
       el('div', { class: 'actions' }, again, share),
     );

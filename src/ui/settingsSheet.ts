@@ -1,5 +1,5 @@
 import type { Store } from '../storage/store';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el } from './dom';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
@@ -28,7 +28,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const themeBtns = THEMES.filter((t) => unlocked.has(t)).map((t) => {
     const b = el('button', { type: 'button', class: 'theme-btn', testid: `theme-${t}`, 'data-theme-name': t, 'aria-pressed': String(t === store.getSettings().theme) },
       el('span', { class: 'swatch', 'data-swatch': t, 'aria-hidden': 'true' }),
-      el('span', { text: sv.themeNames[t] ?? t }));
+      el('span', { text: en.themeNames[t] ?? t }));
     b.addEventListener('click', () => {
       store.setSettings({ theme: t });
       applyTheme(t);
@@ -46,15 +46,15 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     opener?.focus();
   };
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
-  const closeBtn = el('button', { type: 'button', class: 'btn ghost small', testid: 'settings-close', text: sv.close });
+  const closeBtn = el('button', { type: 'button', class: 'btn ghost small', testid: 'settings-close', text: en.close });
   closeBtn.addEventListener('click', close);
 
   const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title', testid: 'settings-sheet' },
-    el('h2', { id: 'sheet-title', text: sv.settings }),
-    el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: sv.goalMinutes }), minutes),
-    el('label', { class: 'field', for: 'goal-days' }, el('span', { text: sv.goalDays }), days),
-    el('div', { class: 'field' }, el('span', { text: sv.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
-    el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: sv.staffDefault })),
+    el('h2', { id: 'sheet-title', text: en.settings }),
+    el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: en.goalMinutes }), minutes),
+    el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
+    el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
+    el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     closeBtn);
   const backdrop = el('div', { class: 'sheet-backdrop' }, sheet);
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });

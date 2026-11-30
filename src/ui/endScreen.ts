@@ -1,5 +1,5 @@
 import type { Mode, Result, Song } from '../song/types';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el } from './dom';
 import { starRow } from './stars';
 import { hardestBars, type RunSummary } from '../game/grading';
@@ -20,7 +20,7 @@ export function renderEndScreen(
   },
 ): void {
   const { result } = o;
-  const again = el('button', { class: 'btn primary', type: 'button', text: sv.playAgain });
+  const again = el('button', { class: 'btn primary', type: 'button', text: en.playAgain });
   again.addEventListener('click', o.onAgain);
   const along = o.mode === 'playalong' && o.summary && o.level && o.tempo !== undefined && o.store;
   const extra = along ? alongPanel(o as Required<Pick<typeof o, 'summary' | 'level' | 'tempo' | 'store'>> & typeof o) : [];
@@ -30,21 +30,21 @@ export function renderEndScreen(
       'section',
       { class: 'end' },
       el('p', { class: 'end-song', text: o.song.title }),
-      el('p', { class: 'end-mode', text: o.mode === 'practice' ? sv.practice : sv.playalong }),
+      el('p', { class: 'end-mode', text: o.mode === 'practice' ? en.practice : en.playalong }),
       el(
         'div',
-        { class: 'end-stars', role: 'img', 'aria-label': sv.starsLabel(result.stars) },
+        { class: 'end-stars', role: 'img', 'aria-label': en.starsLabel(result.stars) },
         starRow(result.stars, 'stars big'),
         el('span', { class: 'visually-hidden', testid: 'stars', text: String(result.stars) }),
       ),
-      el('h1', { class: 'end-cheer', text: sv.cheer[result.stars] }),
-      o.improvedBy > 0 && el('p', { class: 'end-improved', testid: 'improved', text: sv.improved(o.improvedBy) }),
+      el('h1', { class: 'end-cheer', text: en.cheer[result.stars] }),
+      o.improvedBy > 0 && el('p', { class: 'end-improved', testid: 'improved', text: en.improved(o.improvedBy) }),
       // Practice: no raw score here, a lower count than last time must never appear.
       !along && result.streak > 0 &&
-        el('dl', { class: 'end-facts' }, el('div', {}, el('dt', { text: sv.factStreak }), el('dd', { text: sv.inARow(result.streak) }))),
+        el('dl', { class: 'end-facts' }, el('div', {}, el('dt', { text: en.factStreak }), el('dd', { text: en.inARow(result.streak) }))),
       ...extra,
       el('div', { class: 'end-spacer' }),
-      el('div', { class: 'end-actions' }, again, el('a', { class: 'btn ghost', href: '#/', text: sv.toSongs })),
+      el('div', { class: 'end-actions' }, again, el('a', { class: 'btn ghost', href: '#/', text: en.toSongs })),
     ),
   );
 }
@@ -69,8 +69,8 @@ function alongPanel(o: {
   const facts = el(
     'dl',
     { class: 'end-facts' },
-    el('div', {}, el('dt', { text: sv.endScore }), el('dd', { testid: 'end-score', text: summary.score.toLocaleString('sv-SE') })),
-    el('div', {}, el('dt', { text: sv.endCombo }), el('dd', { testid: 'end-combo', text: `×${summary.bestCombo}` })),
+    el('div', {}, el('dt', { text: en.endScore }), el('dd', { testid: 'end-score', text: summary.score.toLocaleString('en-GB') })),
+    el('div', {}, el('dt', { text: en.endCombo }), el('dd', { testid: 'end-combo', text: `×${summary.bestCombo}` })),
   );
 
   const board =
@@ -78,8 +78,8 @@ function alongPanel(o: {
     el(
       'div',
       { class: 'end-board', testid: 'leaderboard' },
-      el('h2', { text: sv.leaderboard }),
-      v.record && el('p', { class: 'end-record', text: sv.newRecord }),
+      el('h2', { text: en.leaderboard }),
+      v.record && el('p', { class: 'end-record', text: en.newRecord }),
       el(
         'ol',
         {},
@@ -88,7 +88,7 @@ function alongPanel(o: {
             'li',
             { class: v.newRank === i + 1 ? 'lb-row is-new' : 'lb-row', testid: 'lb-row' },
             el('span', { class: 'lb-rank', text: String(i + 1) }),
-            el('span', { class: 'lb-score', text: r.score.toLocaleString('sv-SE') }),
+            el('span', { class: 'lb-score', text: r.score.toLocaleString('en-GB') }),
             starRow(r.stars, 'stars'),
             el('span', { class: 'lb-date', text: r.date }),
           ),
@@ -99,15 +99,15 @@ function alongPanel(o: {
   const masteryEl = el(
     'p',
     { class: 'end-mastery', testid: 'mastery' },
-    sv.mastery(mastery),
-    v.masteryGain !== null && el('span', { class: 'end-gain', text: ` ${sv.masteryGain(v.masteryGain)}` }),
+    en.mastery(mastery),
+    v.masteryGain !== null && el('span', { class: 'end-gain', text: ` ${en.masteryGain(v.masteryGain)}` }),
   );
 
   let offer: HTMLElement | false = false;
   if (v.offer) {
     const next = v.offer;
     store.markOffer(song.id, next);
-    const b = el('button', { class: 'btn primary', type: 'button', testid: 'offer-next', text: sv.readyFor(sv.readyNames[next] ?? sv.levels[next]) });
+    const b = el('button', { class: 'btn primary', type: 'button', testid: 'offer-next', text: en.readyFor(en.readyNames[next] ?? en.levels[next]) });
     b.addEventListener('click', () => {
       store.setLevel(song.id, next);
       o.onAgain();
@@ -116,7 +116,7 @@ function alongPanel(o: {
   }
 
   const bars = hardestBars(song, summary.grades);
-  const loop = el('a', { class: 'btn ghost', testid: 'loop-hardest', href: loopHref(song.id, bars.fromBeat, bars.toBeat), text: sv.loopHardest });
+  const loop = el('a', { class: 'btn ghost', testid: 'loop-hardest', href: loopHref(song.id, bars.fromBeat, bars.toBeat), text: en.loopHardest });
 
   let theme: HTMLElement | false = false;
   const wk = weekStart(today);
@@ -127,13 +127,13 @@ function alongPanel(o: {
     if (won) {
       store.unlockTheme(won);
       store.setLastThemeUnlockWeek(wk);
-      theme = el('p', { class: 'end-theme', testid: 'theme-unlocked', text: sv.themeUnlocked });
+      theme = el('p', { class: 'end-theme', testid: 'theme-unlocked', text: en.themeUnlocked });
     }
   }
 
   return [
     facts,
-    v.slow && el('p', { class: 'end-slow', testid: 'slow-tempo' }, sv.slowTempo, el('span', { class: 'end-slow-note', text: ` ${sv.slowTempoNote}` })),
+    v.slow && el('p', { class: 'end-slow', testid: 'slow-tempo' }, en.slowTempo, el('span', { class: 'end-slow-note', text: ` ${en.slowTempoNote}` })),
     board,
     masteryEl,
     theme,

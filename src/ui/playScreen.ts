@@ -11,7 +11,7 @@ import { nextLatency } from '../game/progress';
 import { hint } from '../game/feedback';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
 import { StaffView } from './staff';
@@ -31,7 +31,7 @@ const FLUSH_S = 10;
 const CLOSE_INK = '#a6abd6';
 
 /**
- * Song screen: setup (level, mode, Listen, Start, "Mer" with tempo), then the lanes and staff while playing.
+ * Song screen: setup (level, mode, Listen, Start, "More" with tempo), then the lanes and staff while playing.
  * With `bars`, Practice loops that beat range until two clean passes. Returns cleanup.
  */
 export function renderPlayScreen(
@@ -52,7 +52,7 @@ export function renderPlayScreen(
 
   // ---- DOM: setup
   const levelBtns = LEVEL_ORDER.map((l) => {
-    const b = el('button', { type: 'button', class: 'seg', testid: `level-${l}`, text: sv.levels[l] });
+    const b = el('button', { type: 'button', class: 'seg', testid: `level-${l}`, text: en.levels[l] });
     b.addEventListener('click', () => setLevel(l));
     return b;
   });
@@ -61,8 +61,8 @@ export function renderPlayScreen(
     b.addEventListener('click', () => setMode(m));
     return b;
   };
-  const bPractice = modeBtn('practice', sv.practice);
-  const bAlong = modeBtn('playalong', sv.playalong);
+  const bPractice = modeBtn('practice', en.practice);
+  const bAlong = modeBtn('playalong', en.playalong);
   const modeInfo = el('p', { class: 'mode-info' });
   const best = el('p', { class: 'best' });
   const tempoOut = el('output', { class: 'tempo-out' });
@@ -80,21 +80,21 @@ export function renderPlayScreen(
   const more = el(
     'details',
     { class: 'more', testid: 'more' },
-    el('summary', { text: sv.more }),
-    el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: sv.tempo }), tempoIn, tempoOut),
-    el('p', { class: 'more-note', text: sv.legendTip }),
+    el('summary', { text: en.more }),
+    el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: en.tempo }), tempoIn, tempoOut),
+    el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
   );
-  const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: sv.listen });
-  const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'start', text: sv.start });
+  const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
+  const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'start', text: en.start });
   const micError = el('p', { class: 'mic-error', testid: 'mic-error', role: 'alert', hidden: true });
   const setup = el(
     'div',
     { class: 'setup' },
-    el('div', { class: 'segmented three', role: 'group', 'aria-label': sv.level }, ...levelBtns),
+    el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
     loop
-      ? el('p', { class: 'mode-info', testid: 'loop-info', text: sv.loopInfo })
-      : el('div', { class: 'segmented', role: 'group', 'aria-label': sv.mode }, bPractice, bAlong),
+      ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
+      : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
     !loop && modeInfo,
     more,
     micError,
@@ -102,20 +102,20 @@ export function renderPlayScreen(
   );
 
   // ---- DOM: header score, readout, stage
-  const scoreOut = el('span', { class: 'hud-score', testid: 'score', 'aria-label': sv.scoreLabel, text: '0' });
-  const comboOut = el('span', { class: 'hud-combo', testid: 'combo', 'aria-label': sv.comboLabel, text: '×1' });
+  const scoreOut = el('span', { class: 'hud-score', testid: 'score', 'aria-label': en.scoreLabel, text: '0' });
+  const comboOut = el('span', { class: 'hud-combo', testid: 'combo', 'aria-label': en.comboLabel, text: '×1' });
   const hud = el('div', { class: 'hud', hidden: true }, scoreOut, comboOut);
 
   const nextName = el('span', { class: 'big-note' });
   const youName = el('span', { class: 'big-note you' });
   const hintText = el('p', { class: 'hint', 'aria-live': 'polite' });
-  const stopBtn = el('button', { type: 'button', class: 'btn ghost small', text: sv.stop });
-  const nextPair = el('div', { class: 'pair next' }, el('span', { class: 'cap', text: sv.next }), nextName);
+  const stopBtn = el('button', { type: 'button', class: 'btn ghost small', text: en.stop });
+  const nextPair = el('div', { class: 'pair next' }, el('span', { class: 'cap', text: en.next }), nextName);
   const readout = el(
     'div',
     { class: 'readout', hidden: true },
     nextPair,
-    el('div', { class: 'pair' }, el('span', { class: 'cap', text: sv.you }), youName),
+    el('div', { class: 'pair' }, el('span', { class: 'cap', text: en.you }), youName),
     stopBtn,
   );
   const canvas = el('canvas', { class: 'lanes', 'aria-hidden': 'true' });
@@ -124,11 +124,11 @@ export function renderPlayScreen(
   const staffToggle = el('button', { type: 'button', class: 'chip', testid: 'staff-toggle' });
   const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
   const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffToggle);
-  const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: sv.loopFull });
+  const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull });
   const loopDone = el(
     'div',
     { class: 'loop-done', testid: 'loop-done', hidden: true },
-    el('p', { class: 'loop-done-text', text: sv.loopDone }),
+    el('p', { class: 'loop-done-text', text: en.loopDone }),
     fullLink,
   );
   const screen = el(
@@ -203,7 +203,7 @@ export function renderPlayScreen(
     // A backdrop so the staff reads over the blocks: none on Easy (blocks stay at 100%), most on Hard.
     staffBand.style.setProperty('--band', String(Math.max(0, (0.6 * (look.staff - 0.3)) / 0.7)));
     const pressed = level === 'hard' ? hardBlocks : staffOn;
-    staffToggle.textContent = level === 'hard' ? sv.blocksToggle : sv.staffToggle;
+    staffToggle.textContent = level === 'hard' ? en.blocksToggle : en.staffToggle;
     staffToggle.setAttribute('aria-pressed', String(pressed));
   }
   staffToggle.addEventListener('click', () => {
@@ -219,13 +219,13 @@ export function renderPlayScreen(
     best.replaceChildren();
     if (mode === 'playalong') {
       const top = Math.max(0, ...store.getRuns(song.id, level).map((r) => r.stars));
-      if (top > 0) best.append(sv.best, starRow(top as 1 | 2 | 3, 'stars tiny'));
+      if (top > 0) best.append(en.best, starRow(top as 1 | 2 | 3, 'stars tiny'));
     } else {
       const p = store.getProgress(song.id, mode);
-      if (p) best.append(sv.best, starRow(p.best.stars, 'stars tiny'));
+      if (p) best.append(en.best, starRow(p.best.stars, 'stars tiny'));
     }
     const m = Math.round(store.getMastery(song.id, level) * 100);
-    if (m > 0) best.append(el('span', { class: 'mastery-tag', testid: 'song-mastery', text: sv.mastery(m) }));
+    if (m > 0) best.append(el('span', { class: 'mastery-tag', testid: 'song-mastery', text: en.mastery(m) }));
   }
 
   function setLevel(l: Level): void {
@@ -245,14 +245,14 @@ export function renderPlayScreen(
     history.replaceState(null, '', bars && loop ? loopHref(song.id, bars.fromBeat, bars.toBeat) : playHref(song.id, m));
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
-    modeInfo.textContent = m === 'practice' ? sv.practiceInfo : sv.playalongInfo;
+    modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
     updateBest();
   }
   setLevel(level);
   setMode(mode);
-  latencyNote.textContent = sv.latency(Math.round(store.getSettings().latencyMs));
+  latencyNote.textContent = en.latency(Math.round(store.getSettings().latencyMs));
 
-  // ---- fingering legend: Easy always, other levels for 3 s after a long press on "Nästa".
+  // ---- fingering legend: Easy always, other levels for 3 s after a long press on "Next".
   nextPair.addEventListener('pointerdown', () => {
     clearTimeout(pressTimer);
     pressTimer = window.setTimeout(() => (legendUntil = now() + LEGEND_S), LONG_PRESS_MS);
@@ -287,7 +287,7 @@ export function renderPlayScreen(
   }
 
   function showScore(): void {
-    scoreOut.textContent = score.toLocaleString('sv-SE');
+    scoreOut.textContent = score.toLocaleString('en-GB');
     comboOut.textContent = `×${combo.multiplier}`;
   }
 
@@ -338,7 +338,7 @@ export function renderPlayScreen(
     hud.hidden = true;
     gradeLabel.hidden = true;
     hintText.textContent = '';
-    listenBtn.textContent = sv.listen;
+    listenBtn.textContent = en.listen;
     startBtn.disabled = false;
     screen.classList.remove('running');
     showLegend(null);
@@ -351,7 +351,7 @@ export function renderPlayScreen(
     stopMic();
     resetNotes();
     phase = 'listening';
-    listenBtn.textContent = sv.stopListen;
+    listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
     const s = playSong(active, tempo);
     synth = s;
@@ -397,7 +397,7 @@ export function renderPlayScreen(
     readout.hidden = false;
     hud.hidden = mode !== 'playalong';
     screen.classList.add('running');
-    hintText.textContent = sv.getReady;
+    hintText.textContent = en.getReady;
     hintUntil = now() + 1.5;
     lastFrame = now();
     runSince = now();
@@ -423,7 +423,7 @@ export function renderPlayScreen(
       if (resolved && j.grade) combo.hit(j.grade);
       showScore();
       // Misses and wrong notes get no label.
-      if (j.grade) popGrade(sv.grades[j.grade], j.grade === 'close' ? CLOSE_INK : `hsl(${laneHue(j.expected)}, 95%, 88%)`);
+      if (j.grade) popGrade(en.grades[j.grade], j.grade === 'close' ? CLOSE_INK : `hsl(${laneHue(j.expected)}, 95%, 88%)`);
     }
     if (resolved) {
       ds.status[j.index] = 'hit';
@@ -433,7 +433,7 @@ export function renderPlayScreen(
     } else {
       const h = hint(j.expected, j.played);
       ds.marker = { midi: j.played, at: t };
-      hintText.textContent = h === 'squeak' ? sv.hintSqueak : h === 'higher' ? sv.hintHigher : h === 'lower' ? sv.hintLower : '';
+      hintText.textContent = h === 'squeak' ? en.hintSqueak : h === 'higher' ? en.hintHigher : h === 'lower' ? en.hintLower : '';
       hintUntil = t + 1.8;
     }
   }
@@ -456,7 +456,7 @@ export function renderPlayScreen(
     practice = new Practice(active);
     resetNotes();
     ds.pos = firstBeat - LEAD_BEATS;
-    hintText.textContent = r.firstTry === r.total ? sv.loopClean : sv.loopAgain;
+    hintText.textContent = r.firstTry === r.total ? en.loopClean : en.loopAgain;
     hintUntil = now() + 1.5;
   }
 

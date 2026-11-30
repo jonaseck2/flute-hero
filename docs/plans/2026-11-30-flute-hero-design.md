@@ -209,6 +209,8 @@ about 250 characters.
 
 ### Language and note names (my call, from the sheets)
 
+Superseded 2026-11-30: the parent chose English for the UI; strings live in src/i18n/en.ts.
+
 The interface is in Swedish. Lane labels use the letters the children wrote on their sheets: C D E
 F G A **B** (B, not H). Sharps show as F♯ and G♯ in the lanes, and as "Fiss" and "Giss" in hints,
 because the teacher's notes use those names. All strings live in one file, so English can be added

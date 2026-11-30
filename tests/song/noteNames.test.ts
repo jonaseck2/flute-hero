@@ -11,11 +11,11 @@ describe('laneLabels', () => {
 });
 
 describe('hintName', () => {
-  it('gives Swedish names', () => {
-    expect(hintName(66, 1)).toBe('Fiss');
-    expect(hintName(68, 0)).toBe('Giss');
+  it('gives English names with symbols', () => {
+    expect(hintName(66, 1)).toBe('F♯');
+    expect(hintName(68, 0)).toBe('G♯');
     expect(hintName(71, 0)).toBe('B');
     expect(hintName(70, -1)).toBe('B♭');
-    expect(hintName(61, -2)).toBe('Dess');
+    expect(hintName(61, -2)).toBe('D♭');
   });
 });

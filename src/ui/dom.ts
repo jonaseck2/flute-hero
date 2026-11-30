@@ -1,4 +1,4 @@
-import { sv } from '../i18n/sv';
+import { en } from '../i18n/en';
 type Attrs = Record<string, string | number | boolean | undefined>;
 
 /** Small element builder. `testid` maps to data-testid. */
@@ -21,7 +21,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 /** Back to the song list. */
 export function backLink(): HTMLAnchorElement {
-  const a = el('a', { class: 'back', href: '#/', 'aria-label': sv.back });
+  const a = el('a', { class: 'back', href: '#/', 'aria-label': en.back });
   a.innerHTML =
     '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return a;

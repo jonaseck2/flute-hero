@@ -1,6 +1,6 @@
 # Flute Hero
 
-Flute Hero is a Swedish practice game for the soprano recorder. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
+Flute Hero is a practice game for the soprano recorder. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
 
 Feedback never shames. A wrong note shows what was played. In Practice the song waits for the right note.
 
@@ -43,7 +43,7 @@ The page `pitch-test.html` shows the detected note live. Use it to check a phone
 
 - `src/audio/` microphone, YIN pitch detection, note tracker, synth.
 - `src/game/` practice mode, play-along mode, scoring, feedback.
-- `src/i18n/` Swedish text.
+- `src/i18n/` English text.
 - `src/library/` the 24 built-in songs.
 - `src/match/` matches played notes to song notes.
 - `src/record/` segments and quantizes a recording into a song.

@@ -3,7 +3,7 @@ import { createStore } from './storage/store';
 import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
-import { sv } from './i18n/sv';
+import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
@@ -32,7 +32,7 @@ function render(): void {
   switch (r.name) {
     case 'play': {
       const song = store.listSongs().find((s) => s.id === r.id);
-      if (!song) renderPlaceholder(root, sv.appName, sv.songNotFound);
+      if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
     }
@@ -44,7 +44,7 @@ function render(): void {
       if (!song) {
         history.replaceState(null, '', location.pathname + location.search);
         renderSongList(root, store);
-        showToast(sv.linkFailed);
+        showToast(en.linkFailed);
       } else cleanup = renderShareImport(root, store, song);
       break;
     }
