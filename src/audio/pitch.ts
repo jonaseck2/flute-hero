@@ -7,6 +7,12 @@ export function rmsDb(buf: Float32Array): number {
   return 20 * Math.log10(rms);
 }
 
+/** Level of the most recent windowMs of the buffer, so a short dip is not smeared over the whole analyser window. */
+export function levelDb(buf: Float32Array, sampleRate: number, windowMs = 10): number {
+  const n = Math.min(buf.length, Math.max(1, Math.round((sampleRate * windowMs) / 1000)));
+  return rmsDb(buf.subarray(buf.length - n));
+}
+
 /** Written soprano-recorder note for a sounding frequency: sounding MIDI minus 12. */
 export function freqToWritten(freq: number): { midi: number; cents: number } {
   const midiF = 69 + 12 * Math.log2(freq / 440);

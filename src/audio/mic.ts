@@ -1,5 +1,5 @@
 import { yin } from './yin';
-import { freqToWritten, rmsDb, SILENCE_DB } from './pitch';
+import { freqToWritten, levelDb, SILENCE_DB } from './pitch';
 import type { Frame } from './tracker';
 import { sv } from '../i18n/sv';
 
@@ -24,7 +24,7 @@ export async function openMic(): Promise<Mic> {
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
-    const db = rmsDb(buf);
+    const db = levelDb(buf, ctx.sampleRate);
     let midi: number | null = null;
     let cents = 0;
     if (db >= SILENCE_DB) {

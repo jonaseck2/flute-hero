@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freqToWritten, rmsDb, SILENCE_DB } from '../../src/audio/pitch';
+import { freqToWritten, levelDb, rmsDb, SILENCE_DB } from '../../src/audio/pitch';
 import { tone } from '../helpers/tone';
 
 describe('freqToWritten', () => {
@@ -25,5 +25,19 @@ describe('rmsDb', () => {
   });
   it('exports SILENCE_DB = -45', () => {
     expect(SILENCE_DB).toBe(-45);
+  });
+});
+
+describe('levelDb', () => {
+  it('reads a 10 ms tail dip at -10 dB about 10 dB lower than a uniform buffer', () => {
+    const uniform = tone(440, { amp: 0.5 });
+    const dipped = tone(440, { amp: 0.5 });
+    for (let i = 2048 - 480; i < 2048; i++) dipped[i] = dipped[i]! * 10 ** (-10 / 20);
+    const diff = levelDb(dipped, 48000) - levelDb(uniform, 48000);
+    expect(Math.abs(diff - -10)).toBeLessThan(1);
+  });
+  it('matches rmsDb of the last windowMs of the buffer', () => {
+    const b = tone(440, { amp: 0.5 });
+    expect(levelDb(b, 48000, 10)).toBeCloseTo(rmsDb(b.subarray(2048 - 480)), 6);
   });
 });

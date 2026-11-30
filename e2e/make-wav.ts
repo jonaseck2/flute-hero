@@ -5,9 +5,8 @@ const RATE = 48000;
 const LEAD_S = 1.5;
 const TAIL_S = 2.5;
 const AMP = 0.3;
-// The analyser window is 2048 samples (43 ms), so a 25 ms dip smears to about -3 dB and the 6 dB
-// rule never sees it. 60 ms fills the window.
-const DIP_S = 0.06;
+// A tongued repeat: 25 ms at -10 dB. mic.ts measures level over the last 10 ms, so the 6 dB rule sees it.
+const DIP_S = 0.025;
 const HARMONICS = [1, 0.3, 0.15];
 
 export const testSong = LIBRARY.reduce((a, b) => (b.notes.length < a.notes.length ? b : a));
