@@ -99,7 +99,7 @@ function alongPanel(o: {
   const masteryEl = el(
     'p',
     { class: 'end-mastery', testid: 'mastery' },
-    en.mastery(mastery),
+    mastery > 0 && en.mastery(mastery),
     v.masteryGain !== null && el('span', { class: 'end-gain', text: ` ${en.masteryGain(v.masteryGain)}` }),
   );
 

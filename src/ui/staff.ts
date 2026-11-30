@@ -1,6 +1,6 @@
 import type { Song } from '../song/types';
 import { laneHue } from './lanes';
-import { staffY, ledgerLines, barBeats, headKind, visibleRange, SHARP_ORDER, FLAT_ORDER } from './staffLayout';
+import { staffY, ledgerLines, barBeats, headKind, visibleRange } from './staffLayout';
 
 const INK = '240, 242, 255';
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
@@ -123,7 +123,6 @@ export class StaffView {
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillText('\u{1D11E}', 10, yOf(-1.2));
     const steps = song.keySig > 0 ? SHARP_STEPS : FLAT_STEPS;
-    const letters = song.keySig > 0 ? SHARP_ORDER : FLAT_ORDER;
     g.font = `700 ${gap * 1.9}px ${FONT}`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let k = 0; k < nSig; k++) {

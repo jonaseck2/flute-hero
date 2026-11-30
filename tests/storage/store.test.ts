@@ -121,6 +121,23 @@ describe('store', () => {
       expect(s2.getRuns('a', 'hard').map((r) => r.score)).toEqual([100, 50]);
       expect(s2.getMastery('a', 'hard')).toBe(0.6);
     });
+    it('sorts loaded runs before cutting, and getRuns returns a copy', () => {
+      const st = fake();
+      const s = createStore(st);
+      for (const sc of [10, 20, 30, 40, 50]) s.recordRun('a', 'hard', run(sc), 0.1, 1);
+      const raw = JSON.parse(st.getItem(st.key(0)!)!);
+      raw.runs['a:hard'] = [...raw.runs['a:hard']].reverse().concat({ ...raw.runs['a:hard'][0], score: 99 });
+      st.setItem(st.key(0)!, JSON.stringify(raw));
+      const t = createStore(st);
+      expect(t.getRuns('a', 'hard').map((r) => r.score)).toEqual([99, 50, 40, 30, 20]);
+      t.getRuns('a', 'hard').length = 0;
+      expect(t.getRuns('a', 'hard')).toHaveLength(5);
+    });
+    it('ignores an invalid goal', () => {
+      const s = createStore(fake());
+      s.setSettings({ goal: { minutes: 7, days: 9 } as never });
+      expect(s.getSettings().goal).toEqual({ minutes: 10, days: 5 });
+    });
     it('a slow run on Hard changes nothing', () => {
       const s = createStore(fake());
       expect(s.recordRun('a', 'hard', run(999, 0.5), 1, 1)).toEqual({ rank: null, masteryRose: 0 });

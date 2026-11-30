@@ -80,7 +80,6 @@ export class PlayAlong {
       this.resolved[late] = true;
       this.hitAt[late] = songTime;
       this.grades[late] = 'close';
-      this.dts.push((rawSongTime - this.noteTime(late)) * 1000);
       return this.judged('close', late, e.midi, e.midi, false, 'close', true);
     }
     if (neighbour >= 0) {

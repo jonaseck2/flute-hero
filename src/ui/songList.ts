@@ -42,7 +42,7 @@ function masteryBar(song: Song, store: Store): HTMLElement | null {
   const letter = en.levelLetters[m.level] ?? '';
   const fill = el('i');
   fill.style.width = `${pct}%`;
-  return el('span', { class: 'mastery-bar', testid: `mastery-${song.id}`, role: 'img', 'aria-label': en.masteryLabel(letter, pct) },
+  return el('span', { class: 'mastery-bar', testid: `mastery-${song.id}`, role: 'img', 'aria-label': en.masteryLabel(en.levels[m.level] ?? letter, pct) },
     el('b', { text: letter, 'aria-hidden': 'true' }), el('span', { class: 'track', 'aria-hidden': 'true' }, fill));
 }
 

@@ -32,6 +32,10 @@ export interface Store {
   getLastThemeUnlockWeek(): string | null;
   setLastThemeUnlockWeek(weekStartIso: string): void;
 }
+function isValidGoal(g: unknown): g is Goal {
+  return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
+}
+
 export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string };
 
 const KEY = 'flute-hero.v1';
@@ -95,7 +99,7 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.runs)) {
       for (const [k, v] of Object.entries(d.runs)) {
-        if (Array.isArray(v)) out.runs[k] = v.filter(isRun).slice(0, TOP_N);
+        if (Array.isArray(v)) out.runs[k] = v.filter(isRun).sort((a, b) => b.score - a.score).slice(0, TOP_N);
       }
     }
     if (isObj(d.mastery)) {
@@ -108,9 +112,8 @@ function load(storage: Storage | null): Data {
       out.themes.unlocked = [...new Set(['default', ...u])];
       if (typeof d.themes.active === 'string' && out.themes.unlocked.includes(d.themes.active)) out.themes.active = d.themes.active;
     }
-    if (isObj(d.goal) && GOAL_MINUTES.includes(d.goal.minutes as number) && isNum(d.goal.days) &&
-        Number.isInteger(d.goal.days) && d.goal.days >= 1 && d.goal.days <= 7) {
-      out.goal = { minutes: d.goal.minutes as Goal['minutes'], days: d.goal.days };
+    if (isValidGoal(d.goal)) {
+      out.goal = { minutes: d.goal.minutes, days: d.goal.days };
     }
     if (isObj(d.settings)) {
       if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
@@ -162,7 +165,7 @@ export function createStore(storage: Storage | null): Store {
       data.levels[songId] = l;
       flush();
     },
-    getRuns: (songId, l) => data.runs[`${songId}:${l}`] ?? [],
+    getRuns: (songId, l) => [...(data.runs[`${songId}:${l}`] ?? [])],
     getMastery: (songId, l) => data.mastery[`${songId}:${l}`] ?? 0,
     recordRun(songId, l, run, mastery, levelTempo) {
       if (!counts(levelTempo, run.tempo)) return { rank: null, masteryRose: 0 };
@@ -185,7 +188,7 @@ export function createStore(storage: Storage | null): Store {
     setSettings(p) {
       if (p.staff !== undefined) data.settings.staff = p.staff;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
-      if (p.goal) data.goal = { ...p.goal };
+      if (p.goal && isValidGoal(p.goal)) data.goal = { ...p.goal };
       if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;
       flush();
     },

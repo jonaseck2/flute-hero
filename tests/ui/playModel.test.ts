@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loopSong, LoopCounter, levelLook, localIsoDate } from '../../src/ui/playModel';
+import { loopSong, LoopCounter, levelLook, localIsoDate, practiceFeedback, PracticeClock } from '../../src/ui/playModel';
 import type { Song } from '../../src/song/types';
 
 const song: Song = {
@@ -45,5 +45,38 @@ describe('levelLook', () => {
 describe('localIsoDate', () => {
   it('uses the local calendar date', () => {
     expect(localIsoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('practiceFeedback', () => {
+  it('a Close neighbour shows the Close label with the direction', () => {
+    expect(practiceFeedback('close', 60, 59)).toEqual({ label: 'Close', hint: 'Close — a bit higher ↑' });
+    expect(practiceFeedback('close', 60, 62)).toEqual({ label: 'Close', hint: 'Close — a bit lower ↓' });
+  });
+  it('a wrong note gets the hint and no label', () => {
+    expect(practiceFeedback('wrong', 60, 55)).toEqual({ label: null, hint: 'A bit higher ↑' });
+    expect(practiceFeedback('wrong', 60, 72)).toEqual({ label: null, hint: 'Blow softer' });
+  });
+});
+
+describe('PracticeClock', () => {
+  it('takes elapsed seconds and keeps running', () => {
+    const c = new PracticeClock(11);
+    c.start(100);
+    expect(c.take(105, true)).toBe(5);
+    expect(c.take(108, true)).toBe(3);
+  });
+  it('caps one flush at the limit', () => {
+    const c = new PracticeClock(11);
+    c.start(0);
+    expect(c.take(3600, true)).toBe(11);
+  });
+  it('a pause flushes once and counts nothing until resumed', () => {
+    const c = new PracticeClock(11);
+    c.start(0);
+    expect(c.take(4, false)).toBe(4);
+    expect(c.take(500, false)).toBe(0);
+    c.start(500);
+    expect(c.take(502, true)).toBe(2);
   });
 });

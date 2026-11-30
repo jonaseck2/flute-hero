@@ -8,7 +8,6 @@ import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { nextLatency } from '../game/progress';
-import { hint } from '../game/feedback';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { en } from '../i18n/en';
@@ -20,7 +19,7 @@ import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
 import { playHref, loopHref, type BarRange } from './router';
-import { levelLook, loopSong, LoopCounter, localIsoDate, type LevelLook } from './playModel';
+import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 const LEAD_BEATS = 4;
@@ -70,11 +69,11 @@ export function renderPlayScreen(
   tempoOut.id = 'tempo-out';
   const showTempo = (): void => {
     tempoIn.value = String(Math.round(tempo * 100));
-    tempoOut.textContent = `${tempoIn.value} %`;
+    tempoOut.textContent = `${tempoIn.value}%`;
   };
   tempoIn.addEventListener('input', () => {
     tempo = Number(tempoIn.value) / 100;
-    tempoOut.textContent = `${tempoIn.value} %`;
+    tempoOut.textContent = `${tempoIn.value}%`;
   });
   const latencyNote = el('p', { class: 'more-note' });
   const more = el(
@@ -185,7 +184,7 @@ export function renderPlayScreen(
   let legendUntil = 0;
   let legendMidi: number | null = null;
   let legendEl: HTMLElement | null = null;
-  let runSince = 0; // performance seconds not yet added to the practice log
+  const clock = new PracticeClock(FLUSH_S + 1); // practice seconds not yet added to the log
   let raf = 0;
   let finishAt = 0;
   let disposed = false;
@@ -293,10 +292,8 @@ export function renderPlayScreen(
 
   // ---- practice seconds (wall clock while a run listens)
   function flushSeconds(stop: boolean): void {
-    if (!runSince) return;
-    const t = now();
-    store.addPracticeSeconds(localIsoDate(new Date()), t - runSince);
-    runSince = stop ? 0 : t;
+    const s = clock.take(now(), !stop);
+    if (s > 0) store.addPracticeSeconds(localIsoDate(new Date()), s);
   }
 
   function resetNotes(): void {
@@ -331,6 +328,7 @@ export function renderPlayScreen(
     phase = 'idle';
     practice = null;
     along = null;
+    loopCount.reset();
     resetNotes();
     ds.pos = firstBeat - 1;
     setup.hidden = false;
@@ -400,7 +398,7 @@ export function renderPlayScreen(
     hintText.textContent = en.getReady;
     hintUntil = now() + 1.5;
     lastFrame = now();
-    runSince = now();
+    clock.start(now());
     unsub = mic.frames((f) => {
       const evs = tracker.push(f);
       ds.played = tracker.current();
@@ -431,9 +429,10 @@ export function renderPlayScreen(
       hintText.textContent = '';
       hintUntil = 0;
     } else {
-      const h = hint(j.expected, j.played);
+      const fb = practiceFeedback(j.kind === 'close' ? 'close' : 'wrong', j.expected, j.played);
+      if (practice && fb.label) popGrade(fb.label, CLOSE_INK);
       ds.marker = { midi: j.played, at: t };
-      hintText.textContent = h === 'squeak' ? en.hintSqueak : h === 'higher' ? en.hintHigher : h === 'lower' ? en.hintLower : '';
+      hintText.textContent = fb.hint;
       hintUntil = t + 1.8;
     }
   }
@@ -537,7 +536,7 @@ export function renderPlayScreen(
       }
       const legendOn = LEVELS[level].legend || t < legendUntil;
       showLegend(legendOn && ds.current >= 0 ? active.notes[ds.current]!.midi : null);
-      if (t - runSince > FLUSH_S) flushSeconds(false);
+      if (clock.elapsed(t) > FLUSH_S) flushSeconds(false);
     }
 
     view.draw(ds);
@@ -551,6 +550,14 @@ export function renderPlayScreen(
   }
   raf = requestAnimationFrame(frame);
 
+  // A hidden tab pauses the practice clock, so time in another app is not practice.
+  function onVisibility(): void {
+    if (phase !== 'running') return;
+    if (document.hidden) flushSeconds(true);
+    else clock.start(now());
+  }
+  document.addEventListener('visibilitychange', onVisibility);
+
   function dispose(): void {
     if (disposed) return;
     disposed = true;
@@ -558,6 +565,7 @@ export function renderPlayScreen(
     ro.disconnect();
     stopAll();
     clearTimeout(gradeTimer);
+    document.removeEventListener('visibilitychange', onVisibility);
   }
   const cleanupRef = { current: dispose as () => void };
   return () => cleanupRef.current();

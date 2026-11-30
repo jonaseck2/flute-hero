@@ -1,6 +1,8 @@
 import type { Song } from '../song/types';
 import type { Level } from '../game/levels';
 import type { BarRange } from './router';
+import { hint } from '../game/feedback';
+import { en } from '../i18n/en';
 
 /** The notes in [fromBeat, toBeat), moved earlier by whole bars so the loop starts near beat 0. */
 export function loopSong(song: Song, bars: BarRange): Song | null {
@@ -15,6 +17,7 @@ export function loopSong(song: Song, bars: BarRange): Song | null {
 /** Counts loop passes. Done after two clean passes in a row. */
 export class LoopCounter {
   private clean = 0;
+  reset(): void { this.clean = 0; }
   pass(allFirstTry: boolean): 'again' | 'done' {
     this.clean = allFirstTry ? this.clean + 1 : 0;
     return this.clean >= 2 ? 'done' : 'again';
@@ -36,4 +39,29 @@ export function levelLook(level: Level, toggleOn: boolean): LevelLook {
 export function localIsoDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** What Practice shows for a note that did not resolve. A Close neighbour gets the label and the direction, a wrong note only the hint. */
+export function practiceFeedback(kind: 'close' | 'wrong', expected: number, played: number): { label: string | null; hint: string } {
+  const h = hint(expected, played);
+  if (kind === 'close') {
+    return { label: en.grades.close, hint: h === 'lower' ? en.hintCloseLower : en.hintCloseHigher };
+  }
+  return { label: null, hint: h === 'squeak' ? en.hintSqueak : h === 'higher' ? en.hintHigher : h === 'lower' ? en.hintLower : '' };
+}
+
+/** Practice seconds while a run listens. One take never exceeds `cap`, so a hidden tab cannot add an hour. */
+export class PracticeClock {
+  private since: number | null = null;
+  constructor(private readonly cap: number) {}
+  get running(): boolean { return this.since !== null; }
+  elapsed(t: number): number { return this.since === null ? 0 : t - this.since; }
+  start(t: number): void { this.since = t; }
+  /** Seconds since the last start or take. `keepRunning` false pauses the clock. */
+  take(t: number, keepRunning: boolean): number {
+    if (this.since === null) return 0;
+    const s = Math.min(Math.max(0, t - this.since), this.cap);
+    this.since = keepRunning ? t : null;
+    return s;
+  }
 }

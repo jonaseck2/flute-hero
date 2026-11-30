@@ -148,7 +148,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
     const tempoOut = el('output', { text: '100 %' });
     tempoIn.addEventListener('input', () => {
       tempo = Number(tempoIn.value) / 100;
-      tempoOut.textContent = `${tempoIn.value} %`;
+      tempoOut.textContent = `${tempoIn.value}%`;
     });
     const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
     listen.addEventListener('click', () => {

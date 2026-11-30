@@ -43,6 +43,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const close = (): void => {
     backdrop.remove();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', close);
     opener?.focus();
   };
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
@@ -59,6 +60,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const backdrop = el('div', { class: 'sheet-backdrop' }, sheet);
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close);
   document.body.append(backdrop);
   minutes.focus();
 }

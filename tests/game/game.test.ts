@@ -188,10 +188,10 @@ describe('graded PlayAlong', () => {
     const a = new PlayAlong(mk([60]), 1, easy);
     expect(a.onEvent(on(0, 58), 0)).toMatchObject({ kind: 'close', index: 0, grade: 'close' });
   });
-  it('a late Close records a dts sample', () => {
+  it('a late Close adds no latency sample', () => {
     const a = new PlayAlong(mk([60]), 1, easy);
     a.onEvent(on(0, 60), 0.32);
-    expect(a.summary().dts[0]).toBeCloseTo(320);
+    expect(a.summary().dts).toEqual([]);
   });
   it('default options keep the old constructor working', () => {
     const a = new PlayAlong(mk([60]), 1);
