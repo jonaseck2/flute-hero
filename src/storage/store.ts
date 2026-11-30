@@ -3,6 +3,7 @@ import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import type { Level } from '../game/levels';
+import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
   type Run, type Goal,
@@ -32,6 +33,9 @@ export interface Store {
   /** Monday (ISO date) of the week a surprise theme last unlocked, or null. */
   getLastThemeUnlockWeek(): string | null;
   setLastThemeUnlockWeek(weekStartIso: string): void;
+  /** Per-note stats of one run; the last 10 runs per song are kept. */
+  addRunStats(songId: string, stats: NoteStat[]): void;
+  getRunStats(songId: string): NoteStat[][];
 }
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
@@ -63,6 +67,7 @@ type Data = {
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
+  noteStats: Record<string, NoteStat[][]>;
 };
 
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
@@ -73,6 +78,10 @@ const isRun = (r: unknown): r is Run => {
   return [r.score, r.perfect, r.great, r.good, r.tempo].every(isNum) &&
     (r.stars === 1 || r.stars === 2 || r.stars === 3) && typeof r.date === 'string';
 };
+const isStat = (s: unknown): s is NoteStat =>
+  isObj(s) && [s.midi, s.cents, s.wobble, s.beats].every(isNum) && (s.prevMidi === null || isNum(s.prevMidi)) &&
+  (s.dtMs === null || isNum(s.dtMs)) && typeof s.clean === 'boolean' &&
+  (s.grade === null || s.grade === 'perfect' || s.grade === 'great' || s.grade === 'good' || s.grade === 'close');
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
 /** Copy only known ids with boolean values; anything else keeps its default. */
@@ -85,7 +94,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null,
+    settings: { staff: true, latencyMs: 0, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {},
   };
 }
 
@@ -135,6 +144,11 @@ function load(storage: Storage | null): Data {
     }
     if (typeof d.lastThemeUnlockWeek === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.lastThemeUnlockWeek)) {
       out.lastThemeUnlockWeek = d.lastThemeUnlockWeek;
+    }
+    if (isObj(d.noteStats)) {
+      for (const [k, v] of Object.entries(d.noteStats)) {
+        if (Array.isArray(v)) out.noteStats[k] = v.filter((r): r is NoteStat[] => Array.isArray(r) && r.every(isStat)).slice(-MAX_RUNS);
+      }
     }
     return out;
   } catch {
@@ -218,6 +232,12 @@ export function createStore(storage: Storage | null): Store {
       data.lastThemeUnlockWeek = w;
       flush();
     },
+    addRunStats(songId, stats) {
+      if (!Array.isArray(stats) || !stats.every(isStat)) return;
+      data.noteStats[songId] = [...(data.noteStats[songId] ?? []), stats.map((x) => ({ ...x }))].slice(-MAX_RUNS);
+      flush();
+    },
+    getRunStats: (songId) => (data.noteStats[songId] ?? []).map((r) => r.map((x) => ({ ...x }))),
   };
   function flush(): void {
     if (!storage) return;

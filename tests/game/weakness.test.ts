@@ -1,0 +1,60 @@
+import { describe, it, expect } from 'vitest';
+import { pickWeakness, type NoteStat } from '../../src/game/weakness';
+
+const ok = (o: Partial<NoteStat> = {}): NoteStat => ({
+  midi: 67, prevMidi: 64, grade: 'perfect', cents: 0, wobble: 2, clean: true, dtMs: 0, beats: 1, ...o,
+});
+const runs = (n: number, s: NoteStat): NoteStat[][] => Array.from({ length: n }, () => [ok(), s]);
+
+describe('pickWeakness', () => {
+  it('returns null for clean play', () => expect(pickWeakness(runs(5, ok()))).toBeNull());
+  it('returns null below 3 occurrences', () => {
+    expect(pickWeakness(runs(2, ok({ grade: null })))).toBeNull();
+    expect(pickWeakness(runs(2, ok({ cents: 40, clean: false })))).toBeNull();
+  });
+  it('detects a transition', () => {
+    expect(pickWeakness(runs(3, ok({ midi: 72, prevMidi: 65, grade: null })))).toEqual({ kind: 'transition', from: 65, to: 72, evidence: 3 });
+  });
+  it('detects a note when predecessors differ', () => {
+    const r = [64, 65, 66].map((p) => [ok({ midi: 72, prevMidi: p, grade: 'close' })]);
+    expect(pickWeakness(r)).toEqual({ kind: 'note', midi: 72, evidence: 3 });
+  });
+  it('detects air by direction and wobble', () => {
+    expect(pickWeakness(runs(3, ok({ cents: 40, clean: false })))).toEqual({ kind: 'air', airDir: 'sharp', evidence: 3 });
+    expect(pickWeakness(runs(3, ok({ cents: -40, clean: false })))).toEqual({ kind: 'air', airDir: 'flat', evidence: 3 });
+    expect(pickWeakness(runs(3, ok({ cents: 5, wobble: 20, clean: false })))).toEqual({ kind: 'air', airDir: 'wobble', evidence: 3 });
+  });
+  it('mixed sharp and flat does not accumulate', () => {
+    const r = [[ok({ cents: 40, clean: false })], [ok({ cents: -40, clean: false })], [ok({ cents: 40, clean: false })], [ok({ cents: -40, clean: false })]];
+    expect(pickWeakness(r)).toBeNull();
+  });
+  it('detects tonguing on repeated notes', () => {
+    const r = [[ok({ midi: 67, prevMidi: 67, grade: null }), ok({ midi: 69, prevMidi: 69, grade: null }), ok({ midi: 71, prevMidi: 71, grade: null })]];
+    expect(pickWeakness(r)).toEqual({ kind: 'tonguing', evidence: 3 });
+  });
+  it('detects rhythm with a consistent sign and beats length', () => {
+    expect(pickWeakness(runs(3, ok({ dtMs: 150, beats: 2 })))).toEqual({ kind: 'rhythm', beats: 2, evidence: 3 });
+    const mixed = [[ok({ dtMs: 150 })], [ok({ dtMs: -150 })], [ok({ dtMs: 150 })], [ok({ dtMs: -150 })]];
+    expect(pickWeakness(mixed)).toBeNull();
+  });
+  it('ties resolve transition > note > air > tonguing > rhythm', () => {
+    const t = ok({ midi: 72, prevMidi: 65, grade: null });
+    const a = ok({ cents: 40, clean: false });
+    const r = ok({ dtMs: 150 });
+    expect(pickWeakness(runs(3, t))?.kind).toBe('transition');
+    expect(pickWeakness([[a, r], [a, r], [a, r]])?.kind).toBe('air');
+    expect(pickWeakness([[r, a], [r, a], [r, a]])?.kind).toBe('air');
+  });
+  it('higher evidence beats priority', () => {
+    const a = ok({ cents: 40, clean: false });
+    const t = ok({ midi: 72, prevMidi: 65, grade: null });
+    const r = [[a, a, t], [a, a, t], [a, a, t]]; // air 6, transition 3
+    expect(pickWeakness(r)?.kind).toBe('air');
+  });
+  it('is deterministic and counts only the last 10 runs', () => {
+    const all = [...runs(3, ok({ midi: 72, prevMidi: 65, grade: null })), ...Array.from({ length: 10 }, () => [ok()])];
+    expect(pickWeakness(all)).toBeNull();
+    const x = runs(4, ok({ cents: 40, clean: false }));
+    expect(pickWeakness(x)).toEqual(pickWeakness(x));
+  });
+});

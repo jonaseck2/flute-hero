@@ -202,3 +202,24 @@ describe('lastThemeUnlockWeek', () => {
     expect(createStore(bad).getLastThemeUnlockWeek()).toBeNull();
   });
 });
+
+describe('run stats', () => {
+  const st = (midi: number) => ({ midi, prevMidi: null, grade: 'perfect' as const, cents: 0, wobble: 1, clean: true, dtMs: 0, beats: 1 });
+  it('keeps the last 10 runs and persists them', () => {
+    const storage = fake();
+    const s = createStore(storage);
+    for (let i = 0; i < 12; i++) s.addRunStats('a', [st(60 + i)]);
+    const runs = createStore(storage).getRunStats('a');
+    expect(runs).toHaveLength(10);
+    expect(runs[0]![0]!.midi).toBe(62);
+    expect(runs[9]![0]!.midi).toBe(71);
+  });
+  it('old data without stats loads unchanged; junk stats are dropped', () => {
+    const storage = fake();
+    storage.setItem('flute-hero.v1', JSON.stringify({ levels: { a: 'hard' } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([]);
+    expect(createStore(storage).getLevel('a')).toBe('hard');
+    storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[{ midi: 'x' }], [st(60)]] } }));
+    expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
+  });
+});
