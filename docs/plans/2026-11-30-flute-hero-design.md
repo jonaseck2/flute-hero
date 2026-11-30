@@ -6,8 +6,9 @@ Date: 2026-11-30. Status: approved 2026-11-30. Builder check done 2026-11-30.
 
 A browser game in the style of falling-note games, for practising the recorder at home. The
 microphone listens while you play. The screen shows the note the song expects next to the note you
-played. The players are two children who have played the recorder for about two years, and their
-parent.
+played. The players are two children, aged 11 and 13, who have played the recorder for about two years,
+and their parent. The look and the wording suit that age: polished and matter-of-fact, not childish
+(decided 2026-11-30).
 
 The children already know a fixed set of songs. A built-in library of songs they do not recognise
 would not motivate them. For this reason, **recording your own song** is the main way songs enter
