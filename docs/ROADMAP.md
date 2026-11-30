@@ -22,6 +22,10 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 
 _Ideas worth keeping, not yet committed to._
 
+- Targeted practice drills: optional 20–40 s drills after a song, picked from the player's weakest note, transition, air amount (pitch drift in cents), tonguing or rhythm (2026-11-30).
+- Band chimes in and duets on one phone: score-informed detection; research in docs/research/2026-11-30-polyphonic-detection-research.md, needs the poly-test spike (2026-11-30).
+- Alto and tenor as player instruments (2026-11-30).
+
 - Gamification: judgement tiers, score, combos, Easy/Medium/Hard. Research in progress (2026-11-30).
 - Note reading: a dim, horizontally scrolling staff in the same area as the falling blocks, toggled on and off (2026-11-30).
 - Fingering legend: show the fingering for the next note while a song plays, on Easy only (2026-11-30). Reverses the v1 non-goal "no fingering diagrams".
