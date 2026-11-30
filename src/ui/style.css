@@ -266,3 +266,65 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end-slow-note { font-weight: 400; color: var(--muted); font-size: 15px; }
 .end-theme { margin: 12px 0 0; padding: 8px 14px; border-radius: 999px; background: rgba(255, 207, 92, 0.14); color: var(--amber); font-weight: 650; }
 .end > .btn { margin-top: 12px; width: min(100%, 360px); }
+
+/* ---- weekly goal, settings sheet, mastery */
+.head-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface);
+  color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.icon-btn:active { background: var(--surface-hi); }
+.week-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.week { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+.ring-bg { fill: none; stroke: var(--line); stroke-width: 4; }
+.ring-fg { fill: none; stroke: var(--amber); stroke-width: 4; stroke-linecap: round; }
+.week-done { color: var(--amber); font-size: 15px; font-weight: 650; }
+.mastery-bar { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.mastery-bar b { font-size: 12px; font-weight: 700; color: var(--muted); width: 12px; }
+.mastery-bar .track { display: block; width: 72px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.mastery-bar i { display: block; height: 100%; background: var(--amber); border-radius: 2px; }
+
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 24, 0.6);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: min(100%, 480px); box-sizing: border-box; max-height: 90vh; overflow-y: auto;
+  background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  display: grid; gap: 16px; animation: sheet-up 220ms ease-out both;
+}
+.sheet h2 { margin: 0; font-size: 22px; }
+.sheet .field { display: grid; gap: 6px; color: var(--muted); font-size: 16px; }
+.sheet select {
+  min-height: 44px; font: inherit; font-size: 18px; color: var(--text); background: var(--surface-hi);
+  border: 1px solid var(--line); border-radius: 12px; padding: 0 12px;
+}
+.sheet .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 18px; color: var(--text); }
+.sheet .check input { width: 24px; height: 24px; accent-color: var(--amber); }
+.themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-btn {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 10px;
+  font: inherit; font-size: 16px; color: var(--text); background: var(--surface-hi);
+  border: 2px solid transparent; border-radius: 12px; cursor: pointer;
+}
+.theme-btn[aria-pressed='true'] { border-color: var(--amber); }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); }
+.swatch[data-swatch='default'] { background: linear-gradient(135deg, #12163a 50%, #ffcf5c 50%); }
+.swatch[data-swatch='skog'] { background: linear-gradient(135deg, #10281e 50%, #9be29a 50%); }
+.swatch[data-swatch='solnedgang'] { background: linear-gradient(135deg, #2c1a40 50%, #ffa45c 50%); }
+.swatch[data-swatch='hav'] { background: linear-gradient(135deg, #0d2a40 50%, #6fd6e8 50%); }
+@keyframes sheet-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+:root[data-fh-theme='skog'] {
+  --bg: #0f2a20; --stage: #0b2018; --surface: #173b2c; --surface-hi: #20503b; --line: rgba(190, 255, 210, 0.16);
+  --text: #eefaf0; --muted: #a3cdb0; --amber: #b6e36b; --amber-ink: #17300a; --focus: #9be29a;
+}
+:root[data-fh-theme='solnedgang'] {
+  --bg: #2a1740; --stage: #22123a; --surface: #3d2260; --surface-hi: #52307d; --line: rgba(255, 200, 150, 0.18);
+  --text: #fff1e6; --muted: #d2b4d9; --amber: #ffa45c; --amber-ink: #3a1c00; --focus: #ffd08a;
+}
+:root[data-fh-theme='hav'] {
+  --bg: #0c2a40; --stage: #08203a; --surface: #12405c; --surface-hi: #1a5778; --line: rgba(170, 230, 255, 0.18);
+  --text: #eaf8ff; --muted: #9ccbe0; --amber: #6fd6e8; --amber-ink: #04222b; --focus: #b8f0ff;
+}

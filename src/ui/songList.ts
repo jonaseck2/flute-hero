@@ -7,6 +7,10 @@ import { playHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
+import { weekProgress } from '../game/progress';
+import { bestMastery, weekRingView } from './listModel';
+import { openSettingsSheet } from './settingsSheet';
+import { localIsoDate } from './playModel';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -31,6 +35,37 @@ function shareBtn(song: Song): HTMLElement {
   return b;
 }
 
+function masteryBar(song: Song, store: Store): HTMLElement | null {
+  const m = bestMastery(store, song.id);
+  if (!m) return null;
+  const pct = Math.round(m.value * 100);
+  const letter = sv.levelLetters[m.level] ?? '';
+  const fill = el('i');
+  fill.style.width = `${pct}%`;
+  return el('span', { class: 'mastery-bar', testid: `mastery-${song.id}`, role: 'img', 'aria-label': sv.masteryLabel(letter, pct) },
+    el('b', { text: letter, 'aria-hidden': 'true' }), el('span', { class: 'track', 'aria-hidden': 'true' }, fill));
+}
+
+function weekRing(store: Store): HTMLElement | null {
+  const goal = store.getSettings().goal;
+  const p = weekProgress(store.getPracticeSeconds(), goal, localIsoDate(new Date()));
+  const v = weekRingView(p.daysDone, p.complete, goal.days);
+  if (!v) return null;
+  const r = 11, c = 2 * Math.PI * r;
+  const ring = el('span', { class: 'week', testid: 'week-ring' });
+  ring.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><circle cx="14" cy="14" r="${r}" class="ring-bg"/><circle cx="14" cy="14" r="${r}" class="ring-fg" stroke-dasharray="${(c * v.done) / v.total} ${c}" transform="rotate(-90 14 14)"/></svg>`;
+  ring.append(el('span', { text: sv.weekRing(v.done, v.total) }));
+  return v.complete ? el('span', { class: 'week-wrap' }, ring, el('span', { class: 'week-done', testid: 'week-done', text: sv.weekDone })) : ring;
+}
+
+function settingsBtn(store: Store, root: HTMLElement): HTMLElement {
+  const b = el('button', { type: 'button', class: 'icon-btn', testid: 'settings', 'aria-label': sv.settings });
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  b.addEventListener('click', () => openSettingsSheet(store, () => renderSongList(root, store)));
+  return b;
+}
+
 function row(song: Song, store: Store): HTMLElement {
   const bestStars = Math.max(
     store.getProgress(song.id, 'practice')?.best.stars ?? 0,
@@ -48,6 +83,7 @@ function row(song: Song, store: Store): HTMLElement {
         { class: 'song-main' },
         el('span', { class: 'song-name', text: song.title }),
         el('span', { class: 'song-meta', text: `${num}/${den}   ${sv.notes(song.notes.length)}` }),
+        masteryBar(song, store),
       ),
       noteStrip(song),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
@@ -70,8 +106,10 @@ export function renderSongList(root: HTMLElement, store: Store): void {
         'header',
         { class: 'list-head' },
         el('h1', { class: 'brand', text: sv.appName }),
-        el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: sv.record }),
+        el('span', { class: 'head-actions' }, settingsBtn(store, root),
+          el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: sv.record })),
       ),
+      weekRing(store),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: sv.notPersistent }),
       mine.length > 0 && el('h2', { text: sv.mySongs }),
       mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store))),

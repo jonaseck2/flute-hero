@@ -7,6 +7,7 @@ import { sv } from './i18n/sv';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
+import { applyTheme } from './ui/settingsSheet';
 
 function safeStorage(): Storage | null {
   try {
@@ -20,6 +21,7 @@ function safeStorage(): Storage | null {
 }
 
 const store = createStore(safeStorage());
+applyTheme(store.getSettings().theme);
 const root = document.getElementById('app')!;
 let cleanup: (() => void) | null = null;
 
