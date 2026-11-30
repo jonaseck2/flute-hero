@@ -61,7 +61,7 @@ The game fails, even if it works technically, if:
   a song (Screen Wake Lock API). Every action during a song is optional, and Practice and Play along
   continue without a tap.
 - **Browser audio rules:** an `AudioContext` and `getUserMedia` must start from a user gesture.
-- **Spike device:** the YIN spike ran on a laptop. Android phone microphones apply their own
+- **Spike device:** the YIN spike ran on a Mac (confirmed 2026-11-30). Android phone microphones apply their own
   processing, so the first plan task repeats the spike on a child's phone before the rest is built.
 - **Song copyright:** the built-in library holds only traditional or public-domain melodies.
 
