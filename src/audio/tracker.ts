@@ -5,7 +5,7 @@ export type TrackEvent = { type: 'onset'; t: number; midi: number } | { type: 'r
 
 const MIN_MIDI = 60;
 const MAX_MIDI = 86;
-const RETURN_DB = 3;
+const REF_WINDOW_S = 0.3;
 
 export class NoteTracker {
   private holdS: number;
@@ -17,8 +17,9 @@ export class NoteTracker {
   private lastCurT = 0;
   private cand: number | null = null;
   private candStart = 0;
-  private peak = 0;
+  private hist: { t: number; db: number }[] = [];
   private dipStart: number | null = null;
+  private dipMin = 0;
 
   constructor(opts: { holdMs?: number; dipDb?: number; dipWindowMs?: number; silenceDb?: number } = {}) {
     this.holdS = (opts.holdMs ?? 80) / 1000;
@@ -40,7 +41,7 @@ export class NoteTracker {
     if (midi !== null && midi === this.cur) {
       this.cand = null;
       this.lastCurT = f.t;
-      this.trackDip(f, out);
+      this.trackDip(f, true, out);
       return out;
     }
 
@@ -53,7 +54,7 @@ export class NoteTracker {
         this.cur = midi;
         this.cand = null;
         this.lastCurT = f.t;
-        this.peak = f.db;
+        this.hist = [{ t: f.t, db: f.db }];
         this.dipStart = null;
         out.push({ type: 'onset', t: this.candStart, midi });
         return out;
@@ -62,28 +63,38 @@ export class NoteTracker {
       this.cand = null;
     }
 
+    if (this.cur !== null) this.trackDip(f, false, out);
+
     if (this.cur !== null && f.t - this.lastCurT >= this.holdS - 1e-9) {
       this.cur = null;
       this.dipStart = null;
+      this.hist = [];
       out.push({ type: 'release', t: f.t });
     }
     return out;
   }
 
-  private trackDip(f: Frame, out: TrackEvent[]): void {
-    if (this.dipStart === null) {
-      if (f.db <= this.peak - this.dipDb) this.dipStart = f.t;
-      else if (f.db > this.peak) this.peak = f.db;
-      return;
+  // Called for every frame while a note is held, pitched or not. The reference level is the
+  // maximum over the last 300 ms. A dip arms at >= dipDb below it. An onset fires when, within
+  // dipWindow of arming, a frame at the held pitch rises >= dipDb above the dip minimum.
+  private trackDip(f: Frame, atHeldPitch: boolean, out: TrackEvent[]): void {
+    while (this.hist.length > 0 && f.t - this.hist[0].t > REF_WINDOW_S + 1e-9) this.hist.shift();
+    if (this.dipStart !== null) {
+      if (f.db < this.dipMin) this.dipMin = f.db;
+      if (atHeldPitch && f.db >= this.dipMin + this.dipDb) {
+        out.push({ type: 'onset', t: f.t, midi: this.cur as number });
+        this.hist = [{ t: f.t, db: f.db }];
+        this.dipStart = null;
+        return;
+      }
+      if (f.t - this.dipStart > this.dipWindowS) this.dipStart = null;
+    } else if (this.hist.length > 0) {
+      const ref = Math.max(...this.hist.map((h) => h.db));
+      if (f.db <= ref - this.dipDb) {
+        this.dipStart = f.t;
+        this.dipMin = f.db;
+      }
     }
-    if (f.db >= this.peak - RETURN_DB) {
-      out.push({ type: 'onset', t: f.t, midi: this.cur as number });
-      this.peak = f.db;
-      this.dipStart = null;
-    } else if (f.t - this.dipStart > this.dipWindowS) {
-      // Slow fade: accept the lower level as the new reference.
-      this.peak = f.db;
-      this.dipStart = null;
-    }
+    this.hist.push({ t: f.t, db: f.db });
   }
 }

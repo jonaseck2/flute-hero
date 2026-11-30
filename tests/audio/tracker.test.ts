@@ -42,6 +42,26 @@ describe('NoteTracker', () => {
     const o = onsets(e);
     expect(o).toHaveLength(2);
     expect(o.every((x) => x.type === 'onset' && x.midi === 67)).toBe(true);
+    expect(o[1]).toEqual({ type: 'onset', t: 0.24, midi: 67 });
+  });
+  it('tongued repeat whose dip is below the gate and unpitched', () => {
+    const e = run([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 40, midi: null, db: -55 },
+      { ms: 200, midi: 67, db: -20 },
+    ]);
+    expect(e.map((x) => x.type)).toEqual(['onset', 'onset']);
+    expect(onsets(e).every((x) => x.type === 'onset' && x.midi === 67)).toBe(true);
+    expect(onsets(e)[1]).toEqual({ type: 'onset', t: 0.24, midi: 67 });
+  });
+  it('tongued repeat on a decaying note', () => {
+    const e = run([
+      { ms: 600, midi: 67, db: [-20, -26] },
+      { ms: 40, midi: 67, db: -34 },
+      { ms: 200, midi: 67, db: -27 },
+    ]);
+    expect(onsets(e)).toHaveLength(2);
+    expect(e.some((x) => x.type === 'release')).toBe(false);
   });
   it('slow fade is not a repeat', () => {
     const e = run([{ ms: 500, midi: 67, db: [-20, -30] }]);
@@ -53,6 +73,7 @@ describe('NoteTracker', () => {
       { ms: 100, midi: 67, db: -60 },
     ]);
     expect(e.map((x) => x.type)).toEqual(['onset', 'release']);
+    expect(e[1]).toEqual({ type: 'release', t: 0.27 });
   });
   it('out of range ignored', () => {
     const e = run([
