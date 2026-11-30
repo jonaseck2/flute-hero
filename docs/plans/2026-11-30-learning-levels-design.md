@@ -32,7 +32,8 @@ the parent asked for.
 7. A baroque fingering legend for the next note on Easy.
 8. "Ready for Medium?" offered after 3 stars on a level. The player decides.
 9. Loop the 4 hardest bars after a run.
-10. A soft weekly goal (3 days with 5 minutes of playing) and occasional surprise colour themes.
+10. A soft weekly goal, configurable, default 5 days with 10 minutes of playing (decided 2026-11-30),
+    and occasional surprise colour themes.
 
 ## Non-goals and anti-goals
 
@@ -141,8 +142,10 @@ the game says "Klart! Spela hela låten?".
 
 ### Weekly goal and surprise themes
 
-- A day counts when the player played at least 5 minutes of song time that day. The song list shows
-  a small ring "2 av 3 dagar denna vecka". A finished week shows a short "Veckans mål klart". A missed
+- The goal is configurable in a small settings sheet on the song list: minutes per day (5, 10, 15, 20)
+  and days per week (1–7). Default 10 minutes, 5 days (decided 2026-11-30).
+- A day counts when the player played at least the set minutes of song time that day. The song list
+  shows a small ring "2 av 5 dagar denna vecka". A finished week shows a short "Veckans mål klart". A missed
   week shows nothing, and the next week starts at 0.
 - Three extra colour themes unlock at random moments: after a session that adds to the week, with a
   chance of 1 in 4, at most one per week. The unlock is announced once on the end screen. Themes only
@@ -151,8 +154,8 @@ the game says "Klart! Spela hela låten?".
 ### Storage
 
 `flute-hero.v1` gains: `levels: Record<songId, Level>`, `runs: Record<"songId:level", Run[]>` (top 5),
-`mastery: Record<"songId:level", number>`, `practiceDays: string[]` (ISO dates, last 60 days),
-`themes: { unlocked: string[]; active: string }`, `offers: Record<"songId:level", true>`. A v1 file
+`mastery: Record<"songId:level", number>`, `themes: { unlocked: string[]; active: string }`, `goal: { minutes: number; days: number }`
+(default `{ minutes: 10, days: 5 }`), `practiceSeconds: Record<isoDate, number>`, `offers: Record<"songId:level", true>`. A v1 file
 without these fields loads with empty defaults. `isValidSong` is unchanged.
 
 ### Verification
