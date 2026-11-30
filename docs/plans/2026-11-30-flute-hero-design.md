@@ -1,0 +1,173 @@
+# Flute Hero — design
+
+Date: 2026-11-30. Status: draft, awaiting approval.
+
+## Intent
+
+A browser game in the style of falling-note games, for practising the recorder at home. The
+microphone listens while you play. The screen shows the note the song expects next to the note you
+played. The players are two children who have played the recorder for about two years, and their
+parent.
+
+The children already know a fixed set of songs. A built-in library of songs they do not recognise
+would not motivate them. For this reason, **recording your own song** is the main way songs enter
+the game. The built-in public-domain library is secondary. It is used to recognise a recording and
+offer a clean standard version of it.
+
+Feedback is always encouraging. The game never shows a red "miss", a buzzer or a lower score than
+last time.
+
+## Goals
+
+1. Play a song: notes fall in lanes toward a hit line, the microphone detects the pitch, and the
+   screen shows expected versus played.
+2. Record a song by playing it. The game detects the notes, estimates the tempo, snaps the rhythm to
+   a grid and saves the song.
+3. Recognise a recording as a public-domain tune from a built-in library, and offer the standard
+   version.
+4. Share a song as a link that opens on another device with no server.
+5. Run as a static site on GitHub Pages, on a laptop or tablet browser.
+
+## Non-goals (v1)
+
+- Fingering diagrams. The players already know their fingerings.
+- A note-by-note editor for recordings. A bad recording is re-recorded, not edited.
+- Accounts, a server or cloud sync. Data stays in one browser on one device.
+- Alto, tenor or bass recorders. v1 targets the soprano (descant) recorder.
+- Polyphony or several players playing at the same time.
+
+## Anti-goals
+
+The game fails, even if it works technically, if:
+
+- a child feels judged: red crosses, fail sounds, "game over", or a score shown as lower than the
+  last one;
+- a correctly played note is marked wrong. False negatives are worse than false positives, so every
+  detection tolerance leans toward the player;
+- it only works with copyrighted songs, or copies the look of an existing game.
+
+## Constraints
+
+- **Static hosting:** GitHub Pages, so no backend. The microphone needs HTTPS or localhost, and
+  Pages gives HTTPS.
+- **Soprano recorder octave:** the soprano sounds one octave above written pitch. The game stores and
+  shows **written** pitch and converts with `written = sounding − 12`.
+- **Written range:** C4 (MIDI 60) to D6 (MIDI 86), including sharps and flats.
+- **Browser audio rules:** an `AudioContext` and `getUserMedia` must start from a user gesture. This
+  matters most on iPad Safari.
+- **Song copyright:** the built-in library holds only traditional or public-domain melodies.
+
+## Approaches considered
+
+| | Approach | Trade-off | Decision |
+|---|---|---|---|
+| A | Plain HTML + JavaScript, no build step | Smallest setup. Weaker structure for the quantiser, matcher, share encoder and game loop. | Rejected |
+| B | Vite + TypeScript + Vitest, deployed to GitHub Pages by a GitHub Action | One build step. Types and fast unit tests for the logic that is hard to check by hand. | **Chosen** |
+| C | B plus the CREPE machine-learning pitch model | Better pitch detection on noisy instruments. About 20 MB to download. | **Rejected after a spike** |
+
+**Spike result for C (2026-11-30):** a throwaway page ran YIN live on a real soprano recorder. YIN
+detected a pitch in 95–100% of sounding frames, including on half notes. The settings that produced
+this result were: buffer 2048 samples, YIN threshold 0.12, search range 400–2600 Hz, an RMS gate at
+−45 dBFS, and `echoCancellation`, `noiseSuppression` and `autoGainControl` all set to `false`. Revisit
+C only if detection on a different device falls below 90% of sounding frames.
+
+## Design
+
+### Song model
+
+```ts
+type Note  = { midi: number; beat: number; beats: number };  // written pitch, start, length, in beats
+type Song  = { id: string; title: string; bpm: number; notes: Note[];
+               source: 'recorded' | 'library'; libraryId?: string; createdAt: number };
+```
+
+Beats are quarter notes. The quantiser grid is an eighth note (0.5 beat).
+
+### Pitch detection
+
+YIN runs on every animation frame with the spike settings above. One pure module turns a
+`Float32Array` into `{ freq, clarity } | null`. A second module converts the frequency into a
+written MIDI note plus a cents offset. A note counts as **played** when the same MIDI note holds for
+at least 80 ms. A short hold filter stops single-frame flips from counting.
+
+### Play screen
+
+- One lane per distinct note in the song, ordered by pitch, with note names at the bottom (*my call*:
+  showing only the notes the song uses keeps lanes wide on a tablet).
+- **Two modes (my call):**
+  - **Practice:** the song waits at each note until it is played. There is no time pressure. This is
+    the default.
+  - **Play along:** the song scrolls at tempo. A tempo slider runs from 50% to 120%. The timing window
+    is ±250 ms.
+- **Feedback:** the lane of the note you play lights up in its own colour. A note in the wrong lane
+  shows a soft marker in that lane and an arrow hint toward the target, for example "a bit higher ↑".
+  A detection exactly 12 semitones above the target is a squeak, and the hint says "softer breath".
+  A missed note fades out in neutral grey, never red.
+- **Listen first:** a button plays the song through a simple synthesised tone so the player can hear
+  it. The microphone is off during playback, so the game does not detect its own sound.
+- **End screen:** 1–3 stars, the longest streak, and an improvement note only when the result went
+  up ("4 more notes than last time!"). A lower result shows only the encouragement and the stars.
+
+### Recording
+
+1. Press **Record**. An optional count-in of 4 metronome clicks plays at a chosen tempo.
+2. Play the song. The pitch track is split into notes on a pitch change or silence. A note shorter than
+   80 ms is dropped.
+3. **Tempo estimate:** the game tests candidate tempos from 50 to 160 BPM and picks the one with the
+   smallest total quantisation error of the note onsets, preferring simpler grids. If a count-in was
+   used, its tempo is the starting estimate.
+4. **Quantise:** each onset and length snaps to the nearest eighth note. The result is previewed as
+   lanes, with Listen, a tempo slider, a title field, **Save** and **Record again**.
+5. **Recognise:** the melody is compared with the built-in library (see below). On a match, the game
+   asks "Sounds like *Twinkle Twinkle* — use the standard version?" A yes stores the library version,
+   transposed to the key the player used. A no keeps the recording.
+
+### Song recognition
+
+The library holds 20–30 traditional or public-domain melodies in a TypeScript data file. The matcher
+compares **interval sequences** (semitone steps between consecutive notes), so the key does not
+matter. Duration ratios carry a lower weight. A local alignment (Smith-Waterman) allows a recording
+that starts mid-song, plays only part of the song or contains a wrong note. A match needs a score
+above a threshold tuned in tests. Below the threshold, the game offers no suggestion.
+
+### Storage
+
+`localStorage` key `flute-hero.v1` holds `{ songs: Song[], progress: Record<songId, { bestStars,
+bestStreak, plays }> }`. Every read and write is wrapped in `try/catch`. If storage is unavailable, the
+game still runs and shows "songs will not be saved in this browser". A cookie was rejected: it is
+limited to 4 KB and is sent with every page request.
+
+### Sharing
+
+**Share** encodes the song as compact binary (title, bpm, and per note: pitch, start delta, length),
+then base64url, into the URL fragment: `…/#song=<data>`. The browser never sends the fragment to the
+server. Opening such a link shows the song and **Save to my songs**. A 60-note song gives a link of
+about 250 characters.
+
+### Technology
+
+- Vite, TypeScript (strict), Vitest. Canvas 2D for the lanes and plain DOM for menus. No UI framework
+  (*my call*: the screens are few and simple).
+- Web Audio `AnalyserNode` for input and `OscillatorNode` for Listen and metronome.
+- GitHub Actions: the gate runs `npm ci && npm run typecheck && npm test && npm run build`, and a
+  deploy job publishes `dist/` to GitHub Pages from `main`.
+- The visual style is original. It must be readable at a distance, high-contrast, and usable on a
+  tablet in landscape.
+
+### Verification
+
+- **Unit:** YIN on synthesised tones (a sine plus harmonics plus noise) across C5–D7 sounding, within
+  ±10 cents. Note segmentation on synthetic pitch tracks. The quantiser on known rhythms with ±40 ms
+  jitter recovers the exact grid. The matcher recognises each library song after transposition, a
+  wrong note and a cut start, and rejects a random melody. Share encode and decode round-trip
+  unchanged.
+- **End-to-end:** Playwright runs Chromium with `--use-fake-device-for-media-stream
+  --use-file-for-fake-audio-capture=<wav>`, where the WAV is a synthesised recorder melody. The test
+  checks that (1) Practice mode completes the song with 3 stars, and (2) recording that WAV produces
+  a song the matcher recognises.
+
+## Left to the builder
+
+The visual theme and colours, the exact matcher weights and threshold, the binary share format, the
+choice of library songs (within the public-domain constraint), and the wording of encouragement
+messages (within the anti-goals).
