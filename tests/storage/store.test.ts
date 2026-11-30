@@ -171,3 +171,16 @@ describe('store', () => {
     });
   });
 });
+
+describe('lastThemeUnlockWeek', () => {
+  it('defaults to null, persists, and ignores a malformed stored value', () => {
+    const st = fake();
+    const s = createStore(st);
+    expect(s.getLastThemeUnlockWeek()).toBeNull();
+    s.setLastThemeUnlockWeek('2026-11-30');
+    expect(createStore(st).getLastThemeUnlockWeek()).toBe('2026-11-30');
+    const bad = fake();
+    bad.setItem('flute-hero.v1', JSON.stringify({ lastThemeUnlockWeek: 42 }));
+    expect(createStore(bad).getLastThemeUnlockWeek()).toBeNull();
+  });
+});

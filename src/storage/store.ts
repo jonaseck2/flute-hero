@@ -28,6 +28,9 @@ export interface Store {
   unlockTheme(t: string): void;
   offerShown(songId: string, l: Level): boolean;
   markOffer(songId: string, l: Level): void;
+  /** Monday (ISO date) of the week a surprise theme last unlocked, or null. */
+  getLastThemeUnlockWeek(): string | null;
+  setLastThemeUnlockWeek(weekStartIso: string): void;
 }
 export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string };
 
@@ -54,6 +57,7 @@ type Data = {
   settings: { staff: boolean; latencyMs: number };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
+  lastThemeUnlockWeek: string | null;
 };
 
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
@@ -70,7 +74,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0 }, practiceSeconds: {}, offers: {},
+    settings: { staff: true, latencyMs: 0 }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null,
   };
 }
 
@@ -117,6 +121,9 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.offers)) {
       for (const [k, v] of Object.entries(d.offers)) if (v === true) out.offers[k] = true;
+    }
+    if (typeof d.lastThemeUnlockWeek === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.lastThemeUnlockWeek)) {
+      out.lastThemeUnlockWeek = d.lastThemeUnlockWeek;
     }
     return out;
   } catch {
@@ -191,6 +198,12 @@ export function createStore(storage: Storage | null): Store {
     offerShown: (songId, l) => data.offers[`${songId}:${l}`] === true,
     markOffer(songId, l) {
       data.offers[`${songId}:${l}`] = true;
+      flush();
+    },
+    getLastThemeUnlockWeek: () => data.lastThemeUnlockWeek,
+    setLastThemeUnlockWeek(w) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(w)) return;
+      data.lastThemeUnlockWeek = w;
       flush();
     },
   };

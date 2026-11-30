@@ -249,3 +249,20 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 
 .loop-done { padding: 8px 16px 12px; display: grid; gap: 12px; }
 .loop-done-text { margin: 0; font-size: 26px; font-weight: 800; }
+
+/* ---- end screen: play along */
+.end-board { width: min(100%, 360px); margin-top: 18px; text-align: left; }
+.end-board h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--muted); }
+.end-board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lb-row { display: grid; grid-template-columns: 24px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--surface); font-variant-numeric: tabular-nums; }
+.lb-row.is-new { background: var(--surface-hi); box-shadow: inset 3px 0 0 var(--amber); }
+.lb-rank { color: var(--muted); }
+.lb-score { font-weight: 700; }
+.lb-date { font-size: 13px; color: var(--muted); }
+.end-record { margin: 0 0 6px; color: var(--amber); font-weight: 700; }
+.end-mastery { margin: 14px 0 0; font-size: 18px; font-weight: 650; }
+.end-gain { color: var(--amber); }
+.end-slow { margin: 12px 0 0; font-weight: 650; }
+.end-slow-note { font-weight: 400; color: var(--muted); font-size: 15px; }
+.end-theme { margin: 12px 0 0; padding: 8px 14px; border-radius: 999px; background: rgba(255, 207, 92, 0.14); color: var(--amber); font-weight: 650; }
+.end > .btn { margin-top: 12px; width: min(100%, 360px); }

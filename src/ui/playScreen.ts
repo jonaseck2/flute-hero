@@ -480,6 +480,7 @@ export function renderPlayScreen(
       summary,
       level,
       tempo,
+      store,
       onAgain: () => {
         dispose();
         cleanupRef.current = renderPlayScreen(root, store, song, mode);
