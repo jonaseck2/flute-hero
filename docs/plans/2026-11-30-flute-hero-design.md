@@ -175,8 +175,8 @@ those sheets so the keys and versions match what they play:
 | Polonäs "Evighetspolskan" | Traditional, Västergötland |
 | Kling Klang | Traditional |
 | Fairy Dance | Nathaniel Gow, 1802 |
-| Långdans från Skåne | No author on the sheet. Include only if the builder confirms it is traditional |
-| Vysnij Volontjeck | No author on the sheet. Include only if the builder confirms it is a folk tune |
+| Långdans från Skåne | Traditional, Skåne (confirmed public domain by the parent, 2026-11-30) |
+| Vysjnij Volotjok | Russian folk melody (confirmed public domain by the parent, 2026-11-30) |
 
 **Not in the library (copyrighted or unknown author), recorded by the family instead:** Genom eld och
 vatten (Eriksson/Jadelius), Jag gör så att blommorna blommar (Riedel, 1971), Blockflöjtsfest! (Maria

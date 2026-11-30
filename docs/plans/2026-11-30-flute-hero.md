@@ -196,13 +196,13 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Consumes: `parseMelody`, `Song`.
 - Produces: `export const LIBRARY: Song[]`. Each entry has `source: 'library'`, a stable `id` (a slug such as `jingle-bells`), `libraryId` equal to the `id`, and `createdAt: 0`.
 
-**Sources.** The sheet photos are in `/Users/jonasahnstedt/.claude/uploads/a0d708f1-8d66-445b-b603-c3a3a3a5de85/` (`*-image.jpg`). The title is printed on each sheet. Transcribe the melody line (the top or Sopran part) of these songs, in the key on the sheet: Jingle Bells, Nu tändas tusen juleljus, Vår tupp är död (voice 1 only), Uti gröna lunden, Ulv räv och hare, Vinden går i träden, Nu grönskar det, Skye Boat Song, French Branle, 300-årig koral, Farandole, Trä på nålen, Det stod en jungfru, Den blomstertid nu kommer (the G major version), Evighetspolskan, Kling Klang, Fairy Dance. Play each repeat once. Where a photo is illegible, use the standard traditional melody in the sheet's key, and add a code comment `// from reference, sheet illegible`.
+**Sources.** The sheet photos are in `/Users/jonasahnstedt/.claude/uploads/a0d708f1-8d66-445b-b603-c3a3a3a5de85/` (`*-image.jpg`). The title is printed on each sheet. Transcribe the melody line (the top or Sopran part) of these songs, in the key on the sheet: Jingle Bells, Nu tändas tusen juleljus, Vår tupp är död (voice 1 only), Uti gröna lunden, Ulv räv och hare, Vinden går i träden, Nu grönskar det, Skye Boat Song, French Branle, 300-årig koral, Farandole, Trä på nålen, Det stod en jungfru, Den blomstertid nu kommer (the G major version), Evighetspolskan, Kling Klang, Fairy Dance, Långdans från Skåne (top Flute part), Vysjnij Volotjok (sheet title "Vysnij Volontjeck"). Play each repeat once. Where a photo is illegible, use the standard traditional melody in the sheet's key, and add a code comment `// from reference, sheet illegible`.
 
-**Excluded.** Långdans från Skåne and Vysnij Volontjeck have no author on the sheet. They stay out (the family records them), so this task makes no copyright judgement. Never transcribe the copyrighted sheets listed in the spec.
+**Excluded.** Never transcribe the copyrighted sheets listed in the spec. The parent confirmed Långdans från Skåne and Vysjnij Volotjok as public domain on 2026-11-30.
 
 **Extra songs.** Add 10 well-known Swedish public-domain children's songs and carols from memory, in a key inside C4–D6: Blinka lilla stjärna, Broder Jakob, Små grodorna, Gubben Noak, Bä bä vita lamm (Alice Tegnér, died 1943), Hej tomtegubbar, Staffan var en stalledräng, Nu är det jul igen, Imse vimse spindel, Prästens lilla kråka.
 
-- [ ] **Step 1: Failing tests:** `LIBRARY.length >= 27`. The ids are unique. Every note satisfies `60 <= midi <= 86`. Every `beat * 12` is an integer within 1e-9. `notes.length >= 8`. Beats increase strictly. No title matches `/Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/`.
+- [ ] **Step 1: Failing tests:** `LIBRARY.length >= 29`. The ids are unique. Every note satisfies `60 <= midi <= 86`. Every `beat * 12` is an integer within 1e-9. `notes.length >= 8`. Beats increase strictly. No title matches `/Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/`.
 - [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Transcribe.** **Step 4: Run** — Expected: PASS.
 - [ ] **Step 5: Commit** `feat: public-domain song library`.
 
@@ -329,7 +329,7 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 
 - [ ] **Step 1: Failing test:** `micErrorMessage(new DOMException('x', 'NotAllowedError'))` contains "mikrofon". `micErrorMessage(new Error('x'))` returns a non-empty string.
 - [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement the shell and screens.** Behaviour comes from the spec's Play screen section. Lanes come from `laneLabels`. The played lane lights. A wrong note shows a soft marker in its lane (or an arrow at the edge lane when the note is outside the song's lanes) plus the `hint` text. A missed note fades to grey. The mode, tempo slider and Listen sit on the song screen. Start opens the microphone and requests the wake lock. The end screen shows stars, the streak, and `improved` only when `improvedBy > 0`. Use no red anywhere in `style.css`. When `store.persistent` is false, the song list shows the Swedish notice "Låtar sparas inte i den här webbläsaren".
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS. Run `npm run dev` and open `http://localhost:5173/flute-hero/` in Chrome. Expected: the song list shows ≥ 27 songs, and a song opens with its lanes drawn. Screenshot at a 360×740 viewport, with no horizontal scroll.
+- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS. Run `npm run dev` and open `http://localhost:5173/flute-hero/` in Chrome. Expected: the song list shows ≥ 29 songs, and a song opens with its lanes drawn. Screenshot at a 360×740 viewport, with no horizontal scroll.
 - [ ] **Step 5: Commit** `feat: song list, play screen and end screen`.
 
 ---
