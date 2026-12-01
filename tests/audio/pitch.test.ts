@@ -30,8 +30,8 @@ describe('freqToWritten per instrument', () => {
 describe('soprano frame unchanged', () => {
   // Captured from analyseFrame before instruments existed (2026-12-01).
   const before = [
-    { t: 1.25, db: -16.279888526695963, midi: 62, cents: 0.2520719844625319, clarity: 0.9940531104803085 },
-    { t: 1.25, db: -16.273700417879112, midi: 72, cents: 0.2168619995273957, clarity: 0.9942728858441114 },
+    { t: 1.25, db: -16.279888526695963, midi: 62, cents: 0.2520719844625319, clarity: 0.9940531104803085, masked: false },
+    { t: 1.25, db: -16.273700417879112, midi: 72, cents: 0.2168619995273957, clarity: 0.9942728858441114, masked: false },
   ];
   [587.33, 1046.5].forEach((f, k) => {
     it(`analyseFrame with the default instrument equals the pre-plan value at ${f} Hz`, () => {

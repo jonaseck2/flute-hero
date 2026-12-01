@@ -1,6 +1,7 @@
 import { SILENCE_DB } from './pitch';
 
-export type Frame = { t: number; db: number; midi: number | null; cents: number };
+/** `masked`: the frame falls in a drum-hit window. The tracker ignores it completely. */
+export type Frame = { t: number; db: number; midi: number | null; cents: number; masked?: boolean };
 /** A frame with its YIN clarity (0 when unpitched), as analyseFrame returns it. */
 export type ToneFrame = Frame & { clarity: number };
 export type TrackEvent = { type: 'onset'; t: number; midi: number } | { type: 'release'; t: number };
@@ -59,6 +60,8 @@ export class NoteTracker {
   }
 
   push(f: Frame | ToneFrame): TrackEvent[] {
+    // A masked frame carries drum energy, not the player: no candidate, release or dip update.
+    if (f.masked) return [];
     const out: TrackEvent[] = [];
     const tf: ToneFrame = { ...f, clarity: 'clarity' in f ? f.clarity : 0 };
     this.ended = [];

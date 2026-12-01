@@ -121,3 +121,42 @@ describe('NoteTracker', () => {
     expect(e.filter((x) => x.type === 'onset').map((x) => (x as { midi: number }).midi)).toEqual([90]);
   });
 });
+
+describe('NoteTracker masking', () => {
+  type MSeg = Seg & { masked?: boolean };
+  function runM(spec: MSeg[]): TrackEvent[] {
+    const tracker = new NoteTracker();
+    const events: TrackEvent[] = [];
+    let t = 0;
+    for (const seg of spec) {
+      for (let i = 0; i < Math.round(seg.ms / 10); i++) {
+        const db = Array.isArray(seg.db) ? seg.db[0] : seg.db;
+        events.push(...tracker.push({ t: t / 1000, db, midi: seg.midi, cents: 0, masked: seg.masked }));
+        t += 10;
+      }
+    }
+    return events;
+  }
+  // Level dips 8 dB for 40 ms, then a spike frame (drum) while the pitch stays at 67.
+  const spike = (masked: boolean): MSeg[] => [
+    { ms: 200, midi: 67, db: -20 },
+    { ms: 40, midi: 67, db: -28 },
+    { ms: 30, midi: 67, db: -20, masked },
+    { ms: 200, midi: 67, db: -28 },
+  ];
+  it('unmasked dip-and-rise gives the extra repeat', () => {
+    expect(onsets(runM(spike(false))).length).toBeGreaterThan(1);
+  });
+  it('a level spike on masked frames gives no repeat', () => {
+    expect(onsets(runM(spike(true)))).toHaveLength(1);
+  });
+  it('a pitch change confined to masked frames gives no onset', () => {
+    const e = runM([
+      { ms: 200, midi: 67, db: -20 },
+      { ms: 150, midi: 69, db: -20, masked: true },
+      { ms: 200, midi: 67, db: -20 },
+    ]);
+    expect(onsets(e)).toHaveLength(1);
+    expect(e.some((x) => x.type === 'release')).toBe(false);
+  });
+});

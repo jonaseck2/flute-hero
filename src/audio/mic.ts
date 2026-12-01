@@ -1,8 +1,9 @@
 import { analyseFrame, type AnalysedFrame } from './analyse';
+import type { DrumMask } from './drumMask';
 import { en } from '../i18n/en';
 import { SOPRANO, type Instrument } from '../song/instruments';
 
-export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; close(): void };
+export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; setMask(mask: DrumMask | null): void; close(): void };
 
 /**
  * Opens the microphone with all browser processing off (spike settings). Call from a user gesture.
@@ -22,11 +23,13 @@ export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
   const subs = new Set<(f: AnalysedFrame) => void>();
   let raf = 0;
   let closed = false;
+  let mask: DrumMask | null = null;
 
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
-    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000, inst);
+    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000, inst, mask ?? undefined);
+    mask?.prune(performance.now() / 1000 - 1);
     subs.forEach((cb) => cb(f));
     raf = requestAnimationFrame(tick);
   };
@@ -37,6 +40,9 @@ export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
     frames(cb) {
       subs.add(cb);
       return () => subs.delete(cb);
+    },
+    setMask(m) {
+      mask = m;
     },
     close() {
       if (closed) return;
