@@ -272,3 +272,14 @@ describe('instrument setting', () => {
     expect(currentInstrument(s)).toBe(SOPRANO);
   });
 });
+
+describe('saveSong validation', () => {
+  it('refuses a song that would not reload, and stores nothing', () => {
+    const st = fake();
+    const s = createStore(st);
+    const bad = { ...song('bad', 1), notes: [{ midi: 89, beat: 0, beats: 1 }] };
+    expect(s.saveSong(bad)).toBe(false);
+    expect(s.listSongs().some((x) => x.id === 'bad')).toBe(false);
+    expect(s.saveSong(song('ok', 2))).toBe(true);
+  });
+});

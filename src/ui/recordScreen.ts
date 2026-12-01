@@ -2,7 +2,7 @@ import type { Song, Note, TimeSig } from '../song/types';
 import type { Store } from '../storage/store';
 import type { Frame } from '../audio/tracker';
 import { currentInstrument } from '../features';
-import { fitSong, SOPRANO } from '../song/instruments';
+import { foldIntoStoreRange } from '../song/instruments';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, playClicks } from '../audio/synth';
 import { segment } from '../record/segment';
@@ -141,7 +141,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       createdAt: Date.now(),
     };
     // Stored songs stay in 60-86 whatever recorder played them.
-    const song = fitSong(recorded, SOPRANO).song;
+    const song = foldIntoStoreRange(recorded);
     showReview(song, matchSong(song.notes, LIBRARY));
   }
 
@@ -160,7 +160,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       player = playSong(song, tempo);
     });
     const finish = (s: Song): void => {
-      store.saveSong(s);
+      if (!store.saveSong(s)) return void showToast(en.saveFailed);
       showToast(en.saved);
       location.hash = '#/';
     };

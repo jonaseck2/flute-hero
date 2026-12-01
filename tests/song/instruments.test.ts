@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/library/songs';
 import { BAROQUE, ALTO } from '../../src/song/fingering';
-import { fitSong, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
+import { fitDrill, fitSong, foldIntoStoreRange, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
+import { makeDrill, type WeaknessInput } from '../../src/game/drills';
+import { isValidSong } from '../../src/song/validate';
 import type { Song } from '../../src/song/types';
 
 const song = (midis: number[], keySig = 0): Song => ({
@@ -65,5 +67,47 @@ describe('fitSong', () => {
     const r = fitSong(s, INSTRUMENTS.alto);
     expect(s).toEqual(copy);
     expect(r.song).not.toBe(s);
+  });
+});
+
+describe('song drills use the source song shift', () => {
+  const insts = [INSTRUMENTS.alto, INSTRUMENTS.tenor];
+  it('every drill of every library song gets the shift of its source song', () => {
+    let drills = 0;
+    let ownFitDiffers = 0;
+    for (const inst of insts) {
+      for (const src of LIBRARY) {
+        const want = fitSong(src, inst).shift;
+        const ws: WeaknessInput[] = [{ kind: 'rhythm', noteBeats: 1 }, { kind: 'rhythm', noteBeats: 0.5 }];
+        const mids = [...new Set(src.notes.map((n) => n.midi))];
+        for (const m of mids) {
+          ws.push({ kind: 'note', midi: m }, { kind: 'tonguing', midi: m });
+        }
+        for (let i = 0; i + 1 < src.notes.length; i++) ws.push({ kind: 'transition', from: src.notes[i]!.midi, to: src.notes[i + 1]!.midi });
+        for (const w of ws) {
+          const d = makeDrill(w, src);
+          if (!d.song) continue;
+          drills++;
+          const f = fitDrill(d.song, src, inst);
+          expect(f.shift, `${inst.id} ${d.title} of ${src.id}`).toBe(want);
+          expect(f.song.notes.map((n) => n.midi)).toEqual(d.song.notes.map((n) => n.midi + want));
+          if (fitSong(d.song, inst).shift !== want) ownFitDiffers++;
+        }
+      }
+    }
+    expect(drills).toBeGreaterThan(500);
+    expect(ownFitDiffers).toBeGreaterThan(0); // the old behaviour would have disagreed
+  });
+});
+
+describe('foldIntoStoreRange', () => {
+  it.each([[[65, 67, 69, 72, 87]], [[69, 72, 76, 88]], [[70, 89]], [[60, 62, 64]], [[50, 95]]])('%j ends valid', (midis) => {
+    const out = foldIntoStoreRange(song(midis));
+    expect(isValidSong(out)).toBe(true);
+    expect(out.notes.every((n) => n.midi >= 60 && n.midi <= 86)).toBe(true);
+  });
+  it('leaves an in-range song untouched', () => {
+    const s = song([60, 72, 86]);
+    expect(foldIntoStoreRange(s)).toBe(s);
   });
 });

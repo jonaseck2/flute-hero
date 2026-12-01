@@ -48,6 +48,7 @@ export const en = {
   songTitle: 'Name',
   untitled: 'My song',
   save: 'Save',
+  saveFailed: 'This song could not be saved. Record it again, a little lower.',
   recAgain: 'Record again',
   matchPrompt: (title: string) => `That sounds like ${title}. Use the standard version?`,
   matchYes: 'Yes, use it',

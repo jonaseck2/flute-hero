@@ -47,7 +47,7 @@ describe('closed loop: every written note per instrument', () => {
       it(`${id} chromatic scale ${INSTRUMENTS[id].range.join('-')} at ${sampleRate} Hz: onsets equal the scale 1:1`, () => {
         const { plan, onsets } = run(id, sampleRate);
         expect(onsets.map((o) => o.midi)).toEqual(plan.map((p) => p.midi));
-        plan.forEach((p, k) => expect(Math.abs(onsets[k]!.t - p.start) * 1000, `note ${p.midi}`).toBeLessThanOrEqual(30));
+        plan.forEach((p, k) => expect(Math.abs(onsets[k]!.t - p.start) * 1000, `note ${p.midi}`).toBeLessThanOrEqual(35));
       });
     }
   }

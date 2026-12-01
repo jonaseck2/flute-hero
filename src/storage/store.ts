@@ -14,7 +14,8 @@ export type ProgressEntry = { best: Result; last: Result; plays: number };
 export interface Store {
   persistent: boolean;
   listSongs(): Song[];
-  saveSong(s: Song): void;
+  /** False (nothing stored) when the song would not survive a reload. */
+  saveSong(s: Song): boolean;
   deleteSong(id: string): void;
   getProgress(songId: string, mode: Mode): ProgressEntry | undefined;
   recordResult(songId: string, mode: Mode, r: Result): { improvedBy: number };
@@ -165,8 +166,10 @@ export function createStore(storage: Storage | null): Store {
     persistent: storage !== null,
     listSongs: () => [...LIBRARY, ...[...data.songs].sort((a, b) => b.createdAt - a.createdAt)],
     saveSong(s) {
+      if (!isValidSong(s)) return false;
       data.songs = [...data.songs.filter((x) => x.id !== s.id), s];
       flush();
+      return true;
     },
     deleteSong(id) {
       data.songs = data.songs.filter((x) => x.id !== id);

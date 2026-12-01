@@ -10,7 +10,7 @@ import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { nextLatency } from '../game/progress';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
-import { fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
+import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
@@ -38,7 +38,7 @@ const CLOSE_INK = '#a6abd6';
 const PAIR_UNIT = 8;
 
 /** A drill run: the drill song in Practice, no grades stored, a link back to the source song at the end. */
-export type DrillRun = { kind: Drill['kind']; sourceId: string };
+export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
 
 /**
  * Song screen: setup (level, mode, Listen, Start, "More" with tempo), then the lanes and staff while playing.
@@ -53,7 +53,7 @@ export function renderPlayScreen(
   drill?: DrillRun,
 ): () => void {
   const inst = currentInstrument(store);
-  const fit = fitSong(songIn, inst);
+  const fit = drill ? { song: applyShift(songIn, drill.shift), shift: drill.shift } : fitSong(songIn, inst);
   const song = fit.song;
   const loop = bars ? loopSong(song, bars) : null;
   const active = loop ?? song;
