@@ -18,3 +18,8 @@ export const DRUM_VOLUME_CAP = 0.125;
 export const PHRASE_BARS = 4;
 /** True when no tested level passes the gap test, so the drums need headphones. The -10 dB level passes, so false. */
 export const HEADPHONES_REQUIRED = false;
+
+/** True when a run plays drums that the mic can hear: the feature is on, the volume is above 0, and headphones are not required. */
+export function drumsAudible(featureOn: boolean, volume: number, headphones: boolean): boolean {
+  return featureOn && volume > 0 && (!HEADPHONES_REQUIRED || headphones);
+}

@@ -105,7 +105,9 @@ export function startDrums(o: DrumsOptions): { stop(): void } {
         const perf = o.startPerfS + (startBeat + p.beat) * spb + (p.delay ?? 0);
         const c = toCtx(perf);
         if (c < ctx.currentTime) continue;
-        sources.push(play(ctx, voices[p.voice], c, p.gain * o.volume));
+        const src = play(ctx, voices[p.voice], c, p.gain * o.volume);
+        sources.push(src);
+        src.onended = () => { const i = sources.indexOf(src); if (i >= 0) sources.splice(i, 1); };
         o.mask?.add(perfTimeOf(c, ts));
       }
     }
@@ -127,12 +129,19 @@ export function startDrums(o: DrumsOptions): { stop(): void } {
 
 let rim: { ctx: AudioContext; buf: AudioBuffer } | null = null;
 
-/** One rim click now, for Practice. Adds the click to `mask` when given. The context lives until `stopRimClicks()`. */
-export function playRimClick(volume: number, mask: DrumMask | null): void {
+/** Creates and resumes the rim-click context, so the first click is not late. Call at run start. */
+export function prepareRimClicks(): void {
   if (!rim) {
     const ctx = new AudioContext();
     rim = { ctx, buf: voiceBuffers(ctx).rim };
   }
+  void rim.ctx.resume?.();
+}
+
+/** One rim click now, for Practice. Adds the click to `mask` when given. The context lives until `stopRimClicks()`. */
+export function playRimClick(volume: number, mask: DrumMask | null): void {
+  prepareRimClicks();
+  if (!rim) return;
   void rim.ctx.resume?.();
   const ts = outputTs(rim.ctx);
   const c = rim.ctx.currentTime;

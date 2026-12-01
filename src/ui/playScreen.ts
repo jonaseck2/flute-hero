@@ -3,15 +3,15 @@ import type { Store } from '../storage/store';
 import { NoteTracker, type TrackEvent } from '../audio/tracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, playMarchClick, SYNTH_LEAD_S } from '../audio/synth';
-import { startDrums, playRimClick, stopRimClicks } from '../audio/drumPlayer';
+import { startDrums, playRimClick, prepareRimClicks, stopRimClicks } from '../audio/drumPlayer';
 import { DrumMask } from '../audio/drumMask';
-import { HEADPHONES_REQUIRED } from '../audio/drumConfig';
+import { drumsAudible } from '../audio/drumConfig';
 import { Practice } from '../game/practice';
 import { SILENCE_DB } from '../audio/pitch';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
-import { nextLatency } from '../game/progress';
+import { latencyAfterRun } from '../game/progress';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
@@ -297,6 +297,8 @@ export function renderPlayScreen(
   let drums: { stop(): void } | null = null;
   let rimMask: DrumMask | null = null;
   let rimVolume = 0;
+  /** True while the run has a drum mask. Its onsets are late, so the run does not calibrate latency. */
+  let runMasked = false;
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
@@ -531,13 +533,14 @@ export function renderPlayScreen(
     combo = new Combo();
     score = 0;
     const st = store.getSettings();
-    const drumsOn = isOn(store, 'fifeDrum') && (!HEADPHONES_REQUIRED || st.headphones);
+    const drumsOn = drumsAudible(isOn(store, 'fifeDrum'), st.drumVolume, st.headphones);
     const drumMask = drumsOn && !st.headphones ? new DrumMask() : null;
+    runMasked = drumMask !== null;
     if (drumMask) mic.setMask(drumMask);
     if (mode === 'practice') {
       practice = new Practice(active);
       ds.pos = firstBeat - LEAD_BEATS;
-      if (drumsOn) { rimMask = drumMask; rimVolume = st.drumVolume; }
+      if (drumsOn) { rimMask = drumMask; rimVolume = st.drumVolume; prepareRimClicks(); }
     } else {
       const latencyMs = store.getSettings().latencyMs;
       latencyS = latencyMs / 1000;
@@ -559,7 +562,7 @@ export function renderPlayScreen(
     waitSince = lastSoundAt = now();
     waitIdx = 0;
     unsub = mic.frames((f) => {
-      if (f.db >= SILENCE_DB) lastSoundAt = now();
+      if (!f.masked && f.db >= SILENCE_DB) lastSoundAt = now();
       const evs = tr.push(f);
       // The ended frames belong to the note before these events.
       noteEnded(tr.endedFrames());
@@ -677,7 +680,7 @@ export function renderPlayScreen(
     if (toneLog) store.addRunStats(song.id, toneLog.stats());
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
-    if (summary) store.setSettings({ latencyMs: nextLatency(store.getSettings().latencyMs, summary.dts) });
+    if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });
     phase = 'idle';
     cancelAnimationFrame(raf);
     ro.disconnect();
