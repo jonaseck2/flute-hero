@@ -3,6 +3,7 @@ import { createStore } from './storage/store';
 import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
+import { exerciseById } from './progress/stations';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
@@ -37,7 +38,7 @@ function render(): void {
   const r = parseRoute(location.hash);
   switch (r.name) {
     case 'play': {
-      const song = store.listSongs().find((s) => s.id === r.id);
+      const song = store.listSongs().find((s) => s.id === r.id) ?? exerciseById(r.id);
       if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;

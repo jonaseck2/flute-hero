@@ -10,6 +10,7 @@ import { MILESTONES } from '../game/goals';
 import { DAYS_KEPT, RECENT_N, type SkillId } from '../progress/config';
 import { isSkillId } from '../progress/skills';
 import { occurrences, addOccurrences, type RunMeta } from '../progress/evidence';
+import { creditRun, stampDone } from '../progress/stations';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -453,9 +454,11 @@ export function createStore(storage: Storage | null): Store {
       if (!features.progression || (features.instruments && instrument !== 'soprano')) return;
       const byId = new Map<SkillId, boolean[]>();
       for (const o of occurrences(song, stats, meta)) byId.set(o.id, [...(byId.get(o.id) ?? []), o.hit]);
-      if (byId.size === 0) return;
       store.updateProgression((p) => {
         for (const [id, hits] of byId) p.evidence[id] = addOccurrences(p.evidence[id], hits, meta.date, id, song.id);
+        // Song credit and stamps: a worse later run clears nothing (credit and stamps only grow).
+        creditRun(p, song, meta);
+        stampDone(p, meta.date);
       });
     },
   };
