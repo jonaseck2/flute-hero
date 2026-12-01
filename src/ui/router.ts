@@ -6,6 +6,8 @@ export type Route =
   | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
   | { name: 'ear' }
+  | { name: 'placement' }
+  | { name: 'explore' }
   | { name: 'drill'; id: string }
   | { name: 'entry'; id?: string }
   | { name: 'phrases'; id: string }
@@ -25,6 +27,8 @@ export function parseRoute(hash: string): Route {
   if (h.startsWith('song=')) return { name: 'shared', data: h.slice(5) };
   if (h === '/record') return { name: 'record' };
   if (h === '/ear') return { name: 'ear' };
+  if (h === '/placement') return { name: 'placement' };
+  if (h === '/explore') return { name: 'explore' };
   if (h === '/entry') return { name: 'entry' };
   const e = /^\/entry\/([^?]+)$/.exec(h);
   if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
@@ -82,3 +86,9 @@ export function concertHref(id: string, play?: string): string {
 
 /** Ear mode: echo items. */
 export const earHref = (): string => '#/ear';
+
+/** Explorer placement check. */
+export const placementHref = (): string => '#/placement';
+
+/** Explorer challenge cards. */
+export const exploreHref = (): string => '#/explore';

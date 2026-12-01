@@ -42,7 +42,7 @@ export function alteredPitchClasses(keySig: number): number[] {
 export const thumbState = (midi: number): number => (midi <= 73 ? 0 : midi <= 75 ? 1 : 2);
 
 /** The note nodes (N*) a pitch belongs to. */
-function pitchNodes(midi: number): SkillId[] {
+export function pitchNodes(midi: number): SkillId[] {
   if (midi === 67 || midi === 69 || midi === 71) return ['N1'];
   const one: Partial<Record<number, SkillId>> = { 72: 'N2', 74: 'N3', 64: 'N4', 62: 'N5', 60: 'N6', 66: 'N7', 65: 'N8', 70: 'N9', 73: 'N10', 76: 'N11' };
   const id = one[midi];

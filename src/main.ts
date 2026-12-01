@@ -4,12 +4,15 @@ import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
 import { exerciseById } from './progress/stations';
+import { cardDrillById } from './progress/cards';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
 import { renderPhraseScreen } from './ui/phraseScreen';
 import { renderEntryScreen } from './ui/entryScreen';
 import { renderEarScreen } from './ui/earScreen';
+import { renderPlacementScreen } from './ui/placementScreen';
+import { renderExploreScreen } from './ui/exploreScreen';
 import { renderConcertScreen } from './ui/concertScreen';
 import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
@@ -39,7 +42,7 @@ function render(): void {
   const r = parseRoute(location.hash);
   switch (r.name) {
     case 'play': {
-      const song = store.listSongs().find((s) => s.id === r.id) ?? exerciseById(r.id);
+      const song = store.listSongs().find((s) => s.id === r.id) ?? exerciseById(r.id) ?? cardDrillById(r.id);
       if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
@@ -83,6 +86,15 @@ function render(): void {
       // A switched-off feature renders nothing: the route falls back to the list.
       if (!isOn(store, 'progression')) renderSongList(root, store);
       else cleanup = renderEarScreen(root, store);
+      break;
+    case 'placement':
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else cleanup = renderPlacementScreen(root, store);
+      break;
+    case 'explore':
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else cleanup = renderExploreScreen(root, store);
       break;
     case 'record':
       cleanup = renderRecordScreen(root, store);

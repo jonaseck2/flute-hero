@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { TrackEvent } from '../../src/audio/tracker';
+import type { ToneSample } from '../../src/game/tone';
+import { LIBRARY } from '../../src/library/songs';
+import { heardNotes, place, rangeOf, sightSong, type PlacementResult } from '../../src/progress/placement';
+import { stationOf } from '../../src/progress/stations';
+import { parseMelody } from '../../src/song/notation';
+import type { Song } from '../../src/song/types';
+
+const tone = (squeak = false): ToneSample => ({ midi: 0, cents: 0, wobble: 0, clarity: 1, attack: 1, squeak });
+const on = (midi: number, t: number): TrackEvent => ({ type: 'onset', t, midi });
+const rel = (t: number): TrackEvent => ({ type: 'release', t });
+const mk = (src: string): Song => ({ id: 't', title: 't', bpm: 80, notes: parseMelody(src), timeSig: [4, 4], pickupBeats: 0, keySig: 0, source: 'library', createdAt: 0 });
+const none: PlacementResult = { range: null, echo: [], heard: [], sight: null };
+
+describe('rangeOf', () => {
+  it('skips a squeaky extreme and a note held under 300 ms', () => {
+    // 60 squeaks, 62 and 67 held 1 s, 79 held 0.2 s, 76 held 0.8 s, 84 squeaks
+    const tones = [tone(true), tone(), tone(), tone(), tone(), tone(true)];
+    const e2 = [on(60, 0), on(62, 1), on(67, 2), on(79, 3), on(76, 3.2), on(84, 4), rel(4.6)];
+    expect(rangeOf(e2, tones)).toEqual({ low: 62, high: 76 });
+  });
+  it('drops a last note with no later event and returns null when nothing counts', () => {
+    expect(rangeOf([on(67, 0), on(69, 1)], [tone(), tone()])).toEqual({ low: 67, high: 67 });
+    expect(rangeOf([], [])).toBeNull();
+    expect(rangeOf([on(67, 0), rel(0.2)], [tone()])).toBeNull();
+  });
+});
+
+describe('heardNotes', () => {
+  it('lists pitches heard at least 3 times', () => {
+    expect(heardNotes(mk('G4:1 A4:1 G4:1 A4:1 G4:1 B4:1'))).toEqual([67]);
+    expect(heardNotes(mk('G4:1 A4:1 G4:1 A4:1 G4:1 A4:1'))).toEqual([67, 69]);
+  });
+});
+
+describe('place', () => {
+  it('range credits the diatonic nodes inside it and none of the chromatic ones', () => {
+    const { credited } = place({ ...none, range: { low: 62, high: 76 } });
+    expect(credited.sort()).toEqual(['N1', 'N11', 'N2', 'N3', 'N4', 'N5']);
+    expect(place({ ...none, range: { low: 60, high: 86 } }).credited).toEqual(expect.arrayContaining(['N6', 'N12', 'N13']));
+    expect(place({ ...none, range: { low: 60, high: 86 } }).credited).not.toContain('N7');
+  });
+  it('a passed echo item credits its note nodes, a missed one nothing', () => {
+    expect(place({ ...none, echo: [{ rung: 2, ok: true }, { rung: 6, ok: false }, { rung: 4, ok: true }] }).credited).toEqual(['N7']);
+  });
+  it('heard pitches credit their note nodes', () => {
+    expect(place({ ...none, heard: [66, 70, 69] }).credited.sort()).toEqual(['N1', 'N7', 'N9']);
+  });
+  it('a passed sight-read credits the requirements and E2; the station is the song station + 1', () => {
+    const song = LIBRARY.find((s) => s.id === 'jingle-bells')!;
+    const pass = place({ ...none, sight: { songId: song.id, hitRate: 0.9, onTimeRate: 0.88 } });
+    expect(pass.credited).toEqual(expect.arrayContaining(['N1', 'N2', 'N3', 'R1', 'E2']));
+    expect(pass.station).toBe(stationOf(song) + 1);
+  });
+  it('a failed sight-read (hits or timing under 85 %) credits nothing from it and keeps the song station', () => {
+    const song = LIBRARY.find((s) => s.id === 'jingle-bells')!;
+    for (const sight of [{ songId: song.id, hitRate: 0.84, onTimeRate: 0.95 }, { songId: song.id, hitRate: 0.95, onTimeRate: 0.84 }]) {
+      const r = place({ ...none, sight });
+      expect(r.credited).toEqual([]);
+      expect(r.station).toBe(stationOf(song));
+    }
+  });
+  it('skipped steps give no credit and the station follows the credited nodes', () => {
+    expect(place(none)).toEqual({ credited: [], station: 1 });
+  });
+});
+
+describe('sightSong', () => {
+  it('is the highest-station library song whose note nodes are all credited', () => {
+    const s = sightSong(['N1', 'N2', 'N3', 'N11', 'N4', 'N5', 'N7']);
+    expect(stationOf(LIBRARY.find((l) => l.id === s.id)!)).toBe(10);
+    expect(sightSong(['N1']).id).toBe('au-clair-de-la-lune');
+  });
+  it('falls back to a station exercise when no library song fits, and reads at most 32 beats', () => {
+    expect(sightSong([]).id).toBe('ex-1-1');
+    const long = sightSong(['N1', 'N2', 'N3', 'N11', 'N4', 'N5', 'N7']);
+    expect(Math.max(...long.notes.map((n) => n.beat + n.beats))).toBeLessThanOrEqual(32);
+  });
+});
