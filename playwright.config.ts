@@ -28,13 +28,18 @@ export default defineConfig({
   projects: [
     {
       name: 'clean',
-      testIgnore: /tone-sharp\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts/,
+      testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`] } },
     },
     {
       name: 'sharp',
       testMatch: /tone-sharp\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-sharp.wav`] } },
+    },
+    {
+      name: 'goal',
+      testMatch: /goal-ladder\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-goal.wav`] } },
     },
     {
       name: 'drill',

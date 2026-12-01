@@ -1,8 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
-import { renderPerformance } from '../tests/helpers/virtualPlayer';
+import { renderPerformance, LEAD_S } from '../tests/helpers/virtualPlayer';
 import { drill } from './drill-fixture';
 import { INSTRUMENTS, fitSong } from '../src/song/instruments';
+import { writeMidi } from '../tests/helpers/writeMidi';
+import { writeMusicXml } from '../tests/helpers/writeMusicXml';
 
 const RATE = 48000;
 
@@ -54,6 +56,14 @@ const pcm16 = (buf: ArrayLike<number>): Int16Array => Int16Array.from(buf, (v) =
 writeFileSync(`test-results/fixtures/${testSong.id}-tenor.wav`, wav(pcm16(renderPerformance(testSong, { sampleRate: RATE, instrument: 'tenor' }))));
 const altoSong = fitSong(testSong, INSTRUMENTS.alto).song;
 writeFileSync(`test-results/fixtures/${testSong.id}-alto.wav`, wav(pcm16(renderPerformance(altoSong, { sampleRate: RATE, instrument: 'alto' }))));
+// Play along at 100 % expects the first note 4 beats after the click; the performance has its first note at LEAD_S.
+const padS = (4 * 60) / testSong.bpm - LEAD_S;
+const padded = new Int16Array(Math.round(padS * RATE) + pcm.length);
+padded.set(pcm, Math.round(padS * RATE));
+writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));
 writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
-writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds }));
+// The pinned song as score files, for the import e2e (lattice-exact, so the note count is the song's).
+writeFileSync('test-results/fixtures/song.mid', writeMidi(testSong));
+writeFileSync('test-results/fixtures/song.musicxml', writeMusicXml(testSong));
+writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds, notes: testSong.notes.length }));
 console.log(`wrote ${testSong.id}.wav, ${seconds.toFixed(1)} s`);

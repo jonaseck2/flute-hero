@@ -18,3 +18,24 @@ Each entry gives the rationale, so a later session can tell when it no longer ho
 - **Library.** Public-domain melodies only. Five songs written from memory were removed as unreliable; re-add them only from a verified source. Copyrighted school songs are recorded by the family and never committed.
 - **Tone feedback** never changes grades or score. It only rewards clean notes (gold ring).
 - **Instruments.** Soprano, alto and tenor are a per-phone setting. Alto reads at sounding pitch with baroque F fingering; tenor uses soprano fingering one octave lower. A song moves by octaves (alto also by a fifth) to fit the instrument. The shifted copy is never stored, progress stays keyed by the song, and run stats are stored in original pitch. Rejected: converting only at the detector (the lanes and legend would show the wrong notes), and separate song copies per instrument (progress would split).
+
+## Your goals (2026-12-01)
+
+Each row: decision, why, cost if wrong. All were "my call, 2026-12-01, revisit" unless a ruling says otherwise.
+
+- **Song origin.** Entered and imported songs keep `source: 'recorded'` and add `origin: 'mic' | 'editor' | 'midi' | 'musicxml'`. Why: a new `'imported'` source needs a share-codec version bump and changes at 4 call sites. Cost: `source` alone does not say how a song arrived.
+- **Own readers, no dependency.** MIDI, MusicXML and ZIP readers live in `src/entry/`. Why: the needed subset is under 400 lines, and the ZIP reader has a decompression cap (a zip bomb was found in review). Cost: exotic files fail with "No melody found".
+- **Polyphonic import keeps the top line.** Why: the recorder plays one voice and the melody is usually on top. Cost: a melody in an inner voice is lost, so the picker lists every line.
+- **Progress and mastery are shared across keys of one song.** Why: transposing is a fitting aid, so splitting progress would punish it. The shift is stored by song id in `transposes`.
+- **A phrase is learned after 2 consecutive all-first-try passes.** Why: one pass can be luck. Phrase flags are keyed by index, so an edit that moves boundaries can shift Learned marks. Accepted: songs rarely change after learning.
+- **Weekly chart: best mastery of each week, 8 bars.** Never shows a lower value than before.
+- **Goals favour drills.** Met by a "Quick drill" link on the song list. It picks across songs and goal songs win ties. It is the only cross-song drill entry. Goal practice minutes are not weighted higher. Toggle: `drills`.
+- **Concert storage: 5 per song, 100 MB total, 6 min per recording.** Pure `prune`, unit-tested. IndexedDB is tested in e2e, not unit tests (no `fake-indexeddb` dependency).
+- **Concerts do not record runs or goal progress** (ruling). Why: the spec is silent and a concert is for listening back. Cost if wrong: one `recordResult` call.
+- **Copyrighted goal songs stay on the device.** The parent enters them in the editor or imports a file. They are never in the repository, a fixture, a screenshot or a commit message. "Anthem" is never named in code.
+- **March click plays at -18 dB relative to the tone RMS** (ruling). Why: Hard Perfect is ±60 ms and -12 dB still shifts 2 of 99 onsets (recorder-audio has the table). Cost if wrong: too quiet on a phone speaker. The kids test it.
+- **Crisp weakness counts only when the source song's sixteenth is at least 125 ms (120 bpm or slower)** (ruling). Why: the detector misses faster sixteenths, so the evidence above that is noise. Parked: the gate uses `song.bpm`, not bpm times tempo.
+- **March tags** also sit on Successful Campaign, Morelli's Lesson and To Arms (ruling), because they are marches.
+- **Wilhelmus is dropped** (ruling) until the song model supports meter changes. Why: its mixed meter breaks bar features. Cost: one anthem missing.
+- **LIBRARY_SOURCES rule.** Every library song added from 2026-12-01 carries a `LIBRARY_SOURCES` entry (URL, edition, page, date transcribed) citing an opened, readable public-domain source. A tune without one stays out. Not found, so not added: Reveille, Love Forever, Marcha Real. Citations name the transcription actually read (an ABC file), not the book behind it.
+- **Parked minors.** F#/Gb spelling can differ between a drill and play when signs oppose (pitch is identical). A milestone reached and lost before a list render is not stored. `goalMilestones` keys of unknown song ids are not purged. The click assumes zero output latency.

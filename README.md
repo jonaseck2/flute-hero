@@ -21,12 +21,19 @@ Feedback never shames. A wrong note shows what was played. In Practice the song 
 - **Tone feedback.** A note played clean gets a thin gold ring in its lane. The end screen shows "Tone: N % clean" and, when one problem affects at least 15 % of the notes, one calm tip: "Notes ran a little sharp — try a bit less air.", "Notes ran a little flat — try a little more air.", "Keep the air steady through long notes.", "Some notes sounded airy — cover the holes fully.", "Start notes with a soft 'tu'." or "A squeak or two — blow a little softer." The cut-offs come from synthetic audio and need retuning on real recorder recordings.
 - **Drills.** After a few runs of a song, the end screen can offer "30 s drill · …" for the weakest spot: a transition between two notes, a long tone or a rhythm. A transition drill loops the pair and speeds up 10 % after each clean unit. The drill ends with "Nice — try the song again?".
 - **Air needle.** The long-tone drill opens a gauge. Hold the note on one breath and keep the needle in the green. The gauge says "A little less air", "A little more air" or "Steady — hold it", with a progress bar in seconds.
-- **Feature toggles.** Settings lists each feature with a checkbox: Note staff, Fingering chart, Tone feedback, Practice drills, Weekly goal, Colour themes and Top scores. Switching Tone feedback off removes the rings, the tone line and the tip. Switching Practice drills off removes the drill offer.
+- **Feature toggles.** Settings lists each feature with a checkbox: Note staff, Fingering chart, Tone feedback, Practice drills, Weekly goal, Colour themes and Top scores. Switching Tone feedback off removes the rings, the tone line and the tip. Switching Practice drills off removes the drill offer. Six more toggles cover this release: Song entry, Goals, Phrases, Transpose, March drills and Concert. A feature switched off renders nothing.
 - **Instruments.** Settings and the song screen both pick soprano, alto (F) or tenor. The pick is stored once and applies to every song. The game fits each song into the instrument's written range, shifting by an octave (alto also by a fifth) when that puts fewer notes out of range. A "Transposed" chip on the song screen shows the shift, and the fingering legend follows the instrument's table. Written ranges: soprano 60–86, alto 65–91, tenor 60–86 (MIDI). The "Instruments" feature toggle off returns the soprano behaviour and removes both pickers.
+- **Enter a song.** "New song" on the song list opens a note editor. Tap a length, then the keys. Rest, dot, tie, undo and delete are on the same screen, and Listen plays the song. Set the title, tempo, time signature and pickup, then Save. The song is stored on the phone only. Edit it later with its pencil on the list.
+- **Import a song.** "Import file" in the editor reads a MIDI file, a MusicXML file or a compressed MusicXML (`.mxl`). A file with several lines shows a picker. A chord keeps its top line. Notes outside 60–86 move by octaves. Songs from MuseScore or a school sheet work the same way, so copyrighted songs stay on the family's phones.
+- **Goal songs.** The star on a song row pins it as a goal (up to 3). A pinned song shows a five-dot ladder: first phrase, all phrases, then 3 stars on Easy, Medium and Hard. A step never goes back. The list shows a "Next goal step" line, and a weekly chart shows the best mastery of each of the last 8 weeks.
+- **Phrases.** "Phrases" on a song row splits the song into 2–4 bar phrases. Tap one to loop it. After two passes in a row with every note right on the first try, the phrase is marked Learned.
+- **Transpose.** "More" on the song screen has a key row with up, down and Best key. Best key picks the shift that puts every note in the instrument's range, with the fewest sharps and flats. A song that already fits stays as written. The shift is stored per song and applies to Listen, drills, the concert and sharing. Progress is shared across keys.
+- **March drills.** Songs tagged as marches get dotted-rhythm and crisp-sixteenth drills. In Play along a "March click" toggle plays a quiet click on the beat. The click sits 18 dB below the Listen tone, because louder clicks shifted note onsets in measurements. The song list has a "Quick drill" link that picks across songs, goal songs first. The detector misses sixteenths above 120 bpm, so those drills stay off.
+- **Concert.** "Concert" on the song screen records a run through the microphone while the screen shows the bar and the next note, large. The end view links to playback with the lanes. Each song keeps 5 recordings, the phone keeps 100 MB in total, and one recording is at most 6 minutes. Share opens the phone's share sheet, or downloads the file when there is none. Recordings stay on the phone otherwise.
 - **Record a song.** Open the record screen and play the song once. The game detects the notes and saves them as a new song. If the recording sounds like a library song, the game asks "Sounds like X — use the standard version?".
 - **Share a song.** Tap the share icon on a song row. The phone opens its share sheet, or copies the link if it has none. The other phone opens the link and imports the song.
 
-The library holds 24 public-domain songs. Copyrighted school songs are recorded by the family and are never committed to this repository.
+The library holds 32 public-domain songs. The eight added on 2026-12-01 are York Fusiliers, Road to Boston, Success to the Campaign, Morelli's Lesson, The General Toast (To Arms), God Save the King, La Marseillaise and The British Grenadiers. Each has a source entry (URL, edition, page, date) in `LIBRARY_SOURCES` in `src/library/songs.ts`, from fife books of 1779 to 1820 and the 1792 Marseillaise. Copyrighted school songs are recorded by the family and are never committed to this repository.
 
 ## Live site
 
@@ -49,7 +56,9 @@ The page `pitch-test.html` shows the detected note live. Use it to check a phone
 - `src/audio/` microphone, YIN pitch detection, note tracker, synth.
 - `src/game/` practice mode, play-along mode, scoring, feedback.
 - `src/i18n/` English text.
-- `src/library/` the 24 built-in songs.
+- `src/library/` the 32 built-in songs and their sources.
+- `src/entry/` note editor model, MIDI, MusicXML and ZIP import.
+- `src/concert/` concert storage (IndexedDB), pruning, sharing.
 - `src/match/` matches played notes to song notes.
 - `src/record/` segments and quantizes a recording into a song.
 - `src/share/` encodes and decodes share links.
