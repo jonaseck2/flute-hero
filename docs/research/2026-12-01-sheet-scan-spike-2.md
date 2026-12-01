@@ -20,8 +20,10 @@ The spike-1 harness on the 19 family photos gives 64.7% pitch and 52.7% length. 
 |---|---|---|---|
 | nu-tandas-tusen-juleljus | 81d8b106 | 71% / 95% | 96% / 85% |
 
-Note counts (28/30), bars (9/5) and key agree for that page. The same photo also holds `jingle-bells`.
-Cause not found. All comparisons in this report use the numbers from this machine.
+Note counts (28/30), bars (9/5) and key agree for that page. Cause: the ground truth changed, not the
+scanner. Commit `9d3572f` (2026-12-01 18:25, "melody from the 1899 first print") replaced the library melody
+after spike 1 ran (`dedca28`, 08:34). The new transcription matches the photographed sheet better. All
+comparisons in this report use the numbers from this machine (64.7% / 52.7%).
 
 ## Licences
 

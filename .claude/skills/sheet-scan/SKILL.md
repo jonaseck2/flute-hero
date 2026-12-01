@@ -46,8 +46,24 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   `<path>` in `g.barLine` / `g.stem`.
 - All drawing uses `currentColor` (root `color="black"`), no hard-coded colours. So a label pass can set the
   root colour to white and give each target group its own `color`, then read boxes from pixels.
+- There is one `g.staff` **per measure**, each with its own five line segments: merge segments with the
+  same vertical extent to get one staff box per system staff.
 - `g.staff` holds the five line paths **and** the layers (notes, stems), so colouring a staff group colours
   its notes too unless the child groups are reset.
 - Key-signature accidentals are `g.keyAccid` inside `g.keySig`; time signature digits are two `<use>` in one
   `g.meterSig`.
 - Lyrics (`g.syl`) and chord symbols (`g.harm`) are `<text>` in Times/serif. `resvg-py` rasterises the SVG.
+
+## Pipeline decisions (spike 2)
+
+- **Stage 0 deskew** (`scan-train/deskew.py`, TS twin in `src/scan2`): projection-profile search of dark
+  pixels over +-12 deg, 0.5 then 0.05 deg steps; recovers a known rotation within 0.3 deg. Added because
+  upright staff boxes on a page rotated ~9 deg cover half the neighbouring staff (seen in the synth overlays).
+  Training pages go through the same deskew, moving the camera's edge sample points (not boxes) so boxes
+  stay tight. Rotating an axis-aligned box always inflates it.
+
+## Testing gotchas
+
+- **Stale bytecode in mutation tests.** A same-size mutation (`+` -> `-`) restored with `cp` in the same
+  second keeps running the mutant from `__pycache__`, so the "restored" run still fails. Run mutation checks
+  with `PYTHONDONTWRITEBYTECODE=1`, or delete `__pycache__` before the restored run.

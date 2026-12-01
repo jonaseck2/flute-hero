@@ -130,14 +130,14 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
   curl, shadow gradient, Gaussian or motion blur, JPEG quality 30–90, paper texture noise. Boxes are
   transformed with the same warp.
 
-- [ ] **Step 1: Write failing tests** `test_melody_range_and_bars` (1,000 seeds: midi in 60..86, every
+- [x] **Step 1: Write failing tests** `test_melody_range_and_bars` (1,000 seeds: midi in 60..86, every
   bar sums right), `test_render_heads_match_notes` (heads in `symbol_boxes` equal pitched notes),
   `test_camera_keeps_boxes_on_heads` (after warp, the mean pixel inside each notehead box is darker than
   the page mean).
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement the three modules.
-- [ ] **Step 4:** Run. Expected: PASS.
-- [ ] **Step 5:** Generate 5,000 pages to `~/flute-hero-private/data/synth/`, written as the same COCO
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Implement the three modules.
+- [x] **Step 4:** Run. Expected: PASS.
+- [x] **Step 5:** Generate 5,000 pages to `~/flute-hero-private/data/synth/`, written as the same COCO
   format as Task 1, plus `notes-train.json` in the CPMS note format. Save 20 overlay PNGs (boxes drawn) to
   `~/flute-hero-private/overlays/synth/` and inspect them.
 - [ ] **Step 6:** Commit `scan-train: synthetic recorder sheets with camera augmentation`.
