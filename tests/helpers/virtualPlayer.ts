@@ -1,3 +1,4 @@
+import { INSTRUMENTS, type InstrumentId } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
 import { mulberry32 } from './tone';
 
@@ -25,6 +26,8 @@ export interface PerformanceOpts {
   mergeRepeats?: boolean;
   /** Silent articulation gap between different adjacent notes, in ms (default 15). */
   gapMs?: number;
+  /** Instrument that plays the written notes: sounding MIDI = written − writtenOffset (default soprano). */
+  instrument?: InstrumentId;
   seed?: number;
   sampleRate?: number;
 }
@@ -44,8 +47,8 @@ const SQUEAK_S = 0.08;
 const WOBBLE_HZ = 5;
 const ATTACK_S = 0.05;
 
-/** Sounding Hz of a written soprano-recorder note (one octave above written). */
-const hz = (written: number): number => 440 * 2 ** ((written + 12 - 69) / 12);
+/** Sounding Hz of a written note: sounding MIDI = written − writtenOffset (soprano: one octave above). */
+const hz = (written: number, writtenOffset: number): number => 440 * 2 ** ((written - writtenOffset - 69) / 12);
 
 type Plan = PlannedNote & { sameNext: boolean; adjacent: boolean; mergedPrev: boolean };
 
@@ -90,6 +93,7 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
   const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, attackNoise = 0, squeakAt = [], mergeRepeats = false, seed = 1 } = opts;
   const rate = opts.sampleRate ?? 48000;
   const notes = plan(song, opts);
+  const writtenOffset = INSTRUMENTS[opts.instrument ?? 'soprano'].writtenOffset;
   const lastEnd = Math.max(...notes.map((n) => n.end));
   const total = Math.ceil((lastEnd + TAIL_S) * rate);
   const buf = new Float32Array(total);
@@ -107,7 +111,7 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
     const end = Math.round(n.end * rate);
     const slurOut = mergeRepeats && n.sameNext;
     if (!n.mergedPrev) phase = 0;
-    const f0 = hz(n.midi) * 2 ** (centsOffset / 1200);
+    const f0 = hz(n.midi, writtenOffset) * 2 ** (centsOffset / 1200);
     for (let k = Math.max(0, start); k < end && k < total; k++) {
       const t = (k - start) / rate;
       let f = f0;

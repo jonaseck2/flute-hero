@@ -13,9 +13,12 @@ export function levelDb(buf: Float32Array, sampleRate: number, windowMs = 10): n
   return rmsDb(buf.subarray(buf.length - n));
 }
 
-/** Written soprano-recorder note for a sounding frequency: sounding MIDI minus 12. */
-export function freqToWritten(freq: number): { midi: number; cents: number } {
+/**
+ * Written note for a sounding frequency: sounding MIDI plus `writtenOffset`. The default −12 is the
+ * soprano recorder (it sounds an octave above written). Alto and tenor use 0.
+ */
+export function freqToWritten(freq: number, writtenOffset = -12): { midi: number; cents: number } {
   const midiF = 69 + 12 * Math.log2(freq / 440);
   const midi = Math.round(midiF);
-  return { midi: midi - 12, cents: (midiF - midi) * 100 };
+  return { midi: midi + writtenOffset, cents: (midiF - midi) * 100 };
 }

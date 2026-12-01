@@ -109,4 +109,15 @@ describe('NoteTracker', () => {
     ]);
     expect(e).toEqual([]);
   });
+
+  it('range option: alto range [65, 91] accepts 90 and ignores 64', () => {
+    const e = run(
+      [
+        { ms: 300, midi: 64, db: -20 },
+        { ms: 300, midi: 90, db: -20 },
+      ],
+      new NoteTracker({ range: [65, 91] }),
+    );
+    expect(e.filter((x) => x.type === 'onset').map((x) => (x as { midi: number }).midi)).toEqual([90]);
+  });
 });

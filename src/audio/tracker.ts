@@ -5,8 +5,8 @@ export type Frame = { t: number; db: number; midi: number | null; cents: number 
 export type ToneFrame = Frame & { clarity: number };
 export type TrackEvent = { type: 'onset'; t: number; midi: number } | { type: 'release'; t: number };
 
-const MIN_MIDI = 60;
-const MAX_MIDI = 86;
+// Default written range (soprano and tenor). Alto passes its own range, 65–91.
+const RANGE: [number, number] = [60, 86];
 const REF_WINDOW_S = 0.3;
 // A new note's frames start this far before its onset, so an overblown attack (+12 for up to 80 ms,
 // shorter than holdMs, so never an onset of its own) belongs to the note it precedes.
@@ -17,6 +17,7 @@ export class NoteTracker {
   private dipDb: number;
   private dipWindowS: number;
   private silenceDb: number;
+  private range: [number, number];
 
   private cur: number | null = null;
   private lastCurT = 0;
@@ -34,11 +35,13 @@ export class NoteTracker {
   private idle: ToneFrame[] = [];
   private ended: ToneFrame[] = [];
 
-  constructor(opts: { holdMs?: number; dipDb?: number; dipWindowMs?: number; silenceDb?: number } = {}) {
+  /** `range` is the accepted written MIDI range; pitches outside it count as unpitched. */
+  constructor(opts: { holdMs?: number; dipDb?: number; dipWindowMs?: number; silenceDb?: number; range?: [number, number] } = {}) {
     this.holdS = (opts.holdMs ?? 80) / 1000;
     this.dipDb = opts.dipDb ?? 6;
     this.dipWindowS = (opts.dipWindowMs ?? 150) / 1000;
     this.silenceDb = opts.silenceDb ?? SILENCE_DB;
+    this.range = opts.range ?? RANGE;
   }
 
   current(): number | null {
@@ -65,7 +68,7 @@ export class NoteTracker {
       while (this.idle.length > 0 && tf.t - this.idle[0]!.t > ATTACK_LOOKBACK_S + 1e-9) this.idle.shift();
     }
     const pitched =
-      f.midi !== null && f.db >= this.silenceDb && f.midi >= MIN_MIDI && f.midi <= MAX_MIDI;
+      f.midi !== null && f.db >= this.silenceDb && f.midi >= this.range[0] && f.midi <= this.range[1];
     const midi = pitched ? f.midi : null;
 
     if (midi !== null && midi === this.cur) {
