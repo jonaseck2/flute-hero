@@ -677,7 +677,7 @@ export function renderPlayScreen(
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
-    if (toneLog) store.addRunStats(song.id, toneLog.stats());
+    if (toneLog) store.addRunStats(song.id, toneLog.stats(mode));
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
     if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });

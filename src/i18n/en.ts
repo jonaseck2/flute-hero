@@ -128,6 +128,7 @@ export const en = {
     marchDrills: { label: 'March drills', help: 'Drills for dotted and quick repeated notes.' },
     concert: { label: 'Concert', help: 'Record a full song and listen to it again.' },
     fifeDrum: { label: 'Fife & drum', help: 'Field drums in Play along. They grow with your combo and step down on a miss.' },
+    progression: { label: 'Path and Explorer', help: 'A guided Path of stations, or an Explorer view of skills, built from what you play. Off: the song list only.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {
@@ -244,4 +245,9 @@ export const en = {
   drumHeadphonesNote: 'The microphone hears the speaker. With headphones the drums cannot reach it.',
   waitingFor: (note: string) => `Waiting for ${note} — play it to go on`,
   cantHear: "Can't hear you — check the microphone",
+  persona: 'Home screen',
+  personaPath: 'Path',
+  personaExplorer: 'Explorer',
+  personaFree: 'Song list',
+  personaHelp: 'Path guides step by step. Explorer shows every skill and where to try it. Song list is the plain list.',
 };

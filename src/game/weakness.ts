@@ -10,6 +10,8 @@ export type NoteStat = {
   midi: number; prevMidi: number | null; grade: Grade | null; cents: number; wobble: number;
   clean: boolean; dtMs: number | null; beats: number; // beats = the note's length
   firstTry: boolean; // false: a Practice hit that needed retries (old data: true)
+  squeak?: boolean; // the tone had a squeak (progression evidence; pickWeakness ignores it)
+  slur?: boolean; // reserved for the slur skills; pickWeakness ignores it
 };
 
 export type Weakness = {
