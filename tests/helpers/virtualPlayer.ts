@@ -35,6 +35,10 @@ export interface PerformanceOpts {
   slurAt?: number[];
   /** Silent articulation gap between different adjacent notes, in ms (default 15). */
   gapMs?: number;
+  /** Overtone amplitudes (fundamental first), default [1, 0.3, 0.15]. */
+  harmonics?: number[];
+  /** Level change in dB, default 0. */
+  gainDb?: number;
   /** Instrument that plays the written notes: sounding MIDI = written − writtenOffset (default soprano). */
   instrument?: InstrumentId;
   seed?: number;
@@ -46,8 +50,7 @@ export type PlannedNote = { i: number; midi: number; scoreMidi: number; start: n
 export const LEAD_S = 1.5;
 export const TAIL_S = 2.5;
 const AMP = 0.3;
-const HARMONICS = [1, 0.3, 0.15];
-const NORM = HARMONICS.reduce((a, b) => a + b, 0);
+const DEFAULT_HARMONICS = [1, 0.3, 0.15];
 // A tongued repeat: 25 ms at -10 dB. mic.ts measures level over the last 10 ms, so the 6 dB rule sees it.
 const DIP_S = 0.025;
 const GAP_S = 0.015;
@@ -110,6 +113,9 @@ export function plannedNotes(song: Song, opts: PerformanceOpts = {}): PlannedNot
  * tongued repeats as 25 ms dips at -10 dB, 15 ms gaps between different adjacent notes.
  */
 export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float32Array {
+  const HARMONICS = opts.harmonics ?? DEFAULT_HARMONICS;
+  const NORM = HARMONICS.reduce((a, b) => a + b, 0);
+  const gain = 10 ** ((opts.gainDb ?? 0) / 20);
   const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, attackNoise = 0, squeakAt = [], mergeRepeats = false, tongueAll = false, seed = 1 } = opts;
   const rate = opts.sampleRate ?? 48000;
   const notes = plan(song, opts);
@@ -149,7 +155,7 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
           if (k >= end - dipN) e *= dipGain;
         } else if (k >= end - gapN) e = 0;
       }
-      buf[k] = (AMP / NORM) * a * e;
+      buf[k] = gain * (AMP / NORM) * a * e;
       env[k] = e;
       if (t < ATTACK_S && !n.mergedPrev) att[k] = 1;
     }
@@ -174,10 +180,25 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
       ss += y * y;
     }
     const noiseRms = Math.sqrt(ss / total) || 1;
-    const toneRms = (AMP / NORM) * Math.sqrt(HARMONICS.reduce((s, h) => s + h * h, 0) / 2);
+    const toneRms = gain * (AMP / NORM) * Math.sqrt(HARMONICS.reduce((s, h) => s + h * h, 0) / 2);
     const g = (breathNoise * toneRms) / noiseRms;
     const ga = (attackNoise * toneRms) / noiseRms;
     for (let k = 0; k < total; k++) buf[k] = buf[k]! + (g + (att[k] ? ga : 0)) * noise[k]! * env[k]!;
   }
   return buf;
 }
+
+/** Sums several renderings, padding the shorter ones with silence. */
+export function mixParts(bufs: Float32Array[]): Float32Array {
+  const out = new Float32Array(Math.max(0, ...bufs.map((b) => b.length)));
+  for (const b of bufs) for (let i = 0; i < b.length; i++) out[i] = out[i]! + b[i]!;
+  return out;
+}
+
+/** Overtone amplitudes per timbre. Alto and soprano A are from `src/poly/simulate.ts` TIMBRE; B and tenor are distinct stand-ins. */
+export const TIMBRES: Record<'sopranoA' | 'sopranoB' | 'alto' | 'tenor', number[]> = {
+  sopranoA: [1, 0.25, 0.08],
+  sopranoB: [1, 0.45, 0.2],
+  alto: [1, 0.08, 0.2],
+  tenor: [1, 0.15, 0.35],
+};

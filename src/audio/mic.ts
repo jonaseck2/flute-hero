@@ -1,15 +1,15 @@
-import { analyseFrame, type AnalysedFrame } from './analyse';
+import { analyseFrame, resolveInstrument, type AnalysedFrame, type InstrumentAt } from './analyse';
 import type { DrumMask } from './drumMask';
 import { en } from '../i18n/en';
-import { SOPRANO, type Instrument } from '../song/instruments';
+import { SOPRANO } from '../song/instruments';
 
 export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; setMask(mask: DrumMask | null): void; close(): void };
 
 /**
  * Opens the microphone with all browser processing off (spike settings). Call from a user gesture.
- * Frames are analysed for `inst` (YIN range and written offset).
+ * Frames are analysed for `inst` (YIN range and written offset), resolved per frame with the frame time when it is a function.
  */
-export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
+export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
@@ -28,7 +28,8 @@ export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
-    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000, inst, mask ?? undefined);
+    const now = performance.now() / 1000;
+    const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined);
     mask?.prune(performance.now() / 1000 - 1);
     subs.forEach((cb) => cb(f));
     raf = requestAnimationFrame(tick);

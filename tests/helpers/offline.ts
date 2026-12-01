@@ -1,19 +1,20 @@
-import { analyseFrame, type AnalysedFrame } from '../../src/audio/analyse';
+import { analyseFrame, resolveInstrument, type AnalysedFrame, type InstrumentAt } from '../../src/audio/analyse';
 import type { DrumMask } from '../../src/audio/drumMask';
 import { NoteTracker, type TrackEvent } from '../../src/audio/tracker';
-import { SOPRANO, type Instrument } from '../../src/song/instruments';
+import { SOPRANO } from '../../src/song/instruments';
 
 const WINDOW = 2048; // AnalyserNode.fftSize in mic.ts
 
 /**
  * Offline stand-in for mic.ts: slides a 2048-sample window over the audio. The default hop of 800
  * samples is one 60 fps animation frame at 48 kHz. Each frame is stamped with the time of its newest
- * sample, as an AnalyserNode returns the most recent fftSize samples. `inst` goes to analyseFrame.
+ * sample, as an AnalyserNode returns the most recent fftSize samples. `inst` (one instrument, or a function of the frame time) goes to analyseFrame.
  */
-export function runOffline(audio: Float32Array, sampleRate: number, hopSamples = 800, inst: Instrument = SOPRANO, mask?: DrumMask): AnalysedFrame[] {
+export function runOffline(audio: Float32Array, sampleRate: number, hopSamples = 800, inst: InstrumentAt = SOPRANO, mask?: DrumMask): AnalysedFrame[] {
   const out: AnalysedFrame[] = [];
   for (let end = WINDOW; end <= audio.length; end += hopSamples) {
-    out.push(analyseFrame(audio.subarray(end - WINDOW, end), sampleRate, end / sampleRate, inst, mask));
+    const t = end / sampleRate;
+    out.push(analyseFrame(audio.subarray(end - WINDOW, end), sampleRate, t, resolveInstrument(inst, t), mask));
   }
   return out;
 }

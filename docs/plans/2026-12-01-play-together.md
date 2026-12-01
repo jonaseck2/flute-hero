@@ -73,17 +73,17 @@
 - `virtualPlayer.ts`: `PerformanceOpts` gains `harmonics?: number[]` (default `[1, 0.3, 0.15]`) and `gainDb?: number` (default 0). `mixParts(bufs: Float32Array[]): Float32Array` sums and pads to the longest. `TIMBRES: Record<'sopranoA' | 'sopranoB' | 'alto' | 'tenor', number[]>`, the alto and soprano values taken from `src/poly/simulate.ts` `TIMBRE`.
 - `playTurnsOffline(song: Song, insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): RunSummary[]` — `runOffline` with `session.instrumentAt`, then `TurnsSession` with `t0 = LEAD_S`. Test helper only.
 
-- [ ] Step 1: failing unit tests (`tests/game/turns.test.ts`): `countInBars` gives 1 bar for 4/4 at 90 bpm and 2 bars for 2/4 at 168 bpm; `turnsPlan` on `fairy-dance` with 2 players alternates owners phrase by phrase and adds `countInBars` bars per handover; 6 players on a song with 3 phrases gives every player ≥ 1 phrase; `segments` cover [0, end) without gaps; `barsUntilTurn` is 2 two bars before the player's phrase and null after their last phrase; `instrumentAt` returns the alto's instrument inside the alto's segments.
-- [ ] Step 2: failing closed-loop tests (`tests/loop/together.loop.test.ts`, songs `vysjnij-volotjok`, `fairy-dance`, `skye-boat-song`, `farandole`). Each player's notes are rendered with `renderPerformance(playerSong(...).song, { instrument, harmonics, seed })` and summed with `mixParts`:
+- [x] Step 1: failing unit tests (`tests/game/turns.test.ts`): `countInBars` gives 1 bar for 4/4 at 90 bpm and 2 bars for 2/4 at 168 bpm; `turnsPlan` on `fairy-dance` with 2 players alternates owners phrase by phrase and adds `countInBars` bars per handover; 6 players on a song with 3 phrases gives every player ≥ 1 phrase; `segments` cover [0, end) without gaps; `barsUntilTurn` is 2 two bars before the player's phrase and null after their last phrase; `instrumentAt` returns the alto's instrument inside the alto's segments.
+- [x] Step 2: failing closed-loop tests (`tests/loop/together.loop.test.ts`, songs `vysjnij-volotjok`, `fairy-dance`, `skye-boat-song`, `farandole`). Each player's notes are rendered with `renderPerformance(playerSong(...).song, { instrument, harmonics, seed })` and summed with `mixParts`:
   - `turns clean, 2 sopranos`: every player 100 % first-try, 3 stars, 0 wrong judgements.
   - `turns clean, soprano + alto + soprano` and `turns clean, 6 players (soprano/alto/tenor mix)`: same assertions.
   - `turns wrong notes stay with their player`: `wrongAt` on 3 of player 2's notes → player 1's summary equals the clean run, player 2 has exactly 3 fewer first-try notes.
   - `turns late note at handover`: player 1's last note of phrase A 380 ms late (progression's per-note `shiftMs` option in `virtualPlayer.ts`; if it is absent, add `shiftMsAt?: Record<number, number>`) → player 1 grade `'close'` on it, player 2 has 0 wrong judgements.
   - Print one row per case: player, notes, hit, wrong, missed, onset lag p50/p95.
-- [ ] Step 3: run `npx vitest run tests/game/turns.test.ts tests/loop/together.loop.test.ts` — FAIL.
-- [ ] Step 4: implement. Prove the routing is exercised: make `activePlayer` always return 0 (copy first, `cp src/game/turns.ts /tmp/turns.ts.bak`), confirm `turns wrong notes stay with their player` fails, restore from the copy.
-- [ ] Step 5: `npm run gate` — exit 0. Paste the table into the task report.
-- [ ] Step 6: Commit `feat: take-turns planner and per-player session with closed loop`.
+- [x] Step 3: run `npx vitest run tests/game/turns.test.ts tests/loop/together.loop.test.ts` — FAIL.
+- [x] Step 4: implement. Prove the routing is exercised: make `activePlayer` always return 0 (copy first, `cp src/game/turns.ts /tmp/turns.ts.bak`), confirm `turns wrong notes stay with their player` fails, restore from the copy.
+- [x] Step 5: `npm run gate` — exit 0. Paste the table into the task report.
+- [x] Step 6: Commit `feat: take-turns planner and per-player session with closed loop`.
 
 ### Task 3: `TeamSession` and its closed loop
 

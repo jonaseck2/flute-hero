@@ -4,6 +4,14 @@ import type { Frame } from './tracker';
 import type { DrumMask } from './drumMask';
 import { SOPRANO, type Instrument } from '../song/instruments';
 
+/** One instrument, or a function of the frame time (seconds on the frame clock) for a shared microphone. */
+export type InstrumentAt = Instrument | ((t: number) => Instrument);
+
+/** Resolves an `InstrumentAt` for the frame at time `t`. */
+export function resolveInstrument(inst: InstrumentAt, t: number): Instrument {
+  return typeof inst === 'function' ? inst(t) : inst;
+}
+
 /** `masked` is always set by analyseFrame (false without a mask). */
 export type AnalysedFrame = Frame & { clarity: number };
 
