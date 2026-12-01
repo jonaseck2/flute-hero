@@ -9,7 +9,7 @@
 **Verification** (run on the GPU machine, in the worktree):
 
 ```bash
-npx vitest run src/scan2                                              # all pass
+npx vitest run tests/scan2                                            # all pass (vite.config includes tests/** only)
 npx tsx scripts/cpms-eval.ts ~/flute-hero-private/cpms/test           # prints pitch/type/note %, flat + curved
 npx tsx scripts/sheet-scan-eval.ts ~/flute-hero-private/sheet-photos --engine detector   # prints the spike-1 table
 npx playwright test e2e/scan-timing.spec.ts                           # prints ms per model in onnxruntime-web
