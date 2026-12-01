@@ -1,6 +1,8 @@
 import type { Song, Note, TimeSig } from '../song/types';
 import type { Store } from '../storage/store';
 import type { Frame } from '../audio/tracker';
+import { currentInstrument } from '../features';
+import { foldIntoStoreRange } from '../song/instruments';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, playClicks } from '../audio/synth';
 import { segment } from '../record/segment';
@@ -81,7 +83,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
     startBtn.disabled = true;
     err.hidden = true;
     try {
-      mic = await openMic();
+      mic = await openMic(currentInstrument(store));
     } catch (e) {
       err.textContent = micErrorMessage(e);
       err.hidden = false;
@@ -120,14 +122,14 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
   });
 
   function analyse(fr: Frame[], hint: number | undefined): void {
-    const raws = segment(fr);
+    const raws = segment(fr, currentInstrument(store).range);
     if (raws.length < 2) return showSetup(en.recEmpty);
     const origin = hint !== undefined ? (fr[0]?.t ?? 0) : (raws[0]?.t ?? 0);
     const shifted = raws.map((r) => ({ ...r, t: r.t - origin }));
     const bpm = estimateBpm(shifted, hint);
     const notes = quantize(shifted, bpm);
     const [num, den] = SIGS[Number(sigSel.value)] ?? [4, 4];
-    const song: Song = {
+    const recorded: Song = {
       id: crypto.randomUUID(),
       title: en.untitled,
       bpm,
@@ -138,7 +140,9 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       source: 'recorded',
       createdAt: Date.now(),
     };
-    showReview(song, matchSong(notes, LIBRARY));
+    // Stored songs stay in 60-86 whatever recorder played them.
+    const song = foldIntoStoreRange(recorded);
+    showReview(song, matchSong(song.notes, LIBRARY));
   }
 
   function showReview(song: Song, match: Match | null): void {
@@ -156,7 +160,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       player = playSong(song, tempo);
     });
     const finish = (s: Song): void => {
-      store.saveSong(s);
+      if (!store.saveSong(s)) return void showToast(en.saveFailed);
       showToast(en.saved);
       location.hash = '#/';
     };

@@ -48,6 +48,7 @@ export const en = {
   songTitle: 'Name',
   untitled: 'My song',
   save: 'Save',
+  saveFailed: 'This song could not be saved. Record it again, a little lower.',
   recAgain: 'Record again',
   matchPrompt: (title: string) => `That sounds like ${title}. Use the standard version?`,
   matchYes: 'Yes, use it',
@@ -96,6 +97,12 @@ export const en = {
   goalDays: 'Days per week',
   themeHeading: 'Colour theme',
   themeNames: { default: 'Default', skog: 'Forest', solnedgang: 'Sunset', hav: 'Sea' } as Record<string, string>,
+  instrumentHeading: 'Recorder',
+  instrumentNames: { soprano: 'Soprano', alto: 'Alto', tenor: 'Tenor' } as Record<string, string>,
+  transposed: (shift: number, name: string) => {
+    const how: Record<number, string> = { 12: 'up an octave', [-12]: 'down an octave', 7: 'up a fifth', [-5]: 'down a fourth' };
+    return `Moved ${how[shift] ?? (shift > 0 ? 'up' : 'down')} for ${name.toLowerCase()}`;
+  },
   staffDefault: 'Show notes by default',
   featuresHeading: 'Features',
   features: {
@@ -106,6 +113,7 @@ export const en = {
     weeklyGoal: { label: 'Weekly goal', help: 'The goal ring on the song list.' },
     themes: { label: 'Colour themes', help: 'Colour themes and the surprise unlocks.' },
     leaderboard: { label: 'Top scores', help: 'The list of best runs after a song.' },
+    instruments: { label: 'Recorder type', help: 'Choose soprano, alto or tenor recorder.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {

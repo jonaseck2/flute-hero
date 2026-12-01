@@ -1,7 +1,8 @@
 import type { Store } from './storage/store';
 import { en } from './i18n/en';
+import { INSTRUMENTS, SOPRANO, type Instrument } from './song/instruments';
 
-export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 'themes' | 'leaderboard';
+export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 'themes' | 'leaderboard' | 'instruments';
 
 export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean }[] = [
   { id: 'staff', ...en.features.staff, default: true },
@@ -11,6 +12,7 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'weeklyGoal', ...en.features.weeklyGoal, default: true },
   { id: 'themes', ...en.features.themes, default: true },
   { id: 'leaderboard', ...en.features.leaderboard, default: true },
+  { id: 'instruments', ...en.features.instruments, default: true },
 ];
 
 export const FEATURE_IDS: FeatureId[] = FEATURES.map((f) => f.id);
@@ -21,4 +23,9 @@ export const defaultFeatures = (): Record<FeatureId, boolean> =>
 /** A feature switched off must not render at all. */
 export function isOn(store: Store, id: FeatureId): boolean {
   return store.getSettings().features[id];
+}
+
+/** The recorder in use. Soprano when the feature is off, whatever is stored. */
+export function currentInstrument(store: Store): Instrument {
+  return isOn(store, 'instruments') ? INSTRUMENTS[store.getSettings().instrument] : SOPRANO;
 }

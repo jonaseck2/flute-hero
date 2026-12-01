@@ -1,5 +1,17 @@
-import { yin } from './audio/yin';
-import { freqToWritten, levelDb, SILENCE_DB } from './audio/pitch';
+import { analyseFrame } from './audio/analyse';
+import { SILENCE_DB } from './audio/pitch';
+import { currentInstrument } from './features';
+import { createStore } from './storage/store';
+
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+// The instrument chosen in the game's settings (soprano when the instruments feature is off).
+const inst = currentInstrument(createStore(safeStorage()));
 
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const midiToName = (m: number) => (NAMES[((m % 12) + 12) % 12] ?? '?') + (Math.floor(m / 12) - 1);
@@ -34,20 +46,20 @@ $('start').onclick = async () => {
 
   function tick() {
     an.getFloatTimeDomainData(buf);
-    // Same level function and gate as src/audio/mic.ts, so this page tests the game's pipeline.
-    const db = levelDb(buf, sr);
+    // Same per-frame analysis as src/audio/mic.ts, so this page tests the game's pipeline.
+    const now = performance.now();
+    const f = analyseFrame(buf, sr, now / 1000, inst);
+    const db = f.db;
     $('lvl').textContent = (Number.isFinite(db) ? db.toFixed(0) : '-∞') + ' dB';
     const sounding = db >= SILENCE_DB;
-    const r = sounding ? yin(buf, sr) : null;
-    const now = performance.now();
-    if (r) {
-      const w = freqToWritten(r.freq);
-      const cents = Math.round(w.cents);
-      const shown = ($('soprano') as HTMLInputElement).checked ? w.midi : w.midi + 12;
+    if (f.midi !== null) {
+      const cents = Math.round(f.cents);
+      const soundingMidi = f.midi - inst.writtenOffset;
+      const shown = ($('soprano') as HTMLInputElement).checked ? f.midi : soundingMidi;
       $('note').textContent = midiToName(shown);
-      $('freq').textContent = r.freq.toFixed(1) + ' Hz';
+      $('freq').textContent = (440 * 2 ** ((soundingMidi + f.cents / 100 - 69) / 12)).toFixed(1) + ' Hz';
       $('centsTxt').textContent = (cents > 0 ? '+' : '') + cents;
-      $('clar').textContent = r.clarity.toFixed(2);
+      $('clar').textContent = f.clarity.toFixed(2);
       $('needle').style.left = 50 + cents + '%';
       $('needle').style.background = Math.abs(cents) < 20 ? 'var(--ok)' : 'var(--warn)';
       history.push({ t: now, sounding, midi: shown, cents });
@@ -82,8 +94,8 @@ function draw(now: number) {
   const dpr = devicePixelRatio;
   const W = (cv.width = cv.clientWidth * dpr);
   const H = (cv.height = cv.clientHeight * dpr);
-  const lo = 58;
-  const hi = 88;
+  const lo = inst.range[0] - 2;
+  const hi = inst.range[1] + 2;
   const y = (m: number) => H - ((m - lo) / (hi - lo)) * H;
   g.font = `${11 * dpr}px system-ui`;
   for (let m = lo; m <= hi; m++) {

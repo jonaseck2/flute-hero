@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { defaultFeatures } from '../../src/features';
 import { createStore } from '../../src/storage/store';
 import { LIBRARY } from '../../src/library/songs';
+import { currentInstrument } from '../../src/features';
+import { SOPRANO, INSTRUMENTS } from '../../src/song/instruments';
 import type { Song, Result } from '../../src/song/types';
 
 function fake(opts: { throwOnSet?: boolean } = {}): Storage {
@@ -104,7 +106,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -158,7 +160,7 @@ describe('store', () => {
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', features: defaultFeatures() });
+      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -182,7 +184,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);
@@ -227,5 +229,57 @@ describe('run stats', () => {
     const { firstTry: _drop, ...old } = st(60);
     storage.setItem('flute-hero.v1', JSON.stringify({ noteStats: { a: [[old]] } }));
     expect(createStore(storage).getRunStats('a')).toEqual([[st(60)]]);
+  });
+});
+
+describe('instrument setting', () => {
+  const KEY = 'flute-hero.v1';
+  const stored = (v: string): Storage => { const st = fake(); st.setItem(KEY, v); return st; };
+  it('instrument defaults to soprano', () => {
+    expect(createStore(null).getSettings().instrument).toBe('soprano');
+  });
+  it('instrument round-trips', () => {
+    const st = fake();
+    createStore(st).setSettings({ instrument: 'tenor' });
+    expect(createStore(st).getSettings().instrument).toBe('tenor');
+  });
+  it('setSettings ignores an invalid instrument id', () => {
+    const s = createStore(null);
+    s.setSettings({ instrument: 'alto' });
+    s.setSettings({ instrument: 'bass' as never });
+    expect(s.getSettings().instrument).toBe('alto');
+  });
+  it('invalid stored instrument loads as soprano', () => {
+    for (const bad of ['"bass"', '3']) {
+      const s = createStore(stored(`{"settings":{"staff":true,"latencyMs":0,"instrument":${bad}}}`));
+      expect(s.getSettings().instrument).toBe('soprano');
+    }
+  });
+  it('a pre-plan blob loads unchanged', () => {
+    const s = createStore(stored('{"settings":{"staff":false,"latencyMs":40,"features":{"tone":false}}}'));
+    const g = s.getSettings();
+    expect(g.instrument).toBe('soprano');
+    expect(g.staff).toBe(false);
+    expect(g.latencyMs).toBe(40);
+    expect(g.features.tone).toBe(false);
+    expect(g.features.instruments).toBe(true);
+  });
+  it('currentInstrument follows the setting, and is soprano when the feature is off', () => {
+    const s = createStore(null);
+    s.setSettings({ instrument: 'tenor' });
+    expect(currentInstrument(s)).toBe(INSTRUMENTS.tenor);
+    s.setSettings({ features: { instruments: false } });
+    expect(currentInstrument(s)).toBe(SOPRANO);
+  });
+});
+
+describe('saveSong validation', () => {
+  it('refuses a song that would not reload, and stores nothing', () => {
+    const st = fake();
+    const s = createStore(st);
+    const bad = { ...song('bad', 1), notes: [{ midi: 89, beat: 0, beats: 1 }] };
+    expect(s.saveSong(bad)).toBe(false);
+    expect(s.listSongs().some((x) => x.id === 'bad')).toBe(false);
+    expect(s.saveSong(song('ok', 2))).toBe(true);
   });
 });

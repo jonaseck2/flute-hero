@@ -1,6 +1,6 @@
 # Flute Hero
 
-Flute Hero is a practice game for the soprano recorder. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
+Flute Hero is a practice game for the soprano, alto and tenor recorder. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
 
 Feedback never shames. A wrong note shows what was played. In Practice the song waits for the right note.
 
@@ -22,6 +22,7 @@ Feedback never shames. A wrong note shows what was played. In Practice the song 
 - **Drills.** After a few runs of a song, the end screen can offer "30 s drill · …" for the weakest spot: a transition between two notes, a long tone or a rhythm. A transition drill loops the pair and speeds up 10 % after each clean unit. The drill ends with "Nice — try the song again?".
 - **Air needle.** The long-tone drill opens a gauge. Hold the note on one breath and keep the needle in the green. The gauge says "A little less air", "A little more air" or "Steady — hold it", with a progress bar in seconds.
 - **Feature toggles.** Settings lists each feature with a checkbox: Note staff, Fingering chart, Tone feedback, Practice drills, Weekly goal, Colour themes and Top scores. Switching Tone feedback off removes the rings, the tone line and the tip. Switching Practice drills off removes the drill offer.
+- **Instruments.** Settings and the song screen both pick soprano, alto (F) or tenor. The pick is stored once and applies to every song. The game fits each song into the instrument's written range, shifting by an octave (alto also by a fifth) when that puts fewer notes out of range. A "Transposed" chip on the song screen shows the shift, and the fingering legend follows the instrument's table. Written ranges: soprano 60–86, alto 65–91, tenor 60–86 (MIDI). The "Instruments" feature toggle off returns the soprano behaviour and removes both pickers.
 - **Record a song.** Open the record screen and play the song once. The game detects the notes and saves them as a new song. If the recording sounds like a library song, the game asks "Sounds like X — use the standard version?".
 - **Share a song.** Tap the share icon on a song row. The phone opens its share sheet, or copies the link if it has none. The other phone opens the link and imports the song.
 

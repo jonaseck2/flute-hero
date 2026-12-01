@@ -5,12 +5,12 @@ export type RawNote = { midi: number; t: number; dur: number };
 const MIN_NOTE_S = 0.08;
 
 /** Runs a NoteTracker over a recorded pitch track. A note ends at the next onset or at release. */
-export function segment(frames: Frame[]): RawNote[] {
+export function segment(frames: Frame[], range?: [number, number]): RawNote[] {
   if (frames.length === 0) return [];
   const first = frames[0] as Frame;
   const second = frames[1];
   const dt = second && second.t > first.t ? second.t - first.t : 0.01;
-  const tracker = new NoteTracker();
+  const tracker = new NoteTracker({ range });
   const out: RawNote[] = [];
   let open: { midi: number; t: number } | null = null;
   let lastPitchedT = first.t;

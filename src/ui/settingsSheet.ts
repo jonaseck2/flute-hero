@@ -1,6 +1,7 @@
 import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el } from './dom';
+import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { FEATURES, isOn } from '../features';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
@@ -38,6 +39,16 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     return b;
   });
 
+  const instBtns = (Object.keys(INSTRUMENTS) as InstrumentId[]).map((id) => {
+    const b = el('button', { type: 'button', class: 'theme-btn', testid: `instrument-${id}`, 'aria-pressed': String(id === s.instrument), text: en.instrumentNames[id] ?? id });
+    b.addEventListener('click', () => {
+      store.setSettings({ instrument: id });
+      for (const o of instBtns) o.setAttribute('aria-pressed', String(o === b));
+      onChange();
+    });
+    return b;
+  });
+
   const staff = el('input', { type: 'checkbox', testid: 'staff-default', id: 'staff-default', checked: s.staff });
   staff.addEventListener('change', () => store.setSettings({ staff: staff.checked }));
 
@@ -71,6 +82,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: en.goalMinutes }), minutes),
     isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
     isOn(store, 'themes') && el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
+    isOn(store, 'instruments') && el('div', { class: 'field' }, el('span', { text: en.instrumentHeading }), el('div', { class: 'themes' }, ...instBtns)),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     el('h3', { text: en.featuresHeading }),
     ...featureRows,

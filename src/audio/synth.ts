@@ -1,7 +1,12 @@
 import type { Song } from '../song/types';
 
-/** Plays the song with a soft synthesised tone at sounding pitch (written + 12). */
-export function playSong(song: Song, tempoFactor: number): { stop(): void; done: Promise<void> } {
+/** Sounding frequency in Hz of a written MIDI note: sounding = written - writtenOffset. */
+export function noteFreq(writtenMidi: number, writtenOffset: number): number {
+  return 440 * 2 ** ((writtenMidi - writtenOffset - 69) / 12);
+}
+
+/** Plays the song with a soft synthesised tone at sounding pitch for an instrument's `writtenOffset`. */
+export function playSong(song: Song, tempoFactor: number, writtenOffset = -12): { stop(): void; done: Promise<void> } {
   const ctx = new AudioContext();
   const spb = 60 / (song.bpm * tempoFactor);
   const t0 = ctx.currentTime + 0.15;
@@ -14,7 +19,7 @@ export function playSong(song: Song, tempoFactor: number): { stop(): void; done:
     const len = Math.max(0.08, n.beats * spb * 0.9);
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
-    osc.frequency.value = 440 * 2 ** ((n.midi + 12 - 69) / 12);
+    osc.frequency.value = noteFreq(n.midi, writtenOffset);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, start);
     g.gain.linearRampToValueAtTime(1, start + 0.02);

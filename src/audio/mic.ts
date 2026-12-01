@@ -1,10 +1,14 @@
 import { analyseFrame, type AnalysedFrame } from './analyse';
 import { en } from '../i18n/en';
+import { SOPRANO, type Instrument } from '../song/instruments';
 
 export type Mic = { frames(cb: (f: AnalysedFrame) => void): () => void; close(): void };
 
-/** Opens the microphone with all browser processing off (spike settings). Call from a user gesture. */
-export async function openMic(): Promise<Mic> {
+/**
+ * Opens the microphone with all browser processing off (spike settings). Call from a user gesture.
+ * Frames are analysed for `inst` (YIN range and written offset).
+ */
+export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
@@ -22,7 +26,7 @@ export async function openMic(): Promise<Mic> {
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
-    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000);
+    const f = analyseFrame(buf, ctx.sampleRate, performance.now() / 1000, inst);
     subs.forEach((cb) => cb(f));
     raf = requestAnimationFrame(tick);
   };

@@ -1,6 +1,8 @@
 import type { Song } from '../song/types';
 import type { Store } from '../storage/store';
 import type { Drill } from '../game/drills';
+import { currentInstrument } from '../features';
+import { fitSong } from '../song/instruments';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { hintName } from '../song/noteNames';
 import { en } from '../i18n/en';
@@ -21,7 +23,9 @@ const SMOOTH = 0.3;
  */
 export function renderAirNeedle(root: HTMLElement, store: Store, song: Song, drill: Drill): () => void {
   const air = drill.air!;
-  const name = hintName(air.midi, song.keySig);
+  const inst = currentInstrument(store);
+  const airMidi = air.midi + fitSong(song, inst).shift;
+  const name = hintName(airMidi, song.keySig);
   const bandPct = (air.bandCents / RANGE) * 50;
 
   const needle = el('div', { class: 'air-needle-pin', 'aria-hidden': 'true' });
@@ -106,7 +110,7 @@ export function renderAirNeedle(root: HTMLElement, store: Store, song: Song, dri
     micError.hidden = true;
     let m: Mic;
     try {
-      m = await openMic();
+      m = await openMic(inst);
     } catch (err) {
       micError.textContent = micErrorMessage(err);
       micError.hidden = false;
@@ -119,7 +123,7 @@ export function renderAirNeedle(root: HTMLElement, store: Store, song: Song, dri
     release = holdWakeLock();
     clock.start(performance.now() / 1000);
     unsub = m.frames((f) => {
-      const c = needleCents(f, air.midi);
+      const c = needleCents(f, airMidi);
       const h = hold.push(f.t, c);
       show(c, h.dir, h.heldS);
       if (h.done) {
