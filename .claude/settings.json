@@ -12,6 +12,17 @@
       "Bash(cat:*)",
       "Bash(mkdir:*)",
       "Bash(git:*)"
+    ],
+    "deny": [
+      "Bash(git -c:*)",
+      "Bash(git * -c *)",
+      "Bash(git --config-env*)",
+      "Bash(git * --config-env*)",
+      "Bash(git config:*)",
+      "Bash(git * config *)",
+      "Bash(git push *--receive-pack*)",
+      "Bash(git push *--upload-pack*)",
+      "Bash(git push *--exec*)"
     ]
   }
 }
