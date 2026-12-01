@@ -226,10 +226,25 @@
 
 **Files:** Modify `README.md`, `docs/ROADMAP.md`, `.claude/skills/recorder-audio/SKILL.md`, `.claude/skills/design-decisions/SKILL.md`, `docs/runbooks/poly-test.md` (if the D1/D2 takes change).
 
-- [ ] Step 1: README: Play together (modes, player limits, where the players sheet is). ROADMAP: move this plan to shipped on close-out.
-- [ ] Step 2: `recorder-audio`: `InstrumentAt` and the per-frame instrument switch, `countInBars` and the 0.6 s routing margin, the Team octave fold and its closed-loop rows, the Duet gap table from Task 6 with `DUET_MAX_PARTS`, the thresholds tried, and µs per frame.
-- [ ] Step 3: `design-decisions`: every ruling in this plan's report as decision, why, cost if wrong (player 1 = phone owner; guests write no stats; together runs in their own slice; octave-only fit; song repeats when players exceed phrases; count-in rule; collision onset rule; Duet 4 parts keep columns; no calibration in v1). Rejected: two phones synced (from the spec), a shared leaderboard.
-- [ ] Step 4: `npm run gate` and `python3 scripts/check_context_budget.py` — both exit 0.
-- [ ] Step 5: Commit `docs: play together`.
-- [ ] Step 6: MANUAL (parent), into the tracker: play a generated second part to one known song, first with the phone speaker (if offered) and then with headphones, and climb H1–H2 on a familiar song. Covered without a human: Tasks 10 and 12 closed loops.
-- [ ] Step 7: MANUAL (kids), into the follow-up tracker under "With the kids": two children, two sopranos, one phone on the table, Take turns and Team on one song each; the alto with a soprano in Take turns; Duet on each phone if it shipped; the poly-test takes D1 and D2 (`docs/runbooks/poly-test.md`). Record phone model, stars per player, and any note marked wrong that was played correctly. Covered without a human: Tasks 2, 3, 6 and 7 closed loops. Then run `close-out` in the same session as the merge (project-ops), archiving this plan with both design specs.
+- [x] Step 1: README: Play together (modes, player limits, where the players sheet is). ROADMAP: move this plan to shipped on close-out.
+- [x] Step 2: `recorder-audio`: `InstrumentAt` and the per-frame instrument switch, `countInBars` and the 0.6 s routing margin, the Team octave fold and its closed-loop rows, the Duet gap table from Task 6 with `DUET_MAX_PARTS`, the thresholds tried, and µs per frame.
+- [x] Step 3: `design-decisions`: every ruling in this plan's report as decision, why, cost if wrong (player 1 = phone owner; guests write no stats; together runs in their own slice; octave-only fit; song repeats when players exceed phrases; count-in rule; collision onset rule; Duet 4 parts keep columns; no calibration in v1). Rejected: two phones synced (from the spec), a shared leaderboard.
+- [x] Step 4: `npm run gate` and `python3 scripts/check_context_budget.py` — both exit 0.
+- [x] Step 5: Commit `docs: play together`.
+- [x] Step 6: MANUAL (parent), into the tracker: play a generated second part to one known song, first with the phone speaker (if offered) and then with headphones, and climb H1–H2 on a familiar song. Covered without a human: Tasks 10 and 12 closed loops.
+- [x] Step 7: MANUAL (kids), into the follow-up tracker under "With the kids": two children, two sopranos, one phone on the table, Take turns and Team on one song each; the alto with a soprano in Take turns; Duet on each phone if it shipped; the poly-test takes D1 and D2 (`docs/runbooks/poly-test.md`). Record phone model, stars per player, and any note marked wrong that was played correctly. Covered without a human: Tasks 2, 3, 6 and 7 closed loops. Then run `close-out` in the same session as the merge (project-ops), archiving this plan with both design specs.
+
+
+## Close-out (2026-12-01)
+
+All tasks done; DUET_MAX_PARTS = 4, SPEAKER_MELODY_DB = −20. `E2E_PORT=4177 npm run gate` on
+`feat/play-together` (main merged in), exit 0:
+
+```
+ Test Files  94 passed (94)
+      Tests  1492 passed | 2 skipped (1494)
+  72 passed (3.1m)
+```
+
+Measured numbers: `.claude/skills/recorder-audio/reference/play-together.md`. Rulings:
+`design-decisions`. Human checks (Task 9 Steps 6–7) are in the tracker's Follow-ups sheet.

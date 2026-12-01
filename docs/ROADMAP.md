@@ -16,7 +16,6 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 
 - [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
-- (in progress, see Now) [Play together and second harmony](plans/2026-12-01-play-together.md) — one phone, many players (Take turns, Team, Duet after a synthetic spike), and second harmony: the app plays the melody, you play the second voice, ear ladder H1–H4. Specs: [multiplayer](plans/2026-12-01-multiplayer-design.md), [second harmony](plans/2026-12-01-second-harmony-design.md). After Play along at the player's speed.
 
 ## Later
 
