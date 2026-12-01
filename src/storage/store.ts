@@ -5,6 +5,7 @@ import { MAX_TRANSPOSE } from '../song/constants';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
+import { DRUM_VOLUME_CAP } from '../audio/drumConfig';
 import { MILESTONES } from '../game/goals';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
@@ -66,7 +67,7 @@ function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; drumVolume: number; headphones: boolean; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -88,7 +89,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; drumVolume: number; headphones: boolean; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -118,6 +119,9 @@ const isStat = (s: unknown): s is NoteStat =>
   (s.dtMs === null || isNum(s.dtMs)) && typeof s.clean === 'boolean' && (s.firstTry === undefined || typeof s.firstTry === 'boolean') &&
   (s.grade === null || s.grade === 'perfect' || s.grade === 'great' || s.grade === 'good' || s.grade === 'close');
 const isInstrumentId = (v: unknown): v is InstrumentId => typeof v === 'string' && Object.hasOwn(INSTRUMENTS, v);
+/** Start value of the drumVolume setting: 60 % of the cap. */
+export const DRUM_VOLUME_DEFAULT = DRUM_VOLUME_CAP * 0.6;
+const clampDrumVolume = (v: number): number => Math.max(0, Math.min(DRUM_VOLUME_CAP, v));
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
 const isWeekly = (w: unknown): w is WeeklyEntry =>
@@ -139,7 +143,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {},
   };
 }
 
@@ -181,6 +185,8 @@ function load(storage: Storage | null): Data {
       if (typeof d.settings.marchClick === 'boolean') out.settings.marchClick = d.settings.marchClick;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
       if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
+      if (isNum(d.settings.drumVolume)) out.settings.drumVolume = clampDrumVolume(d.settings.drumVolume);
+      if (typeof d.settings.headphones === 'boolean') out.settings.headphones = d.settings.headphones;
       mergeFeatures(out.settings.features, d.settings.features);
     }
     if (isObj(d.practiceSeconds)) {
@@ -293,6 +299,8 @@ export function createStore(storage: Storage | null): Store {
       if (typeof p.marchClick === 'boolean') data.settings.marchClick = p.marchClick;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
       if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
+      if (p.drumVolume !== undefined && isNum(p.drumVolume)) data.settings.drumVolume = clampDrumVolume(p.drumVolume);
+      if (typeof p.headphones === 'boolean') data.settings.headphones = p.headphones;
       if (p.features) mergeFeatures(data.settings.features, p.features);
       if (p.goal && isValidGoal(p.goal)) data.goal = { ...p.goal };
       if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;

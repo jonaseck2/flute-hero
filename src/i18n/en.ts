@@ -127,6 +127,7 @@ export const en = {
     transpose: { label: 'Change key', help: 'Move a song up or down so it fits the recorder.' },
     marchDrills: { label: 'March drills', help: 'Drills for dotted and quick repeated notes.' },
     concert: { label: 'Concert', help: 'Record a full song and listen to it again.' },
+    fifeDrum: { label: 'Fife & drum', help: 'Field drums in Play along. They grow with your combo and step down on a miss.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {
@@ -237,4 +238,8 @@ export const en = {
   concertShared: 'Recording shared.',
   concertDownloaded: 'Recording saved to your downloads.',
   concertPrivate: 'Recordings stay on this device. Only Share sends one, to the app you choose.',
+  drumVolume: 'Drum volume',
+  drumHeadphones: 'I am wearing headphones',
+  drumHeadphonesNeed: 'Use headphones',
+  drumHeadphonesNote: 'The microphone hears the speaker. With headphones the drums cannot reach it.',
 };

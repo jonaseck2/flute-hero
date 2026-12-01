@@ -3,6 +3,7 @@ import { en } from '../i18n/en';
 import { el } from './dom';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { FEATURES, isOn } from '../features';
+import { DRUM_VOLUME_CAP, HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
 export function applyTheme(name: string): void {
@@ -52,7 +53,18 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
   const staff = el('input', { type: 'checkbox', testid: 'staff-default', id: 'staff-default', checked: s.staff });
   staff.addEventListener('change', () => store.setSettings({ staff: staff.checked }));
 
-  const featureRows = FEATURES.map((f) => {
+  const volume = el('input', { type: 'range', testid: 'drum-volume', id: 'drum-volume', min: '0', max: String(DRUM_VOLUME_CAP), step: String(DRUM_VOLUME_CAP / 20), value: String(s.drumVolume) });
+  volume.style.minHeight = '44px';
+  volume.addEventListener('input', () => store.setSettings({ drumVolume: Number(volume.value) }));
+  const phones = el('input', { type: 'checkbox', testid: 'drum-headphones', id: 'drum-headphones', checked: s.headphones });
+  phones.addEventListener('change', () => store.setSettings({ headphones: phones.checked }));
+  const drumExtras = [
+    el('label', { class: 'field', for: 'drum-volume' }, el('span', { text: en.drumVolume }), volume),
+    el('label', { class: 'check', for: 'drum-headphones' }, phones,
+      el('span', {}, el('span', { text: en.drumHeadphones }), el('small', { class: 'help', text: ` ${en.drumHeadphonesNote}` }))),
+  ];
+
+  const featureRows = FEATURES.flatMap((f) => {
     const box = el('input', { type: 'checkbox', testid: `feature-${f.id}`, id: `feature-${f.id}`, checked: s.features[f.id] });
     box.addEventListener('change', () => {
       store.setSettings({ features: { [f.id]: box.checked } });
@@ -63,8 +75,10 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
       openSettingsSheet(store, onChange);
       document.querySelector<HTMLElement>(`[data-testid="feature-${f.id}"]`)?.focus();
     });
-    return el('label', { class: 'check', for: `feature-${f.id}` }, box,
-      el('span', {}, el('span', { text: f.label }), el('small', { class: 'help', text: ` ${f.help}` })));
+    const label = f.id === 'fifeDrum' && HEADPHONES_REQUIRED ? `${f.label} - ${en.drumHeadphonesNeed.toLowerCase()}` : f.label;
+    const row = el('label', { class: 'check', for: `feature-${f.id}` }, box,
+      el('span', {}, el('span', { text: label }), el('small', { class: 'help', text: ` ${f.help}` })));
+    return f.id === 'fifeDrum' && s.features.fifeDrum ? [row, ...drumExtras] : [row];
   });
 
   const close = (): void => {

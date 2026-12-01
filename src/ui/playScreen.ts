@@ -3,6 +3,9 @@ import type { Store } from '../storage/store';
 import { NoteTracker, type TrackEvent } from '../audio/tracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, playMarchClick, SYNTH_LEAD_S } from '../audio/synth';
+import { startDrums, playRimClick, stopRimClicks } from '../audio/drumPlayer';
+import { DrumMask } from '../audio/drumMask';
+import { HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import { Practice } from '../game/practice';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
@@ -288,6 +291,9 @@ export function renderPlayScreen(
   let latencyS = 0;
   const loopCount = new LoopCounter();
   let marchClick: { stop(): void } | null = null;
+  let drums: { stop(): void } | null = null;
+  let rimMask: DrumMask | null = null;
+  let rimVolume = 0;
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
@@ -445,6 +451,11 @@ export function renderPlayScreen(
     synth = null;
     marchClick?.stop();
     marchClick = null;
+    drums?.stop();
+    drums = null;
+    rimMask = null;
+    rimVolume = 0;
+    stopRimClicks();
     releaseWake?.();
     releaseWake = null;
     clearTimeout(pressTimer);
@@ -512,15 +523,21 @@ export function renderPlayScreen(
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
     combo = new Combo();
     score = 0;
+    const st = store.getSettings();
+    const drumsOn = isOn(store, 'fifeDrum') && (!HEADPHONES_REQUIRED || st.headphones);
+    const drumMask = drumsOn && !st.headphones ? new DrumMask() : null;
+    if (drumMask) mic.setMask(drumMask);
     if (mode === 'practice') {
       practice = new Practice(active);
       ds.pos = firstBeat - LEAD_BEATS;
+      if (drumsOn) { rimMask = drumMask; rimVolume = st.drumVolume; }
     } else {
       const latencyMs = store.getSettings().latencyMs;
       latencyS = latencyMs / 1000;
       along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs });
       t0 = now() + LEAD_BEATS / bps() - firstBeat / bps();
       if (clickFeature && clickOn) startClick();
+      if (drumsOn) drums = startDrums({ song: active, tempo, startPerfS: t0, tier: () => combo.multiplier, volume: st.drumVolume, mask: drumMask });
       showScore();
     }
     phase = 'running';
@@ -584,6 +601,7 @@ export function renderPlayScreen(
       if (j.grade) popGrade(en.grades[j.grade], j.grade === 'close' ? CLOSE_INK : `hsl(${laneHue(j.expected)}, 95%, 88%)`);
     }
     if (resolved) {
+      if (practice && rimVolume > 0) playRimClick(rimVolume, rimMask);
       ds.status[j.index] = 'hit';
       ds.changedAt[j.index] = t;
       if (hintText.textContent !== en.drillFaster) {

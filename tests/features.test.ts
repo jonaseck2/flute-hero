@@ -16,18 +16,18 @@ function fake(init?: string): Storage {
   };
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
-  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert'];
+  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum'];
 
 describe('features', () => {
-  it('registers the fourteen ids, all on by default, each with label and help', () => {
+  it('registers the fifteen ids, all on by default except fifeDrum, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
-      expect(f.default).toBe(true);
+      expect(f.default).toBe(f.id !== 'fifeDrum');
       expect(f.label.length).toBeGreaterThan(0);
       expect(f.help.length).toBeGreaterThan(0);
     }
     const s = createStore(null);
-    for (const id of IDS) expect(isOn(s, id)).toBe(true);
+    for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum');
   });
 
   it('isOn follows setSettings and persists, merging partial updates', () => {
@@ -53,7 +53,7 @@ describe('features', () => {
   it('malformed features on load fall back to defaults', () => {
     for (const bad of ['"x"', '[1]', '7', 'null', '{"staff":"no","tone":0,"zzz":false}']) {
       const s = createStore(fake(`{"settings":{"staff":true,"latencyMs":0,"features":${bad}}}`));
-      for (const id of IDS) expect(isOn(s, id)).toBe(true);
+      for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum');
     }
     const s = createStore(fake('{"settings":{"staff":true,"latencyMs":0,"features":{"tone":false,"drills":"x"}}}'));
     expect(isOn(s, 'tone')).toBe(false);
