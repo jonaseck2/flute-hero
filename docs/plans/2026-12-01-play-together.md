@@ -129,11 +129,11 @@
 - `renderTogetherEnd(root, o: { song: Song; together: 'turns' | 'team' | 'duet'; players: Player[]; summaries: RunSummary[]; onAgain(): void })` — one block per player with initial, colour and `starRow(stars)`, visually hidden `player-stars-<i>`. Team: one block labelled `en.team`, test id `team-stars`. No score, no rank, no ordering by result (players keep list order).
 - `make-wav.ts` writes `<id>-turns.wav` (2 players, `TIMBRES.sopranoA` and `sopranoB`, `turnsPlan` at 100 % tempo) and `<id>-team.wav` (2 sopranos, +10 cents, jitter 20 ms), padded as `<id>-goal.wav` is. Playwright projects `together` and `team`, each with its own `testMatch`. The default projects ignore `together.spec.ts`.
 
-- [ ] Step 1: e2e tests: (a) project `together`: 2 players, Take turns, Easy → `player-stars-0` and `player-stars-1` each ≥ 2, and `turn-countdown-1` was visible during phrase A; (b) project `team`: Team → `team-stars` ≥ 2; (c) project `clean`: with `playTogether` off, `together-turns` and `players-open` are absent; (d) project `clean`: after a Take-turns run, `localStorage` `runs` for the song is unchanged (solo leaderboard untouched).
-- [ ] Step 2: `npm run gate` — FAIL on the new specs.
-- [ ] Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove (a) reaches its path: route every frame to player 0 in `TurnsSession` (copy first), confirm (a) fails, restore from the copy.
-- [ ] Step 5: browser check at 360×740 with 2, 3 and 4 players (columns, compact columns, badges). Screenshot each.
-- [ ] Step 6: Commit `feat: together screen and end screen for take turns and team`.
+- [x] Step 1: e2e tests: (a) project `together`: 2 players, Take turns, Easy → `player-stars-0` and `player-stars-1` each ≥ 2, and `turn-countdown-1` was visible during phrase A; (b) project `team`: Team → `team-stars` ≥ 2; (c) project `clean`: with `playTogether` off, `together-turns` and `players-open` are absent; (d) project `clean`: after a Take-turns run, `localStorage` `runs` for the song is unchanged (solo leaderboard untouched).
+- [x] Step 2: `npm run gate` — FAIL on the new specs.
+- [x] Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove (a) reaches its path: route every frame to player 0 in `TurnsSession` (copy first), confirm (a) fails, restore from the copy.
+- [x] Step 5: browser check at 360×740 with 2, 3 and 4 players (columns, compact columns, badges). Screenshot each.
+- [x] Step 6: Commit `feat: together screen and end screen for take turns and team`.
 
 ### Task 6: Duet spike — score-informed judge and the synthetic gap table
 

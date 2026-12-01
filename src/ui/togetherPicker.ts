@@ -1,11 +1,12 @@
 import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
-import { el, showToast } from './dom';
+import { el } from './dom';
 import type { Song } from '../song/types';
 import type { Level } from '../game/levels';
 import { isOn } from '../features';
 import { maxPlayers, type Together } from './togetherLayout';
 import { openPlayersSheet } from './playersSheet';
+import { renderTogetherScreen } from './togetherScreen';
 
 /** Highest Duet part count that meets the spec bar. Task 6 sets it from the gap table. 0 = no Duet. */
 export const DUET_MAX_PARTS = 0;
@@ -20,9 +21,9 @@ function begin(): Together {
   return current;
 }
 
-/** Start hands over to the together screen. Task 5 replaces this body with `renderTogetherScreen`. */
-export function startTogether(_root: HTMLElement, _store: Store, _song: Song, _together: Exclude<Together, 'solo'>, _level: Level, _tempo: number): void {
-  showToast(en.togetherSoon);
+/** Start hands over to the together screen, which cleans itself up when the router replaces it. */
+export function startTogether(root: HTMLElement, store: Store, song: Song, together: Exclude<Together, 'solo'>, level: Level, tempo: number): void {
+  renderTogetherScreen(root, store, song, together, level, tempo);
 }
 
 export type TogetherPicker = { node: HTMLElement; mode(): Together };

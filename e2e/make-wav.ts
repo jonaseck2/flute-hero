@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
-import { renderPerformance, LEAD_S } from '../tests/helpers/virtualPlayer';
+import { renderPerformance, mixParts, TIMBRES, LEAD_S } from '../tests/helpers/virtualPlayer';
+import { playerSong, turnsPlan } from '../src/game/turns';
 import { drill } from './drill-fixture';
 import { INSTRUMENTS, fitSong } from '../src/song/instruments';
 import { writeMidi } from '../tests/helpers/writeMidi';
@@ -68,6 +69,27 @@ writeFileSync(`test-results/fixtures/${testSong.id}-alto.wav`, wav(pcm16(renderP
 const padS = (4 * 60) / testSong.bpm - LEAD_S;
 const padded = new Int16Array(Math.round(padS * RATE) + pcm.length);
 padded.set(pcm, Math.round(padS * RATE));
+// Play together (projects 'together' and 'team'), at tempo 100 %. Take turns: two sopranos with different timbres, each
+// playing their own phrases, summed on one signal. Team: two sopranos 10 cents apart, both with 20 ms jitter.
+// Both are padded so beat 0 lands LEAD_BEATS - firstBeat beats after Start, as the together screen schedules it.
+{
+  const padFor = (firstBeat: number): number => Math.max(0, Math.round(((4 - firstBeat) * 60 / testSong.bpm - LEAD_S) * RATE));
+  const padWith = (buf: Float32Array, firstBeat: number): Int16Array => {
+    const pad = padFor(firstBeat);
+    const out = new Int16Array(pad + buf.length);
+    out.set(pcm16(buf), pad);
+    return out;
+  };
+  const plan = turnsPlan(testSong, 2, 1);
+  const turnsMix = mixParts([0, 1].map((p) => renderPerformance(playerSong(plan, p, INSTRUMENTS.soprano).song, {
+    sampleRate: RATE, harmonics: TIMBRES[p === 0 ? 'sopranoA' : 'sopranoB'], seed: 11 + p,
+  })));
+  writeFileSync(`test-results/fixtures/${testSong.id}-turns.wav`, wav(padWith(turnsMix, plan.song.notes[0]?.beat ?? 0)));
+  const teamMix = mixParts([0, 10].map((cents, p) => renderPerformance(testSong, {
+    sampleRate: RATE, centsOffset: cents, jitterMs: 20, harmonics: TIMBRES[p === 0 ? 'sopranoA' : 'sopranoB'], seed: 21 + p,
+  })));
+  writeFileSync(`test-results/fixtures/${testSong.id}-team.wav`, wav(padWith(teamMix, testSong.notes[0]?.beat ?? 0)));
+}
 // Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
 writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
 writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));

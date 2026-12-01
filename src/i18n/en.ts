@@ -360,5 +360,5 @@ export const en = {
   playerYou: 'You',
   togetherLimit: (n: number) => `At most ${n} players in this mode.`,
   yourTurnIn: (bars: number) => (bars === 1 ? 'Your turn in 1 bar' : `Your turn in ${bars} bars`),
-  togetherSoon: 'Playing together is coming soon.',
+  nextUp: (initial: string) => `Next: ${initial}`,
 };
