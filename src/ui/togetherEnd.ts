@@ -28,7 +28,7 @@ export function renderTogetherEnd(
   root.replaceChildren(
     el('section', { class: 'end together-end' },
       el('p', { class: 'end-song', text: o.song.title }),
-      el('p', { class: 'end-mode', text: o.together === 'team' ? en.togetherTeam : en.togetherTurns }),
+      el('p', { class: 'end-mode', text: o.together === 'team' ? en.togetherTeam : o.together === 'duet' ? en.togetherDuet : en.togetherTurns }),
       el('div', { class: 'tg-end-blocks' }, ...blocks),
       el('div', { class: 'end-spacer' }),
       el('div', { class: 'end-actions' }, again, el('a', { class: 'btn ghost', href: '#/', text: en.toSongs }))));

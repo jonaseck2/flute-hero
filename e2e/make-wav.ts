@@ -1,9 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
 import { renderPerformance, mixParts, TIMBRES, LEAD_S } from '../tests/helpers/virtualPlayer';
+import { harmonyParts } from '../src/duet/harmony';
 import { playerSong, turnsPlan } from '../src/game/turns';
 import { drill } from './drill-fixture';
-import { INSTRUMENTS, fitSong } from '../src/song/instruments';
+import { INSTRUMENTS, fitOctaves, fitSong } from '../src/song/instruments';
 import { writeMidi } from '../tests/helpers/writeMidi';
 import { writeMusicXml } from '../tests/helpers/writeMusicXml';
 import { drumHits, mixHits, renderVoices, type Tier } from '../src/audio/drums';
@@ -89,6 +90,16 @@ padded.set(pcm, Math.round(padS * RATE));
     sampleRate: RATE, centsOffset: cents, jitterMs: 20, harmonics: TIMBRES[p === 0 ? 'sopranoA' : 'sopranoB'], seed: 21 + p,
   })));
   writeFileSync(`test-results/fixtures/${testSong.id}-team.wav`, wav(padWith(teamMix, testSong.notes[0]?.beat ?? 0)));
+  // Duet (project 'duet'): two parts from harmonyParts, soprano and alto, the alto 6 dB down, both at tempo 100 %.
+  const duetParts = harmonyParts(testSong, 2);
+  const duetSeats = [{ inst: 'soprano', timbre: 'sopranoA', db: 0 }, { inst: 'alto', timbre: 'alto', db: -6 }] as const;
+  const duetMix = mixParts(duetSeats.map((x, p) => {
+    const a = renderPerformance(fitOctaves(duetParts[p]!, INSTRUMENTS[x.inst]).song, {
+      sampleRate: RATE, instrument: x.inst, harmonics: TIMBRES[x.timbre], jitterMs: 20, centsOffset: p * 6 - 3, seed: 31 + p,
+    });
+    return a.map((v) => v * 10 ** (x.db / 20));
+  }));
+  writeFileSync(`test-results/fixtures/${testSong.id}-duet.wav`, wav(padWith(duetMix, testSong.notes[0]?.beat ?? 0)));
 }
 // Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
 writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));

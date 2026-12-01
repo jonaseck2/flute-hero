@@ -28,7 +28,7 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'easyVersion', ...en.features.easyVersion, default: false, parked: true },
   { id: 'playTogether', ...en.features.playTogether, default: true },
   // Off until the Duet spike and judge pass (play-together plan, Tasks 6 and 7).
-  { id: 'duetParts', ...en.features.duetParts, default: false },
+  { id: 'duetParts', ...en.features.duetParts, default: true },
   { id: 'secondHarmony', ...en.features.secondHarmony, default: true },
   { id: 'followTempo', ...en.features.followTempo, default: true },
 ];

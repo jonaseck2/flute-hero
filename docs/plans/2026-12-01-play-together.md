@@ -179,10 +179,10 @@
 - `duetParts` default flips to true in this task, because Tasks 6 and 7 passed.
 - `make-wav.ts` writes `<id>-duet.wav`: 2 parts from `harmonyParts`, soprano and alto, the alto at −6 dB. Playwright project `duet`.
 
-- [ ] Step 1: e2e: project `duet`, 2 players, Duet → `player-stars-0` and `player-stars-1` each ≥ 2. Project `clean`: with `duetParts` off, `together-duet` is absent. Unit: `duetParts` default true.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove the e2e reaches the judge: drop part 2 from the WAV (copy `make-wav.ts` first), confirm `player-stars-1` falls below 2, restore from the copy.
-- [ ] Step 5: browser check at 360×740 with 2 and `DUET_MAX_PARTS` players. Screenshot.
-- [ ] Step 6: Commit `feat: duet parts on the together screen`.
+- [x] Step 1: e2e: project `duet`, 2 players, Duet → `player-stars-0` and `player-stars-1` each ≥ 2. Project `clean`: with `duetParts` off, `together-duet` is absent. Unit: `duetParts` default true.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove the e2e reaches the judge: drop part 2 from the WAV (copy `make-wav.ts` first), confirm `player-stars-1` falls below 2, restore from the copy.
+- [x] Step 5: browser check at 360×740 with 2 and `DUET_MAX_PARTS` players. Screenshot.
+- [x] Step 6: Commit `feat: duet parts on the together screen`.
 
 ### Task 10: Second harmony — the app plays the melody, speaker gap table
 

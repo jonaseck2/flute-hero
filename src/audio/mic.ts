@@ -3,7 +3,11 @@ import type { DrumMask } from './drumMask';
 import { en } from '../i18n/en';
 import { SOPRANO } from '../song/instruments';
 
-export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; setMask(mask: DrumMask | null): void; close(): void };
+export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; setMask(mask: DrumMask | null): void;
+  /** Raw time-domain buffers of `fftSize` samples (4096) from a second analyser on the same source, one per animation frame. */
+  buffers(fftSize: 4096, cb: (buf: Float32Array, sampleRate: number, t: number) => void): () => void;
+  close(): void;
+};
 
 /**
  * Opens the microphone with all browser processing off (spike settings). Call from a user gesture.
@@ -21,6 +25,10 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
   src.connect(an);
   const buf = new Float32Array(an.fftSize);
   const subs = new Set<(f: AnalysedFrame) => void>();
+  const bufSubs = new Set<(buf: Float32Array, sampleRate: number, t: number) => void>();
+  // The wide analyser exists only while someone listens for buffers.
+  let wide: AnalyserNode | null = null;
+  let wideBuf: Float32Array<ArrayBuffer> | null = null;
   let raf = 0;
   let closed = false;
   let mask: DrumMask | null = null;
@@ -32,6 +40,10 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
     const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined);
     mask?.prune(performance.now() / 1000 - 1);
     subs.forEach((cb) => cb(f));
+    if (wide && wideBuf && bufSubs.size > 0) {
+      wide.getFloatTimeDomainData(wideBuf);
+      bufSubs.forEach((cb) => cb(wideBuf!, ctx.sampleRate, now));
+    }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
@@ -42,6 +54,17 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
       subs.add(cb);
       return () => subs.delete(cb);
     },
+    buffers(fftSize, cb) {
+      if (!wide) {
+        wide = ctx.createAnalyser();
+        wide.fftSize = fftSize;
+        wide.smoothingTimeConstant = 0;
+        src.connect(wide);
+        wideBuf = new Float32Array(fftSize);
+      }
+      bufSubs.add(cb);
+      return () => bufSubs.delete(cb);
+    },
     setMask(m) {
       mask = m;
     },
@@ -50,6 +73,7 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
       closed = true;
       cancelAnimationFrame(raf);
       subs.clear();
+      bufSubs.clear();
       stream.getTracks().forEach((t) => t.stop());
       void ctx.close().catch(() => undefined);
     },

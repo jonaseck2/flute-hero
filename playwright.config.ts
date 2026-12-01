@@ -30,8 +30,8 @@ export default defineConfig({
     {
       name: 'clean',
       testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts|practice-wait\.spec\.ts|drums\.spec\.ts|progression(-ear)?\.spec\.ts/,
-      // together.spec.ts: the @together and @team tests need their own microphone; the others run here.
-      grepInvert: /@together|@team/,
+      // together.spec.ts: the @together, @team and @duet tests need their own microphone; the others run here.
+      grepInvert: /@together|@team|@duet/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`] } },
     },
     {
@@ -80,6 +80,12 @@ export default defineConfig({
       testMatch: /together\.spec\.ts/,
       grep: /@team/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-team.wav`] } },
+    },
+    {
+      name: 'duet',
+      testMatch: /together\.spec\.ts/,
+      grep: /@duet/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-duet.wav`] } },
     },
     {
       name: 'tenor',

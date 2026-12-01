@@ -7,7 +7,7 @@ import { fixture } from './fixture';
 const KEY = 'flute-hero.v1';
 const RUN_MS = (fixture.seconds * 3 + 30) * 1000;
 
-async function twoPlayers(page: Page, mode: 'turns' | 'team'): Promise<void> {
+async function twoPlayers(page: Page, mode: 'turns' | 'team' | 'duet'): Promise<void> {
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
   await page.getByTestId(`together-${mode}`).click();
@@ -33,6 +33,25 @@ test('@team Team, 2 players: one team score of at least 2 stars', async ({ page 
   await page.getByTestId('start').click();
   await expect(page.getByTestId('team-stars')).toBeAttached({ timeout: RUN_MS });
   expect(Number(await page.getByTestId('team-stars').textContent())).toBeGreaterThanOrEqual(2);
+});
+
+test('@duet Duet, 2 players: each plays their own part and gets at least 2 stars', async ({ page }) => {
+  await twoPlayers(page, 'duet');
+  await page.getByTestId('start').click();
+  await expect(page.getByTestId('player-stars-0')).toBeAttached({ timeout: RUN_MS });
+  for (const i of [0, 1]) {
+    expect(Number(await page.getByTestId(`player-stars-${i}`).textContent())).toBeGreaterThanOrEqual(2);
+  }
+});
+
+test('with duetParts off there is no Duet option', async ({ page }) => {
+  await page.addInitScript((k) => {
+    const v = JSON.parse(localStorage.getItem(k) ?? '{}');
+    localStorage.setItem(k, JSON.stringify({ ...v, settings: { ...(v.settings ?? {}), features: { ...(v.settings?.features ?? {}), duetParts: false } } }));
+  }, KEY);
+  await page.goto(`/#/play/${fixture.id}`);
+  await expect(page.getByTestId('together-turns')).toBeVisible();
+  await expect(page.getByTestId('together-duet')).toHaveCount(0);
 });
 
 test('with playTogether off there is no picker and no players sheet', async ({ page }) => {

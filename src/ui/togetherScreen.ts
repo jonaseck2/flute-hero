@@ -13,6 +13,9 @@ import { latencyAfterRun } from '../game/progress';
 import { statsOfRun, type RunJudgement } from '../game/runStats';
 import { barsUntilTurn, countInBars, playerSong, turnsPlan, TurnsSession, type TurnsPlan } from '../game/turns';
 import { TeamSession, teamInstrument } from '../game/team';
+import { DuetSession } from '../duet/session';
+import { harmonyParts } from '../duet/harmony';
+import { DUET_MAX_PARTS, FRAME_N } from '../duet/duetConfig';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, type DrawState, type LaneViewOpts } from './lanes';
@@ -44,19 +47,25 @@ export function renderTogetherScreen(
   songFitShift = 0,
 ): () => void {
   const isTurns = together === 'turns';
+  const isDuet = together === 'duet';
+  /** Turns and Duet show one coloured column per player, with that player's initial. */
+  const perPlayer = isTurns || isDuet;
   const all = store.getPlayers();
-  const players = isTurns ? all.slice(0, MAX_PLAYERS) : all;
+  const players = isDuet ? all.slice(0, DUET_MAX_PARTS) : isTurns ? all.slice(0, MAX_PLAYERS) : all;
   const insts = players.map((p) => INSTRUMENTS[p.instrument]);
   const spec = LEVELS[level];
   const bpb = (song.timeSig[0] * 4) / song.timeSig[1];
   const bps = (song.bpm * tempo) / 60;
   const plan: TurnsPlan | null = isTurns ? turnsPlan(song, players.length, tempo) : null;
-  const teamSong = isTurns ? null : fitOctaves(song, insts[0]!).song;
-  const playSongOf = plan?.song ?? teamSong!;
+  const duetParts = isDuet ? harmonyParts(song, players.length).slice(0, players.length) : null;
+  const duetFitted = duetParts ? duetParts.map((p, i) => fitOctaves(p, insts[i]!).song) : null;
+  const teamSong = isTurns || isDuet ? null : fitOctaves(song, insts[0]!).song;
+  const playSongOf = plan?.song ?? duetFitted?.[0] ?? teamSong!;
   const firstBeat = playSongOf.notes[0]?.beat ?? 0;
   const width = root.getBoundingClientRect().width || window.innerWidth;
   const layout = isTurns ? columnLayout(players.length, width) : ({ kind: 'badges' } as const);
-  const columns = isTurns && layout.kind === 'columns';
+  // Duet keeps columns at any count: every player plays at once, so every player needs a column.
+  const columns = isDuet || (isTurns && layout.kind === 'columns');
   const compact = players.length >= 3;
 
   // ---- DOM
@@ -73,15 +82,16 @@ export function renderTogetherScreen(
     comboOuts.push(combo);
     combos.push(new Combo());
     const head = el('div', { class: 'tg-head' },
-      el('span', { class: 'tg-dot', style: `background:hsl(${hue ?? HUE_FALLBACK},75%,62%)`, text: isTurns ? players[i]!.initial : '' }),
-      el('span', { class: 'tg-name', text: isTurns ? '' : en.team }), combo);
+      el('span', { class: 'tg-dot', style: `background:hsl(${hue ?? HUE_FALLBACK},75%,62%)`, text: perPlayer ? players[i]!.initial : '' }),
+      el('span', { class: 'tg-name', text: perPlayer ? '' : en.team }), combo);
     const cd = el('div', { class: 'turn-countdown', testid: `turn-countdown-${i}`, hidden: true });
     countdowns.push(cd);
     const stage = el('div', { class: 'tg-stage' }, canvas, cd);
     const col = el('div', { class: 'tg-col', style: hue === undefined ? undefined : `--hue:${hue}` }, head, stage);
     colEls.push(col);
   };
-  if (columns) players.forEach((p, i) => { const ps = playerSong(plan!, i, insts[i]!); mkCol(ps.song.notes, ps.song, p.hue, i); });
+  if (isDuet) players.forEach((p, i) => mkCol(duetFitted![i]!.notes, duetFitted![i]!, p.hue, i));
+  else if (columns) players.forEach((p, i) => { const ps = playerSong(plan!, i, insts[i]!); mkCol(ps.song.notes, ps.song, p.hue, i); });
   else if (isTurns) mkCol(plan!.song.notes, plan!.song, players[0]!.hue, 0);
   else mkCol(teamSong!.notes, teamSong!, undefined, 0);
   // Badge layout: one column, a strip of player badges (the next one pulses during a count-in).
@@ -112,6 +122,7 @@ export function renderTogetherScreen(
   let releaseWake: (() => void) | null = null;
   let turns: TurnsSession | null = null;
   let team: TeamSession | null = null;
+  let duet: DuetSession | null = null;
   let t0 = 0;
   let raf = 0;
   let finishAt = 0;
@@ -192,11 +203,11 @@ export function renderTogetherScreen(
   // ---- finish: records per player (Team under 'team'), then the end screen
   function finish(): void {
     running = false;
-    const summaries: RunSummary[] = isTurns ? turns!.summaries() : [team!.summary()];
+    const summaries: RunSummary[] = turns ? turns.summaries() : duet ? duet.summaries() : [team!.summary()];
     stopAudio();
     const date = localIsoDate(new Date());
     summaries.forEach((s, p) => {
-      store.recordTogetherRun(song.id, level, isTurns ? players[p]!.id : 'team', {
+      store.recordTogetherRun(song.id, level, perPlayer ? players[p]!.id : 'team', {
         score: s.score, stars: s.stars, date,
         perfect: s.grades.filter((g) => g === 'perfect').length,
         great: s.grades.filter((g) => g === 'great').length,
@@ -226,7 +237,7 @@ export function renderTogetherScreen(
     ro.disconnect();
     renderTogetherEnd(root, {
       song, together, players, summaries,
-      onAgain: () => { cleanupRef.current = renderTogetherScreen(root, store, song, together, level, tempo); },
+      onAgain: () => { cleanupRef.current = renderTogetherScreen(root, store, song, together, level, tempo, songFitShift); },
     });
   }
 
@@ -238,7 +249,7 @@ export function renderTogetherScreen(
     if (running) {
       const st = t - t0;
       const pos = st * bps;
-      const missed = turns ? turns.tick(t - 0.1) : team ? [{ player: 0, missed: team.tick(t - 0.1) }] : [];
+      const missed = turns ? turns.tick(t - 0.1) : duet ? duet.tick(t - 0.1).map((m) => ({ player: m.part, missed: m.missed })) : team ? [{ player: 0, missed: team.tick(t - 0.1) }] : [];
       for (const m of missed) if (m.missed.length > 0) onMissed(m.player, m.missed);
       const active = turns ? turns.activePlayer(t) : 0;
       const countInBeats = plan ? countInBars(song, tempo) * bpb : 0;
@@ -247,7 +258,7 @@ export function renderTogetherScreen(
       if (plan) plan.handovers.forEach((h, j) => { if (pos >= h && pos < h + countInBeats) next = (j + 1) % players.length; });
       const lead = pos < firstBeat;
       cols.forEach((c, k) => {
-        const mine = !columns || k === active;
+        const mine = !columns || isDuet || k === active;
         c.ds.pos = pos;
         c.ds.now = t;
         c.ds.current = -1;
@@ -258,10 +269,10 @@ export function renderTogetherScreen(
         }
       });
       colEls.forEach((ce, k) => {
-        ce.classList.toggle('tg-idle', columns && k !== active);
+        ce.classList.toggle('tg-idle', columns && !isDuet && k !== active);
         ce.classList.toggle('tg-next', columns && k === next);
       });
-      if (columns) {
+      if (columns && plan) {
         countdowns.forEach((cd, k) => {
           const bars = k === active ? null : barsUntilTurn(plan!, k, pos);
           cd.hidden = bars === null;
@@ -275,7 +286,7 @@ export function renderTogetherScreen(
       if (!columns && isTurns) cols[0]!.opts.tintHue = players[active]!.hue;
       hint.hidden = !lead && next < 0;
       hint.textContent = next >= 0 ? en.nextUp(players[next]!.initial) : en.getReady;
-      const done = turns ? turns.done(t - 0.1) : team!.done(t - 0.1);
+      const done = turns ? turns.done(t - 0.1) : duet ? duet.done(t - 0.1) : team!.done(t - 0.1);
       if (done && !finishAt) finishAt = t + 0.9;
       // Count-in clicks for the next handover start a second ahead (one audio context at a time).
       if (plan && clicked < plan.handovers.length) {
@@ -301,20 +312,25 @@ export function renderTogetherScreen(
   void (async () => {
     try {
       const sessionRef: { cur: TurnsSession | null } = { cur: null };
-      mic = await openMic(isTurns ? (t) => (sessionRef.cur ? sessionRef.cur.instrumentAt(t) : insts[0]!) : teamInstrument(insts));
+      mic = await openMic(isDuet ? insts[0]! : isTurns ? (t) => (sessionRef.cur ? sessionRef.cur.instrumentAt(t) : insts[0]!) : teamInstrument(insts));
       if (disposed) return stopAudio();
       releaseWake = holdWakeLock();
       const opts = { perfectMs: spec.perfectMs, latencyMs: store.getSettings().latencyMs };
       t0 = now() + (LEAD_BEATS - firstBeat) / bps;
       if (isTurns) turns = sessionRef.cur = new TurnsSession(plan!, insts, tempo, opts, t0);
+      else if (isDuet) duet = new DuetSession(duetParts!, insts, tempo, opts, t0);
       else team = new TeamSession(song, insts, tempo, opts, t0);
       clicks.push(playMarchClick(song.bpm * tempo, LEAD_BEATS, barLength(song.timeSig), undefined, 0));
       running = true;
       clock.start(now());
-      unsub = mic.frames((f) => {
-        if (turns) for (const r of turns.push(f)) onJudgement(r.player, r.j);
-        else if (team) for (const j of team.push(f)) onJudgement(0, j);
-      });
+      if (duet) {
+        unsub = mic.buffers(FRAME_N, (buf, rate, ft) => { for (const r of duet!.push(buf, rate, ft)) onJudgement(r.part, r.j); });
+      } else {
+        unsub = mic.frames((f) => {
+          if (turns) for (const r of turns.push(f)) onJudgement(r.player, r.j);
+          else if (team) for (const j of team.push(f)) onJudgement(0, j);
+        });
+      }
     } catch (err) {
       micError.textContent = micErrorMessage(err);
       micError.hidden = false;
