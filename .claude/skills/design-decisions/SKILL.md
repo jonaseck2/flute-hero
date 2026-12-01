@@ -39,3 +39,15 @@ Each row: decision, why, cost if wrong. All were "my call, 2026-12-01, revisit" 
 - **Wilhelmus is dropped** (ruling) until the song model supports meter changes. Why: its mixed meter breaks bar features. Cost: one anthem missing.
 - **LIBRARY_SOURCES rule.** Every library song added from 2026-12-01 carries a `LIBRARY_SOURCES` entry (URL, edition, page, date transcribed) citing an opened, readable public-domain source. A tune without one stays out. Not found, so not added: Reveille, Love Forever, Marcha Real. Citations name the transcription actually read (an ABC file), not the book behind it.
 - **Parked minors.** F#/Gb spelling can differ between a drill and play when signs oppose (pitch is identical). A milestone reached and lost before a list render is not stored. `goalMilestones` keys of unknown song ids are not purged. The click assumes zero output latency.
+
+## Fife & drum (2026-12-01)
+
+- **Drum tier follows the combo** (`Combo.multiplier`). Why: one streak concept, and a miss already steps down one tier and stops at x1, so the drums never go silent. Tier is read per bar, because a pattern cut mid-bar sounds wrong. Tempo is fixed when the run starts.
+- **Default off** (toggle `fifeDrum`). Why: speaker drums reach the microphone, and a rough feature must never block the rest.
+- **Fallback is cap, else headphones.** Why: the volume cap (0.125) is the highest level the gap test passes. If no level passed, drums would play only with the headphones toggle on. -10 dB passed, so `HEADPHONES_REQUIRED` is false and the toggle only turns masking off.
+- **Rejected: OfflineAudioContext in tests.** Why: it is absent in Node, and a second render path can drift from the app. Voices are pre-rendered PCM that the test and the app both play. Revisit if a test must run in a browser only.
+- **Rejected: browser echo cancellation.** Why: it also removes the recorder's own tone.
+- **Keep the 30 ms mask on although synthesis shows no gain at -10 dB or lower** (ruling). Why: a real speaker adds room reverb and phone gain control, which synthesis cannot reach. Cost if wrong: +17 ms onset lag p50 on notes that coincide with a drum. Revisit with the kids' phone test.
+- **Tasks 1 and 2 ran in parallel and share `DRUM_MASK_MS`** (ruling). Why: disjoint files, and the controller reconciles one constant. Cost: one merge.
+- **`getOutputTimestamp` already includes output latency** (ruling), so the mask time adds none to it. The fallback adds `outputLatency + baseLatency`. Cost if wrong: mask offset by one output latency. The phone test settles it.
+- **Cap 0.125 and default volume 0.6 x cap.** Why: 0.125 is the -10 dB pass level at 0 dB speaker loss. Cost if wrong: drums too quiet on a phone speaker, or too loud if speaker loss is below 0 dB. The kids test it.

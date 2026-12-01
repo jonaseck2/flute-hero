@@ -13,12 +13,12 @@ _Actively building. Link the active plan._
 - [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md). Merged and live 2026-12-01; awaiting the kids' real-recorder check.
 - [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). Merged and live 2026-12-01; awaiting the kids' real alto and tenor check before close-out.
 - [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). Merging 2026-12-01; awaiting the parent's phone checks (enter and pin a song, `.mxl` import, concert share) and the kids' march-click try.
+- [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). Merging 2026-12-01; awaiting the kids' phone test (drum-to-recorder ratio at the mic, extra or missed notes).
 
 ## Next
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). After goals.
 - [Path & Explorer progression](plans/2026-12-01-progression.md) — skill map, guided stations, placement check, challenge cards, ear mode. Spec [here](plans/2026-12-01-progression-design.md). After goals.
 - [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).

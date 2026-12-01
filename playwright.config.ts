@@ -28,7 +28,7 @@ export default defineConfig({
   projects: [
     {
       name: 'clean',
-      testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts/,
+      testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts|drums\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`] } },
     },
     {
@@ -45,6 +45,11 @@ export default defineConfig({
       name: 'drill',
       testMatch: /drill-song\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-drill.wav`] } },
+    },
+    {
+      name: 'drums',
+      testMatch: /drums\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-drums.wav`] } },
     },
     {
       name: 'tenor',
