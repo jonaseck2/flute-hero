@@ -20,6 +20,8 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
+- [The British Grenadiers (song) and a large fingering chart](plans/2026-12-01-grenadiers-song-big-fingering.md) — the kids' song version beside the fife version; the next note's fingering drawn large and dimmed on the right of the lanes.
+
 
 - [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
