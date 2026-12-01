@@ -20,15 +20,21 @@ const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'th
   'easyVersion'];
 
 describe('features', () => {
-  it('registers the sixteen ids, all on by default except fifeDrum, each with label and help', () => {
+  it('registers the ids, all on by default except fifeDrum and the parked easyVersion, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
-      expect(f.default).toBe(f.id !== 'fifeDrum');
+      expect(f.default).toBe(f.id !== 'fifeDrum' && f.id !== 'easyVersion');
       expect(f.label.length).toBeGreaterThan(0);
       expect(f.help.length).toBeGreaterThan(0);
     }
     const s = createStore(null);
-    for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum');
+    for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum' && id !== 'easyVersion');
+  });
+
+  it('a parked feature stays off even when an old install stored it on', () => {
+    const s = createStore(fake(JSON.stringify({ settings: { features: { easyVersion: true } } })));
+    expect(s.getSettings().features.easyVersion).toBe(true);
+    expect(isOn(s, 'easyVersion')).toBe(false);
   });
 
   it('isOn follows setSettings and persists, merging partial updates', () => {
@@ -54,7 +60,7 @@ describe('features', () => {
   it('malformed features on load fall back to defaults', () => {
     for (const bad of ['"x"', '[1]', '7', 'null', '{"staff":"no","tone":0,"zzz":false}']) {
       const s = createStore(fake(`{"settings":{"staff":true,"latencyMs":0,"features":${bad}}}`));
-      for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum');
+      for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum' && id !== 'easyVersion');
     }
     const s = createStore(fake('{"settings":{"staff":true,"latencyMs":0,"features":{"tone":false,"drills":"x"}}}'));
     expect(isOn(s, 'tone')).toBe(false);
