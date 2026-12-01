@@ -74,7 +74,12 @@ export function hardestBars(song: Song, grades: (Grade | null)[], bars = 4): { f
 }
 
 export type GradedJudgement = Judgement & { grade: Grade | null; points: number; multiplier: number };
-export type PlayAlongOptions = { perfectMs: number; latencyMs: number };
+export type PlayAlongOptions = {
+  perfectMs: number;
+  latencyMs: number;
+  /** Pitch distance modulo 12: a player an octave off still hits. Team uses it. Default false. */
+  octaveFold?: boolean;
+};
 export type RunSummary = Result & {
   score: number;
   bestCombo: number;

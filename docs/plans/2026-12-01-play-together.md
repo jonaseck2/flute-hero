@@ -95,10 +95,10 @@
 - `class TeamSession { constructor(song: Song, insts: Instrument[], tempo: number, opts: PlayAlongOptions, t0: number); readonly instrument: Instrument; push(f: AnalysedFrame): GradedJudgement[]; tick(t: number): number[]; done(t: number): boolean; summary(): RunSummary }` — one tracker (`range: instrument.range`) and one `PlayAlong` with `octaveFold: true` over player 1's fitted song.
 - `playTeamOffline(song, insts, audio, sampleRate, level): RunSummary`.
 
-- [ ] Step 1: failing tests: `octaveFold` on → an onset 12 semitones above the expected note is a hit, and off → it is not; a neighbour 1 semitone off stays Close with fold on; `teamInstrument([SOPRANO, TENOR])` has `fmin` 240 and `fmax` 2600. Closed loop (same 4 songs): `team 2 sopranos detuned` (+10 cents on one, `jitterMs` 20, different seeds and timbres), `team soprano + tenor`, `team soprano + alto` (alto at `fitOctaves`), `team 6 players` (summed, each with its own seed). Assert for each case: ≥ 95 % of notes first-try, 0 missed notes, at most 1 wrong judgement per song. Print a row per case.
-- [ ] Step 2: run — FAIL. Step 3: implement.
-- [ ] Step 4: if `team 2 sopranos detuned` fails, find the cause (systematic-debugging) before changing anything. Do not loosen the bar. Record the cause and the fix in the task report. Prove `octaveFold` is exercised: turn it off in `TeamSession` (copy first), confirm `team soprano + tenor` fails, restore from the copy.
-- [ ] Step 5: `npm run gate` — exit 0. Commit `feat: team session with octave-tolerant judging and closed loop`.
+- [x] Step 1: failing tests: `octaveFold` on → an onset 12 semitones above the expected note is a hit, and off → it is not; a neighbour 1 semitone off stays Close with fold on; `teamInstrument([SOPRANO, TENOR])` has `fmin` 240 and `fmax` 2600. Closed loop (same 4 songs): `team 2 sopranos detuned` (+10 cents on one, `jitterMs` 20, different seeds and timbres), `team soprano + tenor`, `team soprano + alto` (alto at `fitOctaves`), `team 6 players` (summed, each with its own seed). Assert for each case: ≥ 95 % of notes first-try, 0 missed notes, at most 1 wrong judgement per song. Print a row per case.
+- [x] Step 2: run — FAIL. Step 3: implement.
+- [x] Step 4: if `team 2 sopranos detuned` fails, find the cause (systematic-debugging) before changing anything. Do not loosen the bar. Record the cause and the fix in the task report. Prove `octaveFold` is exercised: turn it off in `TeamSession` (copy first), confirm `team soprano + tenor` fails, restore from the copy.
+- [x] Step 5: `npm run gate` — exit 0. Commit `feat: team session with octave-tolerant judging and closed loop`.
 
 ### Task 4: Mode picker, players sheet and the column layout
 

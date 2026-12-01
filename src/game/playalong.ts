@@ -5,6 +5,8 @@ import { Combo, POINTS, gradeTiming, masteryOf, type Grade, type GradedJudgement
 
 const WINDOW_S = 0.25;
 const CLOSE_S = 0.4;
+/** Team: a due note still unresolved this long after its time counts as hit when its pitch is sounding. */
+const SUSTAIN_S = 0.2;
 
 export class PlayAlong {
   private factor: number;
@@ -17,6 +19,7 @@ export class PlayAlong {
   private score = 0;
   private dts: number[] = [];
   private opts: PlayAlongOptions;
+  private lastOnset: number | null = null;
   constructor(private song: Song, tempoFactor: number, opts?: PlayAlongOptions) {
     this.opts = opts ?? { perfectMs: 100, latencyMs: 0 };
     this.factor = Math.min(1.2, Math.max(0.5, tempoFactor));
@@ -26,6 +29,13 @@ export class PlayAlong {
     this.firstTry = new Array(n).fill(false);
     this.hitAt = new Array(n).fill(-Infinity);
     this.grades = new Array(n).fill(null);
+  }
+  /** Semitone distance between two pitches, folded to the pitch-class distance (0..6) when `octaveFold` is on. */
+  private distance(a: number, b: number): number {
+    const d = Math.abs(a - b);
+    if (!this.opts.octaveFold) return d;
+    const m = d % 12;
+    return Math.min(m, 12 - m);
   }
   noteTime(i: number): number {
     return (this.song.notes[i]!.beat * 60) / (this.song.bpm * this.factor);
@@ -42,6 +52,8 @@ export class PlayAlong {
   }
   onEvent(e: TrackEvent, rawSongTime: number): GradedJudgement | null {
     if (e.type !== 'onset') return null;
+    const prev = this.lastOnset;
+    this.lastOnset = e.midi;
     const songTime = rawSongTime - this.opts.latencyMs / 1000;
     let hit = -1;
     let near = -1;
@@ -50,7 +62,7 @@ export class PlayAlong {
     for (let i = 0; i < this.song.notes.length; i++) {
       if (this.resolved[i]) continue;
       const d = Math.abs(songTime - this.noteTime(i));
-      const semis = Math.abs(this.song.notes[i]!.midi - e.midi);
+      const semis = this.distance(this.song.notes[i]!.midi, e.midi);
       const dtSigned = songTime - this.noteTime(i);
       if (semis === 0 && dtSigned > WINDOW_S && dtSigned <= CLOSE_S && late < 0) late = i;
       if (d > WINDOW_S) continue;
@@ -72,7 +84,7 @@ export class PlayAlong {
     }
     // A re-onset of a note hit within the last window is not a wrong note for the pending neighbour.
     const again = this.song.notes.some(
-      (n, i) => n.midi === e.midi && songTime - this.hitAt[i]! >= 0 && songTime - this.hitAt[i]! <= WINDOW_S + 1e-9,
+      (n, i) => this.distance(n.midi, e.midi) === 0 && songTime - this.hitAt[i]! >= 0 && songTime - this.hitAt[i]! <= WINDOW_S + 1e-9,
     );
     if (again) return null;
     if (late >= 0) {
@@ -82,6 +94,9 @@ export class PlayAlong {
       this.grades[late] = 'close';
       return this.judged('close', late, e.midi, e.midi, false, 'close', true);
     }
+    // Two voices a few cents apart beat, and each dip is a new onset of the pitch already sounding. With
+    // octaveFold (Team) such a repeat that matches no open note is not a wrong note for the next one.
+    if (this.opts.octaveFold && prev !== null && this.distance(prev, e.midi) === 0) return null;
     if (neighbour >= 0) {
       // A neighbouring pitch: shown as Close, scores nothing, leaves the note open, breaks its first try.
       this.missed[neighbour] = true;
@@ -90,6 +105,29 @@ export class PlayAlong {
     if (near >= 0) {
       this.missed[near] = true;
       return this.judged('wrong', near, this.song.notes[near]!.midi, e.midi, false, null, false);
+    }
+    return null;
+  }
+  /**
+   * Team only (`octaveFold`). Voices that overlap fill the dip between two equal notes, so the tracker sees
+   * no onset for the repeat. When the pitch of the oldest due note is sounding `SUSTAIN_S` after its time, that note
+   * counts as hit (Good): under doubt a correct note is not a miss.
+   */
+  onSustain(midi: number, rawSongTime: number): GradedJudgement | null {
+    if (!this.opts.octaveFold) return null;
+    const songTime = rawSongTime - this.opts.latencyMs / 1000;
+    for (let i = 0; i < this.song.notes.length; i++) {
+      if (this.resolved[i]) continue;
+      const late = songTime - this.noteTime(i);
+      if (late < SUSTAIN_S || late > CLOSE_S) continue;
+      if (this.distance(this.song.notes[i]!.midi, midi) !== 0) continue;
+      const ft = !this.missed[i];
+      this.resolved[i] = true;
+      // The note's own time, so the onset the tracker confirms a moment later counts as a re-onset of a hit note, not a wrong one.
+      this.hitAt[i] = this.noteTime(i);
+      this.firstTry[i] = ft;
+      this.grades[i] = 'good';
+      return this.judged('hit', i, midi, midi, ft, 'good', true);
     }
     return null;
   }

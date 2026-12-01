@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { fitOctaves } from '../../src/song/instruments';
 import { LEVELS } from '../../src/game/levels';
 import { playerSong, turnsPlan } from '../../src/game/turns';
 import { LIBRARY } from '../../src/library/songs';
 import { INSTRUMENTS, type Instrument, type InstrumentId } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
-import { playTurnsDetailed, type TurnsRun } from '../helpers/playTogetherOffline';
+import { playTeamDetailed, playTurnsDetailed, type TeamRun, type TurnsRun } from '../helpers/playTogetherOffline';
 import { mixParts, renderPerformance, TIMBRES, type PerformanceOpts } from '../helpers/virtualPlayer';
 
 // Closed loop, Take turns: each player's phrases are rendered by the virtual player (their own recorder
@@ -116,5 +117,59 @@ describe('turns: closed loop', () => {
       expect(r.missed.filter((m) => m.player === 1)).toEqual([]);
       expect(r.summaries[1]!.firstTry).toBe(r.summaries[1]!.total);
     });
+  }
+});
+
+// Closed loop, Team: every player plays the whole melody on their own recorder and timbre, the voices are
+// summed onto one microphone signal and judged by TeamSession (one tracker, octave-folding PlayAlong).
+const teamRows: string[] = [];
+afterAll(() => console.log(`\nTeam, ${LEVEL}, tempo ${TEMPO}\n${teamRows.join('\n')}`));
+
+type TeamSeat = Seat & { cents?: number; jitterMs?: number };
+const TEAM_CASES: Record<string, TeamSeat[]> = {
+  'team 2 sopranos detuned': [
+    { id: 'soprano', timbre: 'sopranoA', jitterMs: 20 },
+    { id: 'soprano', timbre: 'sopranoB', cents: 10, jitterMs: 20 },
+  ],
+  'team soprano + tenor': [{ id: 'soprano', timbre: 'sopranoA' }, { id: 'tenor', timbre: 'tenor' }],
+  'team soprano + alto': [{ id: 'soprano', timbre: 'sopranoA' }, { id: 'alto', timbre: 'alto' }],
+  'team 6 players': [
+    { id: 'soprano', timbre: 'sopranoA', jitterMs: 15 }, { id: 'alto', timbre: 'alto', jitterMs: 15, cents: -8 },
+    { id: 'tenor', timbre: 'tenor', jitterMs: 15 }, { id: 'soprano', timbre: 'sopranoB', jitterMs: 15, cents: 10 },
+    { id: 'alto', timbre: 'alto', jitterMs: 15, cents: 6 }, { id: 'tenor', timbre: 'tenor', jitterMs: 15, cents: -10 },
+  ],
+};
+
+function runTeam(id: string, seats: TeamSeat[]): TeamRun {
+  const s = song(id);
+  const insts = seats.map((x) => INSTRUMENTS[x.id]);
+  const audio = mixParts(
+    seats.map((x, p) =>
+      renderPerformance(fitOctaves(s, insts[p]!).song, {
+        tempo: TEMPO, instrument: x.id, harmonics: TIMBRES[x.timbre], seed: 31 + 7 * p,
+        centsOffset: x.cents ?? 0, jitterMs: x.jitterMs ?? 0,
+      }),
+    ),
+  );
+  return playTeamDetailed(s, insts, audio, SR, LEVEL);
+}
+
+describe('team: closed loop', () => {
+  for (const [label, seats] of Object.entries(TEAM_CASES)) {
+    for (const id of SONGS) {
+      it(`${label}: ${id}`, () => {
+        const r = runTeam(id, seats);
+        const sm = r.summary;
+        const wrong = r.judgements.filter((j) => j.kind === 'wrong').length;
+        const close = r.judgements.filter((j) => j.kind === 'close').length;
+        const onsets = sm.grades.filter((g) => g === 'perfect' || g === 'great').length;
+        teamRows.push(`${label.padEnd(26)} ${id.padEnd(17)} notes=${String(sm.total).padStart(2)} firstTry=${String(sm.firstTry).padStart(2)} perfect/great=${String(onsets).padStart(2)} wrong=${wrong} close=${close} missed=${r.missed.length} stars=${sm.stars}`);
+        expect(sm.firstTry / sm.total).toBeGreaterThanOrEqual(0.95);
+        expect(r.missed).toEqual([]);
+        expect(wrong).toBeLessThanOrEqual(1);
+        // The sustain fallback (Good) may rescue a few repeats, but tracked onsets must carry the run.
+        expect(onsets / sm.total).toBeGreaterThanOrEqual(0.85);
+      });
+    }
   }
 });

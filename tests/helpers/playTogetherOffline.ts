@@ -1,6 +1,7 @@
 import { LEVELS, type Level } from '../../src/game/levels';
 import type { GradedJudgement, RunSummary } from '../../src/game/grading';
 import { turnsPlan, TurnsSession } from '../../src/game/turns';
+import { TeamSession } from '../../src/game/team';
 import type { Instrument } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
 import { LEAD_S } from './virtualPlayer';
@@ -33,4 +34,23 @@ export function playTurnsDetailed(song: Song, insts: Instrument[], audio: Float3
 
 export function playTurnsOffline(song: Song, insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): RunSummary[] {
   return playTurnsDetailed(song, insts, audio, sampleRate, level).summaries;
+}
+
+/** A whole Team run, offline, through TeamSession: all players are summed on one signal, judged at `teamInstrument`. */
+export function playTeamOffline(song: Song, insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): RunSummary {
+  return playTeamDetailed(song, insts, audio, sampleRate, level).summary;
+}
+
+export type TeamRun = { summary: RunSummary; judgements: GradedJudgement[]; missed: number[] };
+
+export function playTeamDetailed(song: Song, insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): TeamRun {
+  const spec = LEVELS[level];
+  const session = new TeamSession(song, insts, spec.tempo, { perfectMs: spec.perfectMs, latencyMs: 0 }, LEAD_S);
+  const judgements: GradedJudgement[] = [];
+  const missed: number[] = [];
+  for (const f of runOffline(audio, sampleRate, 800, session.instrument)) {
+    judgements.push(...session.push(f));
+    missed.push(...session.tick(f.t));
+  }
+  return { summary: session.summary(), judgements, missed };
 }
