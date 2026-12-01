@@ -20,7 +20,7 @@ export function renderDrillScreen(root: HTMLElement, store: Store, songId: strin
     renderPlaceholder(root, en.appName, en.songNotFound);
     return () => undefined;
   }
-  const w = isOn(store, 'drills') && song.notes.length > 0 ? pickWeakness(store.getRunStats(song.id), { march: isOn(store, 'marchDrills') && !!song.tags?.includes('march') }) : null;
+  const w = isOn(store, 'drills') && song.notes.length > 0 ? pickWeakness(store.getRunStats(song.id), { march: isOn(store, 'marchDrills') && !!song.tags?.includes('march'), bpm: song.bpm }) : null;
   if (!w) {
     root.replaceChildren(
       el(
@@ -33,7 +33,7 @@ export function renderDrillScreen(root: HTMLElement, store: Store, songId: strin
     );
     return () => undefined;
   }
-  const d = makeDrill(w, song);
+  const d = makeDrill(w, song, totalShift(store, song, currentInstrument(store)));
   if (d.song) {
     // The drill song is in the stored key: carry the user's key shift and the instrument fit.
     const shift = totalShift(store, song, currentInstrument(store));

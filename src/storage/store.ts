@@ -53,7 +53,7 @@ function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -75,7 +75,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -112,7 +112,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {},
   };
 }
 
@@ -151,6 +151,7 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.settings)) {
       if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
+      if (typeof d.settings.marchClick === 'boolean') out.settings.marchClick = d.settings.marchClick;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
       if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
       mergeFeatures(out.settings.features, d.settings.features);
@@ -242,6 +243,7 @@ export function createStore(storage: Storage | null): Store {
     getSettings: () => ({ ...data.settings, features: { ...data.settings.features }, goal: { ...data.goal }, theme: data.themes.active }),
     setSettings(p) {
       if (p.staff !== undefined) data.settings.staff = p.staff;
+      if (typeof p.marchClick === 'boolean') data.settings.marchClick = p.marchClick;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
       if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
       if (p.features) mergeFeatures(data.settings.features, p.features);

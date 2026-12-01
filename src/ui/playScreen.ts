@@ -2,7 +2,7 @@ import type { Mode, Song } from '../song/types';
 import type { Store } from '../storage/store';
 import { NoteTracker, type TrackEvent } from '../audio/tracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
-import { playSong, SYNTH_LEAD_S } from '../audio/synth';
+import { playSong, playMarchClick, SYNTH_LEAD_S } from '../audio/synth';
 import { Practice } from '../game/practice';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
@@ -134,6 +134,18 @@ export function renderPlayScreen(
   const bPractice = modeBtn('practice', en.practice);
   const bAlong = modeBtn('playalong', en.playalong);
   const modeInfo = el('p', { class: 'mode-info' });
+  // March click: tagged songs only, Play along only, default off, remembered on this device.
+  const clickFeature = isOn(store, 'marchDrills') && !!storedSong.tags?.includes('march') && !drill && !loop;
+  let clickOn = store.getSettings().marchClick;
+  const clickState = el('span', { text: clickOn ? en.marchClickOn : en.marchClickOff });
+  const clickBtn = el('button', { type: 'button', class: 'march-click', testid: 'march-click', 'aria-pressed': String(clickOn) }, el('span', { text: en.marchClick }), clickState);
+  clickBtn.addEventListener('click', () => {
+    clickOn = !clickOn;
+    store.setSettings({ marchClick: clickOn });
+    clickBtn.setAttribute('aria-pressed', String(clickOn));
+    clickState.textContent = clickOn ? en.marchClickOn : en.marchClickOff;
+  });
+  const clickRow = el('div', { class: 'march-click-row', hidden: true }, clickBtn, el('p', { class: 'more-note', text: en.marchClickInfo }));
   const best = el('p', { class: 'best' });
   const tempoOut = el('output', { class: 'tempo-out' });
   const tempoIn = el('input', { type: 'range', min: 50, max: 120, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
@@ -172,6 +184,7 @@ export function renderPlayScreen(
         ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
         : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
     !loop && !drill && modeInfo,
+    clickFeature && clickRow,
     more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
@@ -271,6 +284,7 @@ export function renderPlayScreen(
   let score = 0;
   let latencyS = 0;
   const loopCount = new LoopCounter();
+  let marchClick: { stop(): void } | null = null;
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
@@ -341,6 +355,7 @@ export function renderPlayScreen(
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
+    clickRow.hidden = m !== 'playalong';
     updateBest();
   }
   setLevel(level);
@@ -404,6 +419,15 @@ export function renderPlayScreen(
     ds.played = null;
   }
 
+  /** The click runs in the song's time: click beat i is song beat (firstBeat - LEAD_BEATS + i), the accent on each bar's beat 1. */
+  function startClick(): void {
+    const perBar = song.timeSig[0] * (song.timeSig[1] === 8 ? 0.5 : 1);
+    const lead = t0 + (firstBeat - LEAD_BEATS) / bps() - now(); // seconds until click beat 0, the first lead-in beat
+    const beats = Math.ceil(active.notes.reduce((m, x) => Math.max(m, x.beat + x.beats), 0) - firstBeat) + LEAD_BEATS + 1;
+    const phase = (((firstBeat - LEAD_BEATS - song.pickupBeats) % perBar) + perBar) % perBar;
+    marchClick = playMarchClick(active.bpm * tempo, beats, perBar, undefined, Math.max(0, lead), phase);
+  }
+
   function stopMic(): void {
     unsub?.();
     unsub = null;
@@ -416,6 +440,8 @@ export function renderPlayScreen(
     stopMic();
     synth?.stop();
     synth = null;
+    marchClick?.stop();
+    marchClick = null;
     releaseWake?.();
     releaseWake = null;
     clearTimeout(pressTimer);
@@ -491,6 +517,7 @@ export function renderPlayScreen(
       latencyS = latencyMs / 1000;
       along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs });
       t0 = now() + LEAD_BEATS / bps() - firstBeat / bps();
+      if (clickFeature && clickOn) startClick();
       showScore();
     }
     phase = 'running';

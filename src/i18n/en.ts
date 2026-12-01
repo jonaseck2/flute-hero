@@ -186,4 +186,8 @@ export const en = {
   phraseLearned: 'Learned ✓',
   phraseLearnedNow: 'Phrase learned! Clean twice in a row.',
   phrasesBack: 'Back to the phrases',
+  marchClick: 'March click',
+  marchClickOn: 'On',
+  marchClickOff: 'Off',
+  marchClickInfo: 'A soft click on every beat in Play along, a stronger one on beat 1.',
 };

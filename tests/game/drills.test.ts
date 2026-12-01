@@ -53,6 +53,13 @@ describe('drills', () => {
     expect(makeDrill({ kind: 'transition', from: 67, to: 66 }, { ...src, keySig: 1 }).title).toBe('G → F♯');
   });
 
+  it('titles name the notes as the player reads them (shift)', () => {
+    expect(makeDrill({ kind: 'tonguing', midi: 69 }, src, 2).title).toBe('Tonguing: B');
+    expect(makeDrill({ kind: 'crisp', midi: 69 }, src, 2).title).toBe('Crisp: B');
+    expect(makeDrill({ kind: 'note', midi: 67 }, { ...src, keySig: 0 }, -1).title).toBe('Note: F♯');
+    expect(makeDrill({ kind: 'air', midi: 62 }, { ...src, keySig: 0 }, -2).title).toBe('Long tone: C');
+  });
+
   it('rhythm picks the bar with most notes of that length, first on tie', () => {
     const song = (notes: Song['notes']): Song => ({ ...src, timeSig: [4, 4], pickupBeats: 0, notes });
     const q = (beat: number, beats = 1) => ({ midi: 67, beat, beats });

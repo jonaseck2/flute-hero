@@ -106,7 +106,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -154,13 +154,13 @@ describe('store', () => {
       s.addPracticeSeconds('2026-11-30', 60);
       s.addPracticeSeconds('2026-11-30', 30);
       s.unlockTheme('hav');
-      s.setSettings({ staff: false, latencyMs: 999, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      s.setSettings({ staff: false, marchClick: true, latencyMs: 999, goal: { minutes: 15, days: 3 }, theme: 'hav' });
       s.markOffer('a', 'easy');
       const t = createStore(st);
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
+      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -184,7 +184,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);

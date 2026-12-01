@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marchClickBuffer, MARCH_CLICK_RMS } from '../../src/audio/synth';
+import { marchClickBuffer, MARCH_CLICK_DB, MARCH_CLICK_RMS, SYNTH_TONE_RMS } from '../../src/audio/synth';
 import type { TrackEvent } from '../../src/audio/tracker';
 import { makeDrill } from '../../src/game/drills';
 import { pickWeakness, type NoteStat } from '../../src/game/weakness';
@@ -70,7 +70,7 @@ describe('march loop', () => {
     expect(top).toBeGreaterThanOrEqual(120); // measured 2026-12-01: 1:1 up to 120 bpm, 140 misses 20 of 160
   }, 300000);
 
-  it('(c) the march click at -6 dB relative to the tone leaves the detected onsets unchanged', () => {
+  it('(c) the march click at the shipped level (-18 dB of the tone) shifts no onset; louder clicks do', () => {
     // First 24 bars of the march (all strains' rhythm shapes), clicked at the song's tempo and bar.
     const s: Song = { ...york, notes: york.notes.filter((n) => n.beat < 48) };
     const base = renderPerformance(s);
@@ -78,19 +78,24 @@ describe('march loop', () => {
     for (const v of base) if (Math.abs(v) > 1e-4) { sumSq += v * v; n++; }
     const toneRms = Math.sqrt(sumSq / n);
     const beats = Math.ceil(((base.length / RATE - LEAD_S) * s.bpm) / 60);
-    const click = marchClickBuffer(s.bpm, beats, s.timeSig[0], RATE);
     const clean = onsetsOf(base).map((o) => [Math.round(o.t * 1000), o.midi]);
     const rows = ['click dB vs tone | onsets | same pitches | onsets shifted | max shift ms'];
-    for (const db of [-18, -12, -6, 0, 6]) {
-      const g = (toneRms * 10 ** (db / 20)) / MARCH_CLICK_RMS;
+    for (const db of [MARCH_CLICK_DB, -12, -6, 0, 6]) {
+      const click = marchClickBuffer(s.bpm, beats, s.timeSig[0], RATE, db, toneRms);
       const mixed = base.slice();
       const at = Math.round(LEAD_S * RATE);
-      for (let i = 0; i < click.length && at + i < mixed.length; i++) mixed[at + i]! += click[i]! * g;
+      for (let i = 0; i < click.length && at + i < mixed.length; i++) mixed[at + i]! += click[i]!;
       const got = onsetsOf(mixed).map((o) => [Math.round(o.t * 1000), o.midi]);
       const same = got.length === clean.length && got.every((o, i) => o[1] === clean[i]![1]);
       const shifts = got.map((o, i) => Math.abs(o[0]! - (clean[i]?.[0] ?? 1e9)));
       const moved = shifts.filter((d) => d > 1).length;
       rows.push(`${db} | ${got.length} (clean ${clean.length}) | ${same} | ${moved} | ${Math.max(...shifts)}`);
+      if (db === MARCH_CLICK_DB) {
+        expect(MARCH_CLICK_DB).toBe(-18);
+        expect(got.map((o) => o[1])).toEqual(clean.map((o) => o[1]));
+        expect(moved).toBe(0); // measured 2026-12-01: 0 of 99 onsets shift at -18 dB
+        expect(Math.max(...shifts)).toBeLessThanOrEqual(1);
+      }
       if (db === -6) {
         expect(got.map((o) => o[1])).toEqual(clean.map((o) => o[1]));
         expect(Math.max(...shifts)).toBeLessThanOrEqual(50); // measured 2026-12-01: 24 of 99 onsets move, max 50 ms (3 frames). Not 0: the 2-4 kHz band overlaps the recorder's fundamentals
@@ -104,9 +109,15 @@ describe('march loop', () => {
     const rms = (from: number, to: number): number => Math.sqrt(buf.slice(from, to).reduce((a, v) => a + v * v, 0) / (to - from));
     const beatN = RATE / 2;
     const burst = Math.round(0.03 * RATE);
-    expect(rms(0, burst)).toBeCloseTo(MARCH_CLICK_RMS, 3);
-    expect(rms(beatN, beatN + burst)).toBeCloseTo(MARCH_CLICK_RMS / 2, 3);
-    expect(rms(2 * beatN, 2 * beatN + burst)).toBeCloseTo(MARCH_CLICK_RMS, 3);
+    expect(MARCH_CLICK_RMS).toBeCloseTo(SYNTH_TONE_RMS * 10 ** (-18 / 20), 8);
+    expect(rms(0, burst)).toBeCloseTo(MARCH_CLICK_RMS, 5);
+    expect(rms(beatN, beatN + burst)).toBeCloseTo(MARCH_CLICK_RMS / 2, 5);
+    expect(rms(2 * beatN, 2 * beatN + burst)).toBeCloseTo(MARCH_CLICK_RMS, 5);
+    // level parameter and accent phase
+    const loud = marchClickBuffer(120, 4, 2, RATE, -6, SYNTH_TONE_RMS);
+    expect(Math.sqrt(loud.slice(0, burst).reduce((a, v) => a + v * v, 0) / burst)).toBeCloseTo(SYNTH_TONE_RMS * 10 ** (-6 / 20), 5);
+    const ph = marchClickBuffer(120, 4, 2, RATE, -18, SYNTH_TONE_RMS, 1);
+    expect(Math.sqrt(ph.slice(0, burst).reduce((a, v) => a + v * v, 0) / burst)).toBeCloseTo(MARCH_CLICK_RMS / 2, 5);
     expect(rms(burst, beatN)).toBe(0);
   });
 });

@@ -467,6 +467,7 @@ const morellisLesson = song({
 // Thomas Straight, Twenty Four Favourite Dances for the Year 1779, London 1779 (ABC by John Chambers, 2014), p. 2 #2. Key as printed (G). From Sheridan, The School for Scandal (1777).
 const generalToast = song({
   id: 'the-general-toast',
+  tags: ['march'],
   title: 'The General Toast (To Arms)',
   bpm: 100,
   timeSig: [6, 8],

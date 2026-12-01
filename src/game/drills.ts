@@ -1,4 +1,5 @@
-import { hintName } from '../song/noteNames';
+import { hintName as nameOf } from '../song/noteNames';
+import { shiftKeySig } from '../song/instruments';
 import type { Note, Song } from '../song/types';
 
 /** Structurally compatible with Weakness in weakness.ts. */
@@ -64,8 +65,10 @@ function noteUnit(midi: number, source: Song): { unit: Note[]; len: number } {
   return { unit, len: 8 };
 }
 
-export function makeDrill(w: WeaknessInput, source: Song): Drill {
-  const k = source.keySig;
+/** `shift` = semitones from the stored song to what the player reads (see totalShift): titles name notes as read. */
+export function makeDrill(w: WeaknessInput, source: Song, shift = 0): Drill {
+  const k = shiftKeySig(source.keySig, shift);
+  const hintName = (midi: number, keySig: number): string => nameOf(midi + shift, keySig);
   switch (w.kind) {
     case 'air': {
       const midi = clampMidi(w.midi ?? source.notes[0]!.midi);
