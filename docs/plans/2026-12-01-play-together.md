@@ -218,9 +218,9 @@
 - Ladder: **H1** *Hear it*, melody and harmony both play and the player plays the harmony with lanes. **H2** *Drone*, the melody plays over a held note and the player holds a third or sixth below. **H3** *Parallel thirds*, the lanes show only each phrase's first note. **H4** *Free harmony*, no lanes. Each step unlocks from evidence: ≥ 85 % over the last 20 notes, on 2 dates. This is the same rule as the progression skills.
 - `freeScore(melodyMidi: number, playedMidi: number, chordTones: number[]): 'hit' | 'clash' | 'none'`. Hit means a third, sixth, fifth or octave below the sounding melody note, or a chord tone of the phrase's implied chord (`impliedChord(phrase)`: the builder picks a triad that covers the most melody notes on strong beats). Clash means a semitone or tritone against the melody. A clash is never shown as Wrong. It only does not score (anti-goal: a consonant note is never marked wrong).
 
-- [ ] Step 1: failing tests. Each accepted interval scores `hit`. A semitone gives `clash`. The melody alone gives 0 hits. Closed loop: the virtual player renders a free harmony (thirds below with 20 % sixths, seeded) to 3 songs → ≥ 90 % hits, 0 notes graded Wrong. A rendered all-semitone part → < 10 % hits.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the loop numbers.
-- [ ] Step 5: Commit `feat: second harmony ear ladder`.
+- [x] Step 1: failing tests. Each accepted interval scores `hit`. A semitone gives `clash`. The melody alone gives 0 hits. Closed loop: the virtual player renders a free harmony (thirds below with 20 % sixths, seeded) to 3 songs → ≥ 90 % hits, 0 notes graded Wrong. A rendered all-semitone part → < 10 % hits.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the loop numbers.
+- [x] Step 5: Commit `feat: second harmony ear ladder`.
 
 ### Task 9: Docs, skills, roadmap and the human checks (run last, after Task 12)
 

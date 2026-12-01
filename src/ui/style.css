@@ -560,3 +560,11 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .key-tag { font-size: 13px; font-weight: 650; color: var(--amber); }
 .follow-row label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; }
 .follow-row input { width: 22px; height: 22px; accent-color: var(--amber); }
+
+/* Second harmony: the ear ladder (H1-H4) */
+.harmony-steps { display: grid; gap: 4px; background: var(--surface); border-radius: 14px; padding: 4px; }
+.harmony-steps .seg { text-align: left; }
+.harmony-steps .seg:disabled { opacity: 0.45; }
+.hl-dots { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0; }
+.hl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); }
+.hl-dot.hit { background: var(--good, #3a9d5d); }

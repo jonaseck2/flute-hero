@@ -33,6 +33,7 @@ import { saveRunEvidence } from './runEvidence';
 import { starRow } from './stars';
 import { buildTogetherPicker, keepTogetherOnce, startTogether } from './togetherPicker';
 import { bothParts, buildHarmonyPanel, renderHarmonyScreen } from './harmonySetup';
+import { renderLadderScreen } from './harmonyLadder';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
 import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
@@ -185,7 +186,7 @@ export function renderPlayScreen(
   const modeRow = !loop && !drill ? el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong) : null;
   // Second harmony: a choice beside the modes, Play along only. Absent with the feature off, for drills and for loops.
   const harmonyFeature = isOn(store, 'secondHarmony') && !loop && !drill;
-  const harmonyPanel = harmonyFeature ? buildHarmonyPanel() : null;
+  const harmonyPanel = harmonyFeature ? buildHarmonyPanel(store) : null;
   let harmonyOn = false;
   let togetherSolo = true; // the picker calls back while it is built, before `togetherPicker` exists
   const harmonyBtn = harmonyFeature ? el('button', { type: 'button', class: 'btn ghost', testid: 'mode-harmony', 'aria-pressed': 'false', text: en.harmonyMode }) : null;
@@ -648,7 +649,9 @@ export function renderPlayScreen(
     if (together !== 'solo') return startTogether(root, store, fit.song, together, level, tempo, fit.shift);
     if (harmonyOn && harmonyPanel) {
       dispose();
-      cleanupRef.current = renderHarmonyScreen(root, store, fit.song, inst, level, tempo, harmonyPanel.output());
+      cleanupRef.current = harmonyPanel.step() > 0
+        ? renderLadderScreen(root, store, fit.song, inst, level, tempo, harmonyPanel.output(), harmonyPanel.step())
+        : renderHarmonyScreen(root, store, fit.song, inst, level, tempo, harmonyPanel.output());
       return;
     }
     phase = 'starting';

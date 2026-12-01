@@ -215,8 +215,8 @@ describe('mastery', () => {
 
 const prog = (o: Partial<Progression> = {}): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0, ...o });
 describe('known and gaps', () => {
-  it('the map has 31 nodes whose prerequisites exist', () => {
-    expect(SKILLS).toHaveLength(31);
+  it('the map has 35 nodes whose prerequisites exist', () => {
+    expect(SKILLS).toHaveLength(35);
     const have = new Set(SKILLS.map((s) => s.id));
     for (const s of SKILLS) for (const n of s.needs) expect(have.has(n), `${s.id} needs ${n}`).toBe(true);
   });

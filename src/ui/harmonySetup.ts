@@ -11,6 +11,7 @@ import { LEVELS, type Level } from '../game/levels';
 import { harmonyParts } from '../duet/harmony';
 import { playMelody, MELODY_LEAD_S } from '../harmony/melodyVoice';
 import { SPEAKER_MELODY_DB } from '../harmony/harmonyConfig';
+import { stepUnlocked } from '../harmony/ladder';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, type DrawState } from './lanes';
@@ -35,7 +36,7 @@ export function bothParts(song: Song, inst: Instrument): Song {
 }
 
 /** Output choice for the setup screen. "Phone speaker" is offered only when the gap table allows a level. */
-export function buildHarmonyPanel(): { node: HTMLElement; output(): HarmonyOutput } {
+export function buildHarmonyPanel(store?: Store): { node: HTMLElement; output(): HarmonyOutput; step(): number } {
   let out: HarmonyOutput = 'headphones';
   const opts: HarmonyOutput[] = SPEAKER_MELODY_DB === null ? ['headphones'] : ['headphones', 'speaker'];
   const btns = opts.map((o) => {
@@ -44,15 +45,28 @@ export function buildHarmonyPanel(): { node: HTMLElement; output(): HarmonyOutpu
     return b;
   });
   const note = el('p', { class: 'mode-info', testid: 'harmony-note' });
+  // Learn by ear: step 0 is the lanes mode, 1-4 the ladder (src/harmony/ladder.ts). A step opens when the one before is mastered.
+  let step = 0;
+  const prog = store?.getProgression();
+  const stepBtns = [0, 1, 2, 3, 4].map((n) => {
+    const locked = n > 0 && !(prog && stepUnlocked(prog, n));
+    const b = el('button', { type: 'button', class: 'seg', testid: `harmony-step-${n}`, text: n === 0 ? en.harmonyLanes : `${n} ${en.harmonyStepName[n - 1]!}` });
+    if (locked) { b.setAttribute('disabled', ''); b.title = en.harmonyLocked(n - 1); }
+    b.addEventListener('click', () => { step = n; show(); });
+    return b;
+  });
   function show(): void {
     btns.forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i] === out)));
-    note.textContent = out === 'speaker' ? en.harmonySpeakerNote : en.harmonyInfo;
+    stepBtns.forEach((b, n) => b.setAttribute('aria-pressed', String(n === step)));
+    note.textContent = step > 0 ? en.harmonyStepInfo[step - 1]! : out === 'speaker' ? en.harmonySpeakerNote : en.harmonyInfo;
   }
   show();
   const node = el('div', { class: 'harmony-panel', testid: 'harmony-panel', hidden: true },
     el('p', { class: 'more-note', text: en.harmonyOutput }),
-    el('div', { class: opts.length === 2 ? 'segmented' : 'segmented three', role: 'group', 'aria-label': en.harmonyOutput }, ...btns), note);
-  return { node, output: () => out };
+    el('div', { class: opts.length === 2 ? 'segmented' : 'segmented three', role: 'group', 'aria-label': en.harmonyOutput }, ...btns),
+    ...(store ? [el('p', { class: 'more-note', text: en.harmonyLearn }), el('div', { class: 'harmony-steps', role: 'group', 'aria-label': en.harmonyLearn, testid: 'harmony-steps' }, ...stepBtns)] : []),
+    note);
+  return { node, output: () => out, step: () => step };
 }
 
 const newDraw = (n: number): DrawState => ({
