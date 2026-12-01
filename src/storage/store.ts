@@ -199,6 +199,7 @@ export function createStore(storage: Storage | null): Store {
     },
     deleteSong(id) {
       data.songs = data.songs.filter((x) => x.id !== id);
+      delete data.transposes[id];
       flush();
     },
     getProgress: (songId, mode) => data.progress[`${songId}:${mode}`],

@@ -12,7 +12,7 @@ import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
-import { bestKey, effectiveSong, MAX_TRANSPOSE, rangeOf, totalShift, userShift } from '../song/transpose';
+import { bestKey, effectiveSong, playableKeys, rangeOf, totalShift, userShift } from '../song/transpose';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
@@ -104,10 +104,14 @@ export function renderPlayScreen(
     return b;
   };
   const bestK = keyFeature ? bestKey(storedSong, rangeOf(inst)) : null;
-  const keyDown = keyBtn('transpose-down', en.keyDown, '\u2212', () => keyShift - 1);
-  const keyUp = keyBtn('transpose-up', en.keyUp, '+', () => keyShift + 1);
-  keyDown.disabled = keyShift <= -MAX_TRANSPOSE;
-  keyUp.disabled = keyShift >= MAX_TRANSPOSE;
+  // Only keys whose fitted song lies inside the instrument range are offered; the buttons step between them.
+  const offered = keyFeature ? playableKeys(storedSong, inst) : [0];
+  const below = offered.filter((k) => k < keyShift).pop();
+  const above = offered.find((k) => k > keyShift);
+  const keyDown = keyBtn('transpose-down', en.keyDown, '\u2212', () => below ?? keyShift);
+  const keyUp = keyBtn('transpose-up', en.keyUp, '+', () => above ?? keyShift);
+  keyDown.disabled = below === undefined;
+  keyUp.disabled = above === undefined;
   const keyBest = keyBtn('transpose-best', en.keyBestHint, en.keyBest, () => bestK ?? 0);
   keyBest.disabled = bestK === null || bestK === keyShift;
   const keyBox = keyFeature && el(

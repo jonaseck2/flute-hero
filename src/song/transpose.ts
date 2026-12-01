@@ -1,21 +1,13 @@
 import type { Song } from './types';
 import type { Store } from '../storage/store';
-import { fitSong, type Instrument } from './instruments';
-import { isOn } from '../features';
+import { fitSong, shiftKeySig, type Instrument } from './instruments';
+import { currentInstrument, isOn } from '../features';
 
 export type Range = { low: number; high: number };
 export const MAX_TRANSPOSE = 12;
 
 /** The written range of an instrument as bestKey takes it. */
 export const rangeOf = (inst: Instrument): Range => ({ low: inst.range[0], high: inst.range[1] });
-
-/** Sharps count after k semitones up (a fifth adds one sharp, so k adds 7k), wrapped into -6..6. A tie at 6 takes flats when moving down. */
-function shiftKeySig(keySig: number, k: number): number {
-  if (k % 12 === 0) return keySig; // an octave keeps the key, including a stored 7 or -7
-  const m = (((keySig + 7 * k) % 12) + 12) % 12;
-  if (m === 6) return k < 0 ? -6 : 6;
-  return m > 6 ? m - 12 : m;
-}
 
 /** Notes moved by k semitones and the key signature moved with them. Pure. */
 export function transposeSong(song: Song, k: number): Song {
@@ -53,8 +45,25 @@ export function bestKey(song: Song, range: Range): number | null {
   return best ? best.k : null;
 }
 
-/** The user's key shift for a song, 0 when the feature is off. */
-export const userShift = (store: Store, song: Song): number => (isOn(store, 'transpose') ? store.getTranspose(song.id) : 0);
+/** True when the song moved by k, then fitted to the instrument, has every note inside the range. */
+export function keyPlayable(song: Song, k: number, inst: Instrument): boolean {
+  const [lo, hi] = inst.range;
+  return fitSong(transposeSong(song, k), inst).song.notes.every((n) => n.midi >= lo && n.midi <= hi);
+}
+
+/** The key shifts the key buttons offer, ascending. 0 is always offered, so a song wider than the range still has a key. */
+export function playableKeys(song: Song, inst: Instrument): number[] {
+  const out: number[] = [];
+  for (let k = -MAX_TRANSPOSE; k <= MAX_TRANSPOSE; k++) if (k === 0 || keyPlayable(song, k, inst)) out.push(k);
+  return out;
+}
+
+/** The user's key shift for a song: 0 when the feature is off or the stored key is not playable on the current instrument. */
+export function userShift(store: Store, song: Song): number {
+  if (!isOn(store, 'transpose')) return 0;
+  const k = store.getTranspose(song.id);
+  return k !== 0 && keyPlayable(song, k, currentInstrument(store)) ? k : 0;
+}
 
 /**
  * The song as the user wants it: stored notes moved by the stored key shift. Play, Listen and share start here.

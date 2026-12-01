@@ -25,8 +25,13 @@ export const INSTRUMENTS: Record<InstrumentId, Instrument> = {
 
 export const SOPRANO = INSTRUMENTS.soprano;
 
-/** Wraps a sharps count: 7 becomes -5 (a fifth shift adds one sharp). */
-const wrapKeySig = (k: number): number => (k > 6 ? k - 12 : k < -6 ? k + 12 : k);
+/** Sharps count after k semitones up (a fifth adds one sharp, so k adds 7k), wrapped into -6..6. A tie at 6 takes flats when moving down. */
+export function shiftKeySig(keySig: number, k: number): number {
+  if (k % 12 === 0) return keySig; // an octave keeps the key, including a stored 7 or -7
+  const m = (((keySig + 7 * k) % 12) + 12) % 12;
+  if (m === 6) return k < 0 ? -6 : 6;
+  return m > 6 ? m - 12 : m;
+}
 
 /**
  * Transposes a song into the instrument's range with the fewest notes outside it.
@@ -46,14 +51,13 @@ export function fitSong(song: Song, inst: Instrument): { song: Song; shift: numb
   return { song: applyShift(song, best), shift: best };
 }
 
-/** Transposes by a given shift (a fifth adds one sharp). Pure. */
+/** Transposes by a given shift, the key signature moving with it by 7 sharps per semitone. Pure. */
 export function applyShift(song: Song, shift: number): Song {
   if (shift === 0) return song;
-  const fifth = shift === 7 || shift === -5;
   return {
     ...song,
     notes: song.notes.map((n) => ({ ...n, midi: n.midi + shift })),
-    keySig: fifth ? wrapKeySig(song.keySig + 1) : song.keySig,
+    keySig: shiftKeySig(song.keySig, shift),
   };
 }
 

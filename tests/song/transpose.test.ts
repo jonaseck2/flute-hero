@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/library/songs';
-import { INSTRUMENTS } from '../../src/song/instruments';
-import { bestKey, effectiveSong, rangeOf, totalShift, transposeSong } from '../../src/song/transpose';
+import { applyShift, fitSong, INSTRUMENTS } from '../../src/song/instruments';
+import { bestKey, effectiveSong, playableKeys, rangeOf, totalShift, transposeSong, userShift } from '../../src/song/transpose';
 import { createStore } from '../../src/storage/store';
 import type { Song } from '../../src/song/types';
 
@@ -124,5 +124,54 @@ describe('import fallback', () => {
     expect(lo).toBeGreaterThanOrEqual(60);
     expect(Math.max(...got!.notes.map((n) => n.midi))).toBeLessThanOrEqual(86);
     expect(got!.notes[1]!.midi - got!.notes[0]!.midi).toBe(12);
+  });
+});
+
+describe('drill under a user shift', () => {
+  it('carries the transposed key signature for any total shift', () => {
+    const store = createStore(fakeStorage());
+    const song = mk([62, 66, 69], 2);
+    store.setTranspose(song.id, 2);
+    const inst = INSTRUMENTS.soprano;
+    const total = totalShift(store, song, inst);
+    expect(total).toBe(2);
+    const drill = applyShift(mk([66, 69], 2), total);
+    expect(drill.keySig).toBe(transposeSong(song, 2).keySig);
+    expect(drill.keySig).toBe(4);
+  });
+});
+
+describe('offered keys', () => {
+  it('leave every library song fully inside every instrument range', () => {
+    for (const inst of Object.values(INSTRUMENTS)) {
+      for (const song of LIBRARY) {
+        const keys = playableKeys(song, inst);
+        expect(keys).toContain(0);
+        for (const k of keys) {
+          if (k === 0 && fitSong(song, inst).song.notes.some((n) => n.midi < inst.range[0] || n.midi > inst.range[1])) continue; // a song wider than the range
+          const fitted = fitSong(transposeSong(song, k), inst).song;
+          const out = fitted.notes.filter((n) => n.midi < inst.range[0] || n.midi > inst.range[1]).length;
+          expect(out, `${inst.id} ${song.id} k=${k}`).toBe(0);
+        }
+      }
+    }
+  });
+  it('a stored key that is not playable falls back to 0', () => {
+    const store = createStore(fakeStorage());
+    const alto = INSTRUMENTS.alto;
+    const song = LIBRARY.find((s) => s.id === 'skye-boat-song')!;
+    store.setTranspose(song.id, -12);
+    store.setSettings({ ...store.getSettings(), instrument: 'alto' });
+    expect(userShift(store, song)).toBe(0);
+    expect(playableKeys(song, alto)).not.toContain(-12);
+  });
+});
+
+describe('deleteSong', () => {
+  it('also drops the song transposes entry', () => {
+    const store = createStore(fakeStorage());
+    store.setTranspose('x', 3);
+    store.deleteSong('x');
+    expect(store.getTranspose('x')).toBe(0);
   });
 });
