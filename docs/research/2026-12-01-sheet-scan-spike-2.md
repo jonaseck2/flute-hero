@@ -77,6 +77,15 @@ half 254 (+54 dotted); whole 2; thirty-second 104.
      alignment, Liu et al. definitions), not by x position.
 4. **CPMS has no flat / curved split in the data.** The test items end in `-1` (300) and `-2` (300). The
    plan's 359 flat / 241 curved split is not recorded in the dataset. The evaluation reports all 600.
+6. **Stage 0 deskew added.** On synthetic pages rotated about 9°, an upright staff box covers half of the
+   neighbouring staff. Straightening the photo first (projection profile, within 0.3° on test rotations)
+   keeps staff boxes tight. Training pages pass through the same function.
+7. **Strip height 160 px, not 128.** Four spacings of margin at 12 px spacing need 144 px; YOLOX needs a
+   multiple of 32. Symbol detector input is 160×1024.
+8. **DeepScoresV2 bar lines labelled by rule** (full-height dark column touching no annotated symbol),
+   checked on overlays, so bar lines are not taught as background.
+9. **Note-type classifier evaluated on CPMS page photos**, not line crops: `label/*.json` gives head
+   positions on the 60 whole-page test photos.
 5. **CPMS label defects:** training item `91103007-9` has no label (skipped). One test label joins two
    notes without a space (`note-C#5_thirty_secondnote-B4_sixteenth`); the parser splits it. Four notes
    carry `_fermata`; they count as their base type. 104 thirty-second notes in test have no class in the

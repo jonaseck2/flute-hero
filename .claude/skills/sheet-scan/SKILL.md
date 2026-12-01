@@ -12,8 +12,12 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 
 - RTX 4070 Ti SUPER, 16 GB. Work happens in WSL2 Ubuntu, user `devcontainers`, **no sudo** (password unknown).
   Everything is user-space: `uv` and `gh` in `~/.local/bin`, Node 22 in `~/node/bin`.
-- CUDA torch venv: `~/scan-venv-root/.venv` (Python 3.11, torch 2.6.0+cu124). The `scan-train/` project has its
-  own env via `uv run` (no torch unless added).
+- **One Python env for everything:** `~/scan-venv-root/.venv` (Python 3.11, torch 2.6.0+cu124, verovio,
+  resvg-py, opencv, pytest, YOLOX). Run `scan-train` tests as `$V -m pytest` from `scan-train/`.
+  (`uv run` in `scan-train/` also works for the non-torch tests; it has no torch.)
+- **YOLOX** (Apache-2.0) source at `~/tools/YOLOX`, on the venv path via `site-packages/yolox-src.pth`.
+  `pip install -e` fails: no C++ compiler and no sudo. Only the optional fast COCOeval op needs it; YOLOX's
+  evaluator falls back to pycocotools.
 - Repo clone `~/flute-hero`, spike worktree `~/flute-hero-scan2` (branch `spike/sheet-scan-2`). Private data under
   `~/flute-hero-private/` (photos, `raw/`, `data/`, `models/`) — never in git.
 - **Driving WSL from Claude's Git Bash:** prefix `MSYS_NO_PATHCONV=1`, or `/mnt/c/...` gets rewritten. `$VAR` inside
@@ -62,6 +66,21 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   upright staff boxes on a page rotated ~9 deg cover half the neighbouring staff (seen in the synth overlays).
   Training pages go through the same deskew, moving the camera's edge sample points (not boxes) so boxes
   stay tight. Rotating an axis-aligned box always inflates it.
+
+- **Strips** (`strips.py`): line spacing 12 px, height **160** px (the plan's 128 can't hold 4 spacings of
+  margin; YOLOX needs multiples of 32), centred on the staff, at most 1024 wide, wider staves tiled with
+  128 px overlap. Spacing comes from the row-darkness autocorrelation in the staff box (`estimate_spacing`).
+  Crop with a white border, then area resize. The TS twin must match.
+- **YOLOX settings:** mosaic, mixup, HSV off for both. Mosaic rescales strips and breaks the 12 px spacing.
+  The symbol detector has flip off (a mirrored sharp or digit is another symbol). Inputs are letterboxed
+  top-left with value 114, BGR, raw 0–255 (`legacy=False`). Strips are never rescaled (r = 1).
+  Export with `--decode_in_inference` so ONNX outputs decoded boxes.
+- **DeepScoresV2 bar lines** are labelled by rule in `build_yolo_data.ds2_barlines`: a column dark (< 170;
+  DS2 anti-aliases thin lines) over >= 90% of the staff height that touches no **raw** DS2 annotation.
+  Masking with our converted classes only was wrong: stems are dropped there and became bar lines.
+- **Note-type crops** (`notetype.py`): 4 spacings left and right, 5 above and below, in the strip, resized to
+  64x48; input `(255 - px) / 255`. CPMS line images can't give crops (no positions); CPMS
+  `label/*.json` page photos can, once staves are detected.
 
 ## Testing gotchas
 

@@ -18,7 +18,8 @@ def _edge_points(boxes, k=5):
     return xs, ys
 
 
-def camera(img, boxes, seed: int, return_info=False):
+def camera(img, boxes, seed: int, return_info=False, rotation=None):
+    """rotation: force the rotation in degrees (fixtures); None draws it from +-10 like everything else."""
     rng = random.Random(seed)
     nrng = np.random.default_rng(seed)
     boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
@@ -48,7 +49,8 @@ def camera(img, boxes, seed: int, return_info=False):
     ys = ys + d(xs)
 
     # rotation about the centre + perspective corner jitter (up to 8%)
-    th = np.deg2rad(rng.uniform(-10, 10))
+    drawn = rng.uniform(-10, 10)          # always drawn, so a forced rotation leaves the rest of the stream alone
+    th = np.deg2rad(drawn if rotation is None else rotation)
     c, s = np.cos(th), np.sin(th)
     src = np.float32([[0, 0], [W, 0], [W, H], [0, H]])
     ctr = np.float32([W / 2, H / 2])

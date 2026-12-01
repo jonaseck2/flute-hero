@@ -80,18 +80,20 @@ def _beam_groups(bar, beat):
     return groups
 
 
-def melody_to_mei(m, systems, rng):
+def melody_to_mei(m, systems, rng, lyrics_p=0.5, chords_p=0.3, voices=1):
     fifths = m.key_fifths
     key = "0" if fifths == 0 else f"{abs(fifths)}{'s' if fifths > 0 else 'f'}"
     bs = bars(m)
     per = -(-len(bs) // systems)
     beat = 1.5 if m.time_sig[1] == 8 else 1.0
-    lyric_sys = {s for s in range(systems) if rng.random() < 0.5}
-    chord_sys = {s for s in range(systems) if rng.random() < 0.3}
+    lyric_sys = {s for s in range(systems) if rng.random() < lyrics_p}
+    chord_sys = {s for s in range(systems) if rng.random() < chords_p}
+    staff_defs = "".join(f'<staffDef n="{s}" lines="5" clef.shape="G" clef.line="2"/>' for s in range(1, voices + 1))
+    grp = ' symbol="bracket"' if voices > 1 else ""
     out = ['<?xml version="1.0" encoding="UTF-8"?><mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0">'
            '<meiHead><fileDesc><titleStmt><title/></titleStmt><pubStmt/></fileDesc></meiHead><music><body><mdiv><score>'
            f'<scoreDef key.sig="{key}" meter.count="{m.time_sig[0]}" meter.unit="{m.time_sig[1]}">'
-           '<staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp></scoreDef><section>']
+           f'<staffGrp{grp}>{staff_defs}</staffGrp></scoreDef><section>']
     k = 0
     for bi, bar in enumerate(bs):
         sysno = bi // per
@@ -99,39 +101,57 @@ def melody_to_mei(m, systems, rng):
             out.append("<sb/>")
         right = ' right="end"' if bi == len(bs) - 1 else ""
         out.append(f'<measure n="{bi + 1}"{right}><staff n="1"><layer n="1">')
-        state = {}
-        groups = _beam_groups(bar, beat)
-        starts = {g[0] for g in groups}
-        ends = {g[-1] for g in groups}
-        for i, (midi, ql, dotted) in enumerate(bar):
-            if i in starts:
-                out.append("<beam>")
-            base = ql / 1.5 if dotted else ql
-            dots = ' dots="1"' if dotted else ""
-            if midi is None:
-                out.append(f'<rest xml:id="r{k}" dur="{DUR[base]}"{dots}/>')
-            else:
-                step, alt, octv = spell(midi, fifths)
-                cur = state.get((step, octv), key_alter(step, fifths))
-                acc = {1: "s", -1: "f", 0: "n"}[alt]
-                if alt != cur:
-                    accid = f' accid="{acc}"'
-                    state[(step, octv)] = alt
-                else:
-                    accid = f' accid.ges="{acc}"' if alt else ""
-                syl = ""
-                if sysno in lyric_sys:
-                    syl = f'<verse n="1"><syl>{rng.choice(SYLLABLES)}</syl></verse>'
-                out.append(f'<note xml:id="n{k}" pname="{step}" oct="{octv}" dur="{DUR[base]}"{dots}{accid}>{syl}</note>')
-            k += 1
-            if i in ends:
-                out.append("</beam>")
+        layer, k2 = _layer(bar, fifths, beat, k, "n", "r", sysno in lyric_sys, rng)
+        out.append(layer)
         out.append("</layer></staff>")
+        for s in range(2, voices + 1):   # lower voices: same rhythm, a third / sixth below, no lyrics
+            low = [(None if mid is None else _below(mid, fifths, 2 * (s - 1)), ql, d) for mid, ql, d in bar]
+            out.append(f'<staff n="{s}"><layer n="1">')
+            out.append(_layer(low, fifths, beat, k, f"v{s}n", f"v{s}r", False, rng)[0])
+            out.append("</layer></staff>")
+        k = k2
         if sysno in chord_sys:
             out.append(f'<harm staff="1" tstamp="1">{rng.choice(CHORDS)}</harm>')
         out.append("</measure>")
     out.append("</section></score></mdiv></body></music></mei>")
     return "".join(out)
+
+
+def _below(midi, fifths, steps):
+    """The scale note `steps` diatonic steps below midi (chromatic notes snap down to the scale first)."""
+    from melody import scale_pitches
+    pool = [p for p in range(40, 100) if p % 12 in scale_pitches(fifths)[1]]
+    i = max(j for j, p in enumerate(pool) if p <= midi)
+    return pool[max(0, i - steps)]
+
+
+def _layer(bar, fifths, beat, k, note_prefix, rest_prefix, lyrics, rng):
+    out, state = [], {}
+    groups = _beam_groups(bar, beat)
+    starts = {g[0] for g in groups}
+    ends = {g[-1] for g in groups}
+    for i, (midi, ql, dotted) in enumerate(bar):
+        if i in starts:
+            out.append("<beam>")
+        base = ql / 1.5 if dotted else ql
+        dots = ' dots="1"' if dotted else ""
+        if midi is None:
+            out.append(f'<rest xml:id="{rest_prefix}{k}" dur="{DUR[base]}"{dots}/>')
+        else:
+            step, alt, octv = spell(midi, fifths)
+            cur = state.get((step, octv), key_alter(step, fifths))
+            acc = {1: "s", -1: "f", 0: "n"}[alt]
+            if alt != cur:
+                accid = f' accid="{acc}"'
+                state[(step, octv)] = alt
+            else:
+                accid = f' accid.ges="{acc}"' if alt else ""
+            syl = f'<verse n="1"><syl>{rng.choice(SYLLABLES)}</syl></verse>' if lyrics else ""
+            out.append(f'<note xml:id="{note_prefix}{k}" pname="{step}" oct="{octv}" dur="{DUR[base]}"{dots}{accid}>{syl}</note>')
+        k += 1
+        if i in ends:
+            out.append("</beam>")
+    return "".join(out), k
 
 
 def _raster(svg, background=None):
@@ -210,7 +230,7 @@ def _boxes_from_ids(rgba):
     return {int(k): (x0[i], y0[i], x1[i] + 1, y1[i] + 1) for i, k in enumerate(u)}
 
 
-def render_page(m, seed: int):
+def render_page(m, seed: int, lyrics_p=0.5, chords_p=0.3, pencil_p=0.2, voices=1):
     """-> (grey uint8 page, staff_boxes (N,4), symbol_boxes (M,5) [x0,y0,x1,y1,cls], note_labels)."""
     rng = random.Random(seed * 7919 + 1)
     nb = len(bars(m))
@@ -222,7 +242,7 @@ def render_page(m, seed: int):
                    "footer": "none", "pageMarginTop": rng.randint(80, 300), "pageMarginBottom": rng.randint(80, 300),
                    "pageMarginLeft": rng.randint(60, 200), "pageMarginRight": rng.randint(60, 200),
                    "spacingSystem": rng.randint(6, 16)})
-    if not tk.loadData(melody_to_mei(m, systems, rng)):
+    if not tk.loadData(melody_to_mei(m, systems, rng, lyrics_p, chords_p, voices)):
         raise RuntimeError("verovio could not load the generated MEI")
     svg = tk.renderToSVG(1)
     page = _raster(svg, background="white")
@@ -243,7 +263,7 @@ def render_page(m, seed: int):
             sym.append((*b, SYMBOL_INDEX["augmentationDot"]))
         elif glyph in GLYPH:
             sym.append((*b, SYMBOL_INDEX[GLYPH[glyph]]))
-            if kind == "notehead":
+            if kind == "notehead" and ref and ref[0] == "n":   # melody (staff 1) heads; lower voices are "v<s>n<k>"
                 heads.append((int(ref[1:]), b))
     pitched = {k: n for k, n in enumerate(m.notes) if n[0] is not None}
     notes = []
@@ -254,7 +274,7 @@ def render_page(m, seed: int):
         notes.append({"x": (b[0] + b[2]) / 2, "y": (b[1] + b[3]) / 2, "midi": midi, "type": typ,
                       "dotted": dotted, "spacing": spacing})
     staff = _merge_staff_segments(staff, spacing)
-    grey = _pencil(grey, notes, staff, spacing, rng)
+    grey = _pencil(grey, notes, staff, spacing, rng, pencil_p)
     return grey, staff, np.array(sym, dtype=np.float32).reshape(-1, 5), notes
 
 
@@ -272,11 +292,11 @@ def _merge_staff_segments(segs, spacing):
     return out[np.argsort(out[:, 1])]
 
 
-def _pencil(img, notes, staff, spacing, rng):
-    """Children's pencilled note names near ~20% of notes (not labelled)."""
+def _pencil(img, notes, staff, spacing, rng, p=0.2):
+    """Children's pencilled note names near a share p of notes (not labelled)."""
     img = img.copy()
     for n in notes:
-        if rng.random() >= 0.2:
+        if rng.random() >= p:
             continue
         st = next((s for s in staff if s[1] - 3 * spacing <= n["y"] <= s[3] + 3 * spacing), None)
         if st is None:
