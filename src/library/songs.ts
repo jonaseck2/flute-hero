@@ -60,9 +60,12 @@ const nuTandas = song({
   timeSig: [4, 4],
   keySig: 1,
   pickupBeats: 1,
+  // Emmy Köhler, first print Korsblomman 1899 (public domain scan, rhythm):
+  // https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus_(Korsblomman_1899).jpg
+  // Pitches from the CC0 setting https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus.mid
   melody: `
-    D4:1 | B4:1 B4:1 A4:1 A4:1 | G4:1 E4:1 D4:1 r:0.5 D4:0.5 | E4:1 E4:1 A4:1 F#4:1 | G4:2 r:1 D4:1 |
-    C5:1 C5:1 B4:1 B4:1 | A4:1 F#4:1 D4:1 r:0.5 D4:0.5 | F#4:1 F#4:1 A4:1 A4:1 | G4:3`,
+    D4:1 | B4:1 B4:1 A4:1 A4:1 | G4:1 E4:1 D4:1.5 D4:0.5 | E4:1 E4:1 A4:1 F#4:1 | D4:3 D4:1 |
+    D5:1 D5:1 C5:1 C5:1 | B4:1 G4:1 E4:1.5 E4:0.5 | F#4:1 F#4:1 A4:1 A4:1 | G4:3`,
 });
 
 // Voice 1 of the canon: the three lines sung once in order.
@@ -628,6 +631,13 @@ export type LibrarySource = { url: string; edition: string; page: string; transc
 
 /** Where each sourced song comes from. `transcribed` is the ISO date of the transcription. */
 export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
+  'nu-tandas-tusen-juleljus': {
+    url: 'https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus_(Korsblomman_1899).jpg',
+    edition: 'Emmy Köhler, "Julsång", first print in Korsblomman 1899 (scan, public domain); pitches checked against the CC0 MIDI setting by Peter Gerloff, https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus.mid',
+    page: '194',
+    transcribed: '2026-12-01',
+    note: 'Key G, 4/4, one-beat pickup. Corrected 2026-12-01: the first transcription had the second half wrong (rund on G, och tusen on C5, strala ock on A F# D).',
+  },
   'york-fusiliers': {
     url: 'https://abcnotation.com/tunePage?a=tunearch.org/wiki/York_Fusileers_(The).no-ext/0001',
     edition: 'Cushing, The Fifer\'s Companion No. 1, Salem 1805 (ABC by A. Kuntz, Fiddler\'s Companion)',

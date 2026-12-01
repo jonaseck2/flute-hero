@@ -16,8 +16,9 @@ const RESEARCH: Record<number, string[]> = {
   4: ['ulv-rav-och-hare', 'french-branle'],
   5: ['blinka-lilla-stjarna', 'broder-jakob', 'gubben-noak', 'ba-ba-vita-lamm'],
   6: ['uti-grona-lunden', 'langdans-fran-skane'],
-  7: ['nu-tandas-tusen-juleljus', 'nu-gronskar-det', '300-arig-koral', 'den-blomstertid-nu-kommer', 'fairy-dance', 'vysjnij-volotjok'],
-  8: ['vinden-gar-i-traden', 'skye-boat-song', 'det-stod-en-jungfru'],
+  // nu-tandas moved 7 -> 8 on 2026-12-01: the corrected melody (1899 first print) has dotted quarters.
+  7: ['nu-gronskar-det', '300-arig-koral', 'den-blomstertid-nu-kommer', 'fairy-dance', 'vysjnij-volotjok'],
+  8: ['nu-tandas-tusen-juleljus', 'vinden-gar-i-traden', 'skye-boat-song', 'det-stod-en-jungfru'],
   9: ['farandole', 'tra-pa-nalen', 'imse-vimse-spindel'],
   10: ['var-tupp-ar-dod', 'evighetspolskan'],
   11: ['kling-klang'],
