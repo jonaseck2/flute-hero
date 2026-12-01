@@ -41,6 +41,13 @@ export interface Store {
   /** Key shift in semitones the user chose for a song (-12..12, 0 when unset). Progress is shared across keys. */
   getTranspose(songId: string): number;
   setTranspose(songId: string, k: number): void;
+  /** One flag per phrase of the song (see splitPhrases). Shared across keys. */
+  getPhraseProgress(songId: string): boolean[];
+  /** A learned phrase stays learned. */
+  markPhraseLearned(songId: string, i: number): void;
+  /** Clean Practice loop passes in a row over phrase `i`. */
+  getPhraseStreak(songId: string, i: number): number;
+  setPhraseStreak(songId: string, i: number, n: number): void;
 }
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
@@ -74,9 +81,12 @@ type Data = {
   lastThemeUnlockWeek: string | null;
   noteStats: Record<string, NoteStat[][]>;
   transposes: Record<string, number>;
+  phrases: Record<string, boolean[]>;
+  phraseStreaks: Record<string, number>;
 };
 
 const MAX_TRANSPOSE = 12;
+const MAX_PHRASES = 200;
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -102,7 +112,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {},
+    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {},
   };
 }
 
@@ -161,6 +171,14 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.transposes)) {
       for (const [k, v] of Object.entries(d.transposes)) if (isNum(v) && Number.isInteger(v) && v !== 0 && Math.abs(v) <= MAX_TRANSPOSE) out.transposes[k] = v;
+    }
+    if (isObj(d.phrases)) {
+      for (const [k, v] of Object.entries(d.phrases)) {
+        if (Array.isArray(v) && v.length <= MAX_PHRASES) out.phrases[k] = v.map((x) => x === true);
+      }
+    }
+    if (isObj(d.phraseStreaks)) {
+      for (const [k, v] of Object.entries(d.phraseStreaks)) if (isNum(v) && Number.isInteger(v) && v > 0) out.phraseStreaks[k] = Math.min(v, 2);
     }
     return out;
   } catch {
@@ -259,6 +277,23 @@ export function createStore(storage: Storage | null): Store {
       const v = Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, k));
       if (v === 0) delete data.transposes[songId];
       else data.transposes[songId] = v;
+      flush();
+    },
+    getPhraseProgress: (songId) => [...(data.phrases[songId] ?? [])],
+    markPhraseLearned(songId, i) {
+      if (!Number.isInteger(i) || i < 0 || i >= MAX_PHRASES) return;
+      const a = [...(data.phrases[songId] ?? [])];
+      while (a.length <= i) a.push(false);
+      a[i] = true;
+      data.phrases[songId] = a;
+      flush();
+    },
+    getPhraseStreak: (songId, i) => data.phraseStreaks[`${songId}:${i}`] ?? 0,
+    setPhraseStreak(songId, i, n) {
+      if (!isNum(n) || !Number.isInteger(i) || i < 0) return;
+      const k = `${songId}:${i}`;
+      if (n <= 0) delete data.phraseStreaks[k];
+      else data.phraseStreaks[k] = Math.min(Math.floor(n), 2);
       flush();
     },
   };

@@ -3,7 +3,7 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
-import { playHref, entryHref } from './router';
+import { playHref, entryHref, phrasesHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
@@ -12,6 +12,7 @@ import { bestMastery, weekRingView } from './listModel';
 import { isOn } from '../features';
 import { openSettingsSheet } from './settingsSheet';
 import { localIsoDate } from './playModel';
+import { splitPhrases } from '../game/phrases';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -91,6 +92,8 @@ function row(song: Song, store: Store, editable = false): HTMLElement {
     ),
     editable && el('a', { class: 'btn ghost small', href: entryHref(song.id), testid: `edit-${song.id}`, text: en.entryEditTitle }),
     shareBtn(song),
+    isOn(store, 'phrases') && splitPhrases(song).length >= 2 &&
+      el('a', { class: 'phrases-link', href: phrasesHref(song.id), testid: `phrases-${song.id}`, text: en.phrasesLink }),
   );
 }
 

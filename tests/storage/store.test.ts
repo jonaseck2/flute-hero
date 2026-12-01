@@ -283,3 +283,33 @@ describe('saveSong validation', () => {
     expect(s.saveSong(song('ok', 2))).toBe(true);
   });
 });
+
+describe('store: phrase progress', () => {
+  it('keeps learned phrases and streaks across a reload', () => {
+    const st = fake();
+    const a = createStore(st);
+    expect(a.getPhraseProgress('s')).toEqual([]);
+    a.markPhraseLearned('s', 2);
+    a.setPhraseStreak('s', 0, 1);
+    const b = createStore(st);
+    expect(b.getPhraseProgress('s')).toEqual([false, false, true]);
+    expect(b.getPhraseStreak('s', 0)).toBe(1);
+    expect(b.getPhraseStreak('s', 1)).toBe(0);
+  });
+  it('loads an old blob without phrase fields, and drops junk', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ songs: [], progress: {} }));
+    expect(createStore(st).getPhraseProgress('s')).toEqual([]);
+    st.setItem('flute-hero.v1', JSON.stringify({ phrases: { s: [true, 'x', 1] }, phraseStreaks: { 's:0': 'x', 's:1': 1 } }));
+    const c = createStore(st);
+    expect(c.getPhraseProgress('s')).toEqual([true, false, false]);
+    expect(c.getPhraseStreak('s', 0)).toBe(0);
+    expect(c.getPhraseStreak('s', 1)).toBe(1);
+  });
+  it('ignores a bad index', () => {
+    const c = createStore(null);
+    c.markPhraseLearned('s', -1);
+    c.markPhraseLearned('s', 1.5);
+    expect(c.getPhraseProgress('s')).toEqual([]);
+  });
+});

@@ -7,6 +7,7 @@ export type Route =
   | { name: 'record' }
   | { name: 'drill'; id: string }
   | { name: 'entry'; id?: string }
+  | { name: 'phrases'; id: string }
   | { name: 'shared'; data: string };
 
 function parseBars(v: string | null): BarRange | null {
@@ -24,6 +25,8 @@ export function parseRoute(hash: string): Route {
   if (h === '/entry') return { name: 'entry' };
   const e = /^\/entry\/([^?]+)$/.exec(h);
   if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
+  const ph = /^\/phrases\/([^?]+)$/.exec(h);
+  if (ph) return { name: 'phrases', id: decodeURIComponent(ph[1]!) };
   const d = /^\/drill\/([^?]+)$/.exec(h);
   if (d) return { name: 'drill', id: decodeURIComponent(d[1]!) };
   const m = /^\/play\/([^?]+)(?:\?(.*))?$/.exec(h);
@@ -56,4 +59,9 @@ export function drillHref(id: string): string {
 /** The note-entry editor: a new song, or an edit of the private song `id`. */
 export function entryHref(id?: string): string {
   return id === undefined ? '#/entry' : `#/entry/${encodeURIComponent(id)}`;
+}
+
+/** The phrase practice list of a song. */
+export function phrasesHref(id: string): string {
+  return `#/phrases/${encodeURIComponent(id)}`;
 }

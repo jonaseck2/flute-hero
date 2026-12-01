@@ -178,4 +178,12 @@ export const en = {
   importNoFit: 'This line is out of reach for the recorder. Choose another line.',
   importOpen: 'Open in editor',
   levelLetters: { easy: 'E', medium: 'M', hard: 'H' } as Record<string, string>,
+  phrasesLink: 'Learn it phrase by phrase',
+  phrasesIntro: 'Learn the song in small pieces. Play each step until it is clean twice in a row.',
+  phraseName: (i: number) => `Phrase ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? Math.floor(i / 26) : ''}`,
+  phrasePair: (a: number, b: number) => `Phrases ${String.fromCharCode(65 + (a % 26))} + ${String.fromCharCode(65 + (b % 26))}`,
+  phraseWhole: 'The whole song',
+  phraseLearned: 'Learned ✓',
+  phraseLearnedNow: 'Phrase learned! Clean twice in a row.',
+  phrasesBack: 'Back to the phrases',
 };

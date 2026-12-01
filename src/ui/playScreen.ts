@@ -22,7 +22,8 @@ import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
-import { playHref, loopHref, type BarRange } from './router';
+import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
+import { playHref, loopHref, phrasesHref, type BarRange } from './router';
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
@@ -196,11 +197,16 @@ export function renderPlayScreen(
   const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
   const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffFeature && staffToggle);
   const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull });
+  // A loop over a step of the phrase plan offers the way back to that list.
+  const phraseList = !!bars && !drill && isOn(store, 'phrases') ? phrasePlan(splitPhrases(storedSong)) : [];
+  const inPlan = !!bars && phraseList.some((p) => Math.abs(p.fromBeat - bars.fromBeat) < 1e-9 && Math.abs(p.toBeat - bars.toBeat) < 1e-9);
+  const loopDoneText = el('p', { class: 'loop-done-text', testid: 'loop-done-text', text: en.loopDone });
   const loopDone = el(
     'div',
     { class: 'loop-done', testid: 'loop-done', hidden: true },
-    el('p', { class: 'loop-done-text', text: en.loopDone }),
-    fullLink,
+    loopDoneText,
+    inPlan && el('a', { class: 'btn primary', testid: 'loop-phrases', href: phrasesHref(song.id), text: en.phrasesBack }),
+    inPlan ? el('a', { class: 'btn ghost', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull }) : fullLink,
   );
   const drillDone =
     drill &&
@@ -563,11 +569,14 @@ export function renderPlayScreen(
   function loopPass(): void {
     if (!practice) return;
     const r = practice.result();
+    // A pass over exactly one phrase counts toward "phrase learned" (two clean passes in a row, kept across visits).
+    const learnedNow = !!bars && !drill && isOn(store, 'phrases') && recordPhrasePass(store, storedSong, bars, r.firstTry === r.total);
     if (loopCount.pass(r.firstTry === r.total) === 'done') {
       stopAll();
       phase = 'done';
       readout.hidden = true;
       setup.hidden = true;
+      if (learnedNow) loopDoneText.textContent = en.phraseLearnedNow;
       loopDone.hidden = false;
       screen.classList.remove('running');
       showLegend(null);

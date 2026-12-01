@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRoute, playHref, loopHref, entryHref } from '../../src/ui/router';
+import { parseRoute, playHref, loopHref, entryHref, phrasesHref } from '../../src/ui/router';
 
 describe('play route', () => {
   it('keeps the v1 shape', () => {
@@ -24,5 +24,12 @@ describe('entry route', () => {
     expect(parseRoute('#/entry/x')).toEqual({ name: 'entry', id: 'x' });
     expect(parseRoute(entryHref('a b'))).toEqual({ name: 'entry', id: 'a b' });
     expect(entryHref()).toBe('#/entry');
+  });
+});
+
+describe('phrases route', () => {
+  it('reads #/phrases/<id>', () => {
+    expect(parseRoute('#/phrases/abc')).toEqual({ name: 'phrases', id: 'abc' });
+    expect(parseRoute(phrasesHref('a b'))).toEqual({ name: 'phrases', id: 'a b' });
   });
 });

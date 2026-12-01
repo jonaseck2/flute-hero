@@ -6,6 +6,7 @@ import { renderPlayScreen } from './ui/playScreen';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
+import { renderPhraseScreen } from './ui/phraseScreen';
 import { renderEntryScreen } from './ui/entryScreen';
 import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
@@ -42,6 +43,11 @@ function render(): void {
     }
     case 'drill':
       cleanup = renderDrillScreen(root, store, r.id);
+      break;
+    case 'phrases':
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'phrases')) renderSongList(root, store);
+      else cleanup = renderPhraseScreen(root, store, r.id);
       break;
     case 'entry': {
       // A switched-off feature renders nothing: the route falls back to the list.
