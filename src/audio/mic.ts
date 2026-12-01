@@ -2,7 +2,7 @@ import { analyseFrame, type AnalysedFrame } from './analyse';
 import { en } from '../i18n/en';
 import { SOPRANO, type Instrument } from '../song/instruments';
 
-export type Mic = { frames(cb: (f: AnalysedFrame) => void): () => void; close(): void };
+export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; close(): void };
 
 /**
  * Opens the microphone with all browser processing off (spike settings). Call from a user gesture.
@@ -33,6 +33,7 @@ export async function openMic(inst: Instrument = SOPRANO): Promise<Mic> {
   raf = requestAnimationFrame(tick);
 
   return {
+    stream,
     frames(cb) {
       subs.add(cb);
       return () => subs.delete(cb);

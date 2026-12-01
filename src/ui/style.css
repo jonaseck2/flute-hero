@@ -437,6 +437,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .concert-item-actions .btn { min-height: 44px; min-width: 44px; padding: 0 16px; font-size: 16px; }
 .concert-controls { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
 .concert-controls .btn { min-height: 48px; min-width: 96px; }
+.concert-controls input[type='range'] { height: 44px; min-height: 44px; }
 .concert-end { text-align: center; padding: 24px 16px; display: grid; gap: 12px; justify-items: center; }
 .concert-end .btn { width: min(100%, 360px); }
 @media (max-width: 380px) { .concert-next { font-size: 80px; } }

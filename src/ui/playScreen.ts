@@ -24,7 +24,7 @@ import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
-import { playHref, loopHref, phrasesHref, type BarRange } from './router';
+import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
@@ -190,6 +190,7 @@ export function renderPlayScreen(
     more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
+    isOn(store, 'concert') && !drill && !loop && el('a', { class: 'btn ghost concert-link', testid: 'concert-open', href: concertHref(storedSong.id), text: en.concertOpen }),
   );
 
   // ---- DOM: header score, readout, stage

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRoute, playHref, loopHref, entryHref, phrasesHref } from '../../src/ui/router';
+import { parseRoute, playHref, loopHref, entryHref, phrasesHref, concertHref } from '../../src/ui/router';
 
 describe('play route', () => {
   it('keeps the v1 shape', () => {
@@ -31,5 +31,13 @@ describe('phrases route', () => {
   it('reads #/phrases/<id>', () => {
     expect(parseRoute('#/phrases/abc')).toEqual({ name: 'phrases', id: 'abc' });
     expect(parseRoute(phrasesHref('a b'))).toEqual({ name: 'phrases', id: 'a b' });
+  });
+});
+
+describe('concert route', () => {
+  it('reads #/concert/<id> and an optional play id', () => {
+    expect(parseRoute('#/concert/x')).toEqual({ name: 'concert', id: 'x' });
+    expect(parseRoute('#/concert/x?play=p1')).toEqual({ name: 'concert', id: 'x', play: 'p1' });
+    expect(parseRoute(concertHref('a b', 'p 1'))).toEqual({ name: 'concert', id: 'a b', play: 'p 1' });
   });
 });

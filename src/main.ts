@@ -8,6 +8,7 @@ import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
 import { renderPhraseScreen } from './ui/phraseScreen';
 import { renderEntryScreen } from './ui/entryScreen';
+import { renderConcertScreen } from './ui/concertScreen';
 import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
@@ -49,6 +50,17 @@ function render(): void {
       if (!isOn(store, 'phrases')) renderSongList(root, store);
       else cleanup = renderPhraseScreen(root, store, r.id);
       break;
+    case 'concert': {
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'concert')) {
+        renderSongList(root, store);
+        break;
+      }
+      const song = store.listSongs().find((s) => s.id === r.id);
+      if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
+      else cleanup = renderConcertScreen(root, store, song, r.play);
+      break;
+    }
     case 'entry': {
       // A switched-off feature renders nothing: the route falls back to the list.
       if (!isOn(store, 'songEntry')) {
