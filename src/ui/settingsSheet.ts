@@ -4,6 +4,7 @@ import { el } from './dom';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { FEATURES, isOn } from '../features';
 import { DRUM_VOLUME_CAP, HEADPHONES_REQUIRED } from '../audio/drumConfig';
+import type { Persona } from '../storage/store';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
 export function applyTheme(name: string): void {
@@ -45,6 +46,16 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     b.addEventListener('click', () => {
       store.setSettings({ instrument: id });
       for (const o of instBtns) o.setAttribute('aria-pressed', String(o === b));
+      onChange();
+    });
+    return b;
+  });
+
+  const personaBtns = ([['path', en.personaPath, 'persona-path'], ['explorer', en.personaExplorer, 'persona-explorer'], ['free', en.personaFree, 'persona-free']] as [Persona, string, string][]).map(([id, label, testid]) => {
+    const b = el('button', { type: 'button', class: 'theme-btn', testid, 'aria-pressed': String(id === s.persona), text: label });
+    b.addEventListener('click', () => {
+      store.setSettings({ persona: id });
+      for (const o of personaBtns) o.setAttribute('aria-pressed', String(o === b));
       onChange();
     });
     return b;
@@ -97,6 +108,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
     isOn(store, 'themes') && el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
     isOn(store, 'instruments') && el('div', { class: 'field' }, el('span', { text: en.instrumentHeading }), el('div', { class: 'themes' }, ...instBtns)),
+    isOn(store, 'progression') && el('div', { class: 'field' }, el('span', { text: en.persona }), el('div', { class: 'themes' }, ...personaBtns), el('small', { class: 'help', text: en.personaHelp })),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     el('h3', { text: en.featuresHeading }),
     ...featureRows,

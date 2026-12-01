@@ -13,6 +13,13 @@ import { renderEntryScreen } from './ui/entryScreen';
 import { renderEarScreen } from './ui/earScreen';
 import { renderPlacementScreen } from './ui/placementScreen';
 import { renderExploreScreen } from './ui/exploreScreen';
+import { renderPathScreen } from './ui/pathScreen';
+import { renderStationScreen } from './ui/stationScreen';
+import { renderWelcome } from './ui/welcome';
+import { renderAirNeedle } from './ui/airNeedle';
+import { showWelcome } from './ui/pathModel';
+import { makeDrill } from './game/drills';
+import { stationExercises } from './progress/stations';
 import { renderConcertScreen } from './ui/concertScreen';
 import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
@@ -36,10 +43,21 @@ applyTheme(isOn(store, 'themes') ? store.getSettings().theme : 'default');
 const root = document.getElementById('app')!;
 let cleanup: (() => void) | null = null;
 
+/** Leaves `#/welcome` for the home route and renders it. */
+function leaveWelcome(): void {
+  history.replaceState(null, '', location.pathname + location.search);
+  render();
+}
+
 function render(): void {
   cleanup?.();
   cleanup = null;
   const r = parseRoute(location.hash);
+  // First launch: the welcome comes before the home screen, once.
+  if (r.name === 'list' && showWelcome(isOn(store, 'progression'), store.getProgression().welcomed, navigator.webdriver === true)) {
+    renderWelcome(root, store, leaveWelcome);
+    return;
+  }
   switch (r.name) {
     case 'play': {
       const song = store.listSongs().find((s) => s.id === r.id) ?? exerciseById(r.id) ?? cardDrillById(r.id);
@@ -96,6 +114,28 @@ function render(): void {
       if (!isOn(store, 'progression')) renderSongList(root, store);
       else cleanup = renderExploreScreen(root, store);
       break;
+    case 'welcome':
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else renderWelcome(root, store, leaveWelcome);
+      break;
+    case 'path':
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else renderPathScreen(root, store);
+      break;
+    case 'station':
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else renderStationScreen(root, store, r.n);
+      break;
+    case 'air': {
+      if (!isOn(store, 'progression')) {
+        renderSongList(root, store);
+        break;
+      }
+      const src = stationExercises(1)[0]!;
+      cleanup = renderAirNeedle(root, store, src, makeDrill({ kind: 'air', midi: r.midi }, src));
+      break;
+    }
     case 'record':
       cleanup = renderRecordScreen(root, store);
       break;

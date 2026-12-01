@@ -7,10 +7,10 @@ import { el, backLink } from './dom';
 import { earHref, placementHref, playHref } from './router';
 
 /**
- * `#/explore`: the placement check (until it has run) and up to three challenge cards. "Not now" adds the card's node to
+ * `#/explore` (and the Explorer home): the placement check (until it has run) and up to three challenge cards. "Not now" adds the card's node to
  * `ignored` and the next gap takes its place. The Ear button is always there. Returns cleanup.
  */
-export function renderExploreScreen(root: HTMLElement, store: Store): () => void {
+export function exploreBody(store: Store): HTMLElement {
   const list = el('div', { class: 'explore-body' });
 
   function cardEl(c: Card): HTMLElement {
@@ -59,8 +59,12 @@ export function renderExploreScreen(root: HTMLElement, store: Store): () => void
   }
 
   paint();
+  return list;
+}
+
+export function renderExploreScreen(root: HTMLElement, store: Store): () => void {
   root.replaceChildren(
-    el('section', { class: 'explore' }, el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: en.exploreTitle })), list),
+    el('section', { class: 'explore' }, el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: en.exploreTitle })), exploreBody(store)),
   );
   return () => undefined;
 }

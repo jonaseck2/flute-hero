@@ -16,6 +16,9 @@ import { localIsoDate } from './playModel';
 import { splitPhrases } from '../game/phrases';
 import { MILESTONES, milestones, nextGoalStep, stepsReached } from '../game/goals';
 import { MAX_GOALS } from '../storage/store';
+import { homeView } from './pathModel';
+import { pathBody } from './pathScreen';
+import { exploreBody } from './exploreScreen';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -142,7 +145,35 @@ function row(song: Song, store: Store, root: HTMLElement, editable = false): HTM
   );
 }
 
+/** Which home tab a persona device shows. Reset by a reload; the persona view is the default. */
+let homeTab: 'persona' | 'songs' = 'persona';
+
+/** Home: the plain list, or for Path and Explorer a tab row with that view or the song list below it. */
 export function renderSongList(root: HTMLElement, store: Store): void {
+  const view = homeView(isOn(store, 'progression'), store.getSettings().persona);
+  if (view === 'plain') return renderPlainList(root, store);
+  const tab = (id: 'persona' | 'songs', label: string, testid: string): HTMLElement => {
+    const b = el('button', { type: 'button', role: 'tab', class: 'home-tab', testid, 'aria-selected': String(homeTab === id), text: label });
+    b.addEventListener('click', () => {
+      homeTab = id;
+      renderSongList(root, store);
+    });
+    return b;
+  };
+  const tabs = el('div', { class: 'home-tabs', role: 'tablist' },
+    tab('persona', view === 'path' ? en.tabPath : en.tabExplorer, 'tab-home'), tab('songs', en.tabSongs, 'tab-songs'));
+  if (homeTab === 'songs') return renderPlainList(root, store, tabs);
+  root.replaceChildren(
+    el('section', { class: 'list' },
+      el('header', { class: 'list-head' },
+        el('h1', { class: 'brand', text: en.appName }),
+        el('span', { class: 'head-actions' }, settingsBtn(store, root), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record }))),
+      tabs,
+      view === 'path' ? pathBody(store) : exploreBody(store)),
+  );
+}
+
+function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): void {
   const songs = store.listSongs();
   // "My songs" holds every saved song, including recordings adopted from the library.
   const builtIn = new Set(LIBRARY.map((s) => s.id));
@@ -164,6 +195,7 @@ export function renderSongList(root: HTMLElement, store: Store): void {
           isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
+      tabs,
       isOn(store, 'weeklyGoal') && weekRing(store),
       goalSongs.length > 0 && nextStepLine(store, songs),
       quickDrillLink(store),

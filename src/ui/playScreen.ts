@@ -26,6 +26,7 @@ import { isOn, currentInstrument } from '../features';
 import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
+import { newStamps } from '../progress/stations';
 import { starRow } from './stars';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
@@ -680,13 +681,16 @@ export function renderPlayScreen(
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
+    let stamps: number[] = [];
     if (toneLog) {
+      const stampsBefore = store.getProgression();
       const stats = toneLog.stats(mode);
       store.addRunStats(song.id, stats);
       // Evidence reads the song as played (key shift and fit). A bar loop has fewer notes than the song and records nothing.
       const run = skillRunInput(song, stats, statsShift(keyShift, fit.shift, !!drill),
         { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) });
       store.recordSkillRun(run.song, run.stats, run.meta);
+      stamps = newStamps(stampsBefore, store.getProgression());
     }
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
@@ -704,6 +708,7 @@ export function renderPlayScreen(
       tempo,
       store,
       tone,
+      stamps,
       onAgain: () => {
         dispose();
         cleanupRef.current = renderPlayScreen(root, store, storedSong, mode);
