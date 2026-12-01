@@ -173,3 +173,41 @@ describe('team: closed loop', () => {
     }
   }
 });
+
+// Team must not credit a note nobody played, and must not mark a played one wrong.
+describe('team: closed loop, held and lone voices', () => {
+  const adjacentRepeats = (id: string): number => {
+    const n = fitOctaves(song(id), INSTRUMENTS.soprano).song.notes;
+    return n.filter((x, i) => i > 0 && x.midi === n[i - 1]!.midi).length;
+  };
+  for (const id of ['fairy-dance', 'farandole']) {
+    it(`team: a note held through a repeated pitch is a Miss for the repeat, not Good: ${id}`, () => {
+      const s = song(id);
+      const insts = [INSTRUMENTS.soprano];
+      const repeats = adjacentRepeats(id);
+      expect(repeats).toBeGreaterThan(3);
+      const audio = renderPerformance(fitOctaves(s, insts[0]!).song, {
+        tempo: TEMPO, instrument: 'soprano', harmonics: TIMBRES.sopranoA, seed: 5, mergeRepeats: true,
+      });
+      const r = playTeamDetailed(s, insts, audio, SR, LEVEL);
+      teamRows.push(`${'team held repeats'.padEnd(26)} ${id.padEnd(17)} notes=${String(r.summary.total).padStart(2)} firstTry=${String(r.summary.firstTry).padStart(2)} repeats=${repeats} missed=${r.missed.length}`);
+      expect(r.missed).toHaveLength(repeats);
+      expect(r.summary.firstTry).toBe(r.summary.total - repeats);
+      expect(r.judgements.filter((j) => j.kind === 'wrong')).toEqual([]);
+    });
+  }
+
+  it('team: a tenor next to a soprano is found when it plays alone', () => {
+    const id = 'fairy-dance';
+    const s = song(id);
+    const insts = [INSTRUMENTS.soprano, INSTRUMENTS.tenor];
+    const audio = renderPerformance(fitOctaves(s, INSTRUMENTS.tenor).song, {
+      tempo: TEMPO, instrument: 'tenor', harmonics: TIMBRES.tenor, seed: 9,
+    });
+    const r = playTeamDetailed(s, insts, audio, SR, LEVEL);
+    teamRows.push(`${'team tenor alone'.padEnd(26)} ${id.padEnd(17)} notes=${String(r.summary.total).padStart(2)} firstTry=${String(r.summary.firstTry).padStart(2)} missed=${r.missed.length}`);
+    expect(r.summary.firstTry / r.summary.total).toBeGreaterThanOrEqual(0.95);
+    expect(r.missed).toEqual([]);
+  });
+});
+

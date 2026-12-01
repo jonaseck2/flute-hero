@@ -97,6 +97,32 @@ describe('TurnsSession', () => {
   });
 });
 
+describe('TurnsSession guards', () => {
+  const OPTS = { perfectMs: 100, latencyMs: 0 };
+  it('throws a clear error when there are fewer instruments than players', () => {
+    const plan = turnsPlan(song('fairy-dance'), 3, 0.85);
+    expect(() => new TurnsSession(plan, [SOPRANO, SOPRANO], 0.85, OPTS, 1.5)).toThrow(/3 players but only 2 instruments/);
+    expect(() => new TurnsSession(plan, [SOPRANO, SOPRANO, SOPRANO], 0.85, OPTS, 1.5)).not.toThrow();
+  });
+  it('starts a fresh tracker for a player when their segment starts, and keeps it inside the segment', () => {
+    const s = song('fairy-dance');
+    const plan = turnsPlan(s, 2, 0.85);
+    const sess = new TurnsSession(plan, [SOPRANO, SOPRANO], 0.85, OPTS, 1.5);
+    const spb = 60 / (s.bpm * 0.85);
+    const frame = (beat: number) => ({ t: 1.5 + beat * spb, db: -90, midi: null, cents: 0, clarity: 0 }) as never;
+    const trackers = (): unknown[] => [...(sess as unknown as { trackers: unknown[] }).trackers];
+    const g = plan.segments;
+    expect(g.length).toBeGreaterThan(2);
+    sess.push(frame((g[0]!.fromBeat + g[0]!.toBeat) / 2));
+    const afterSeg0 = trackers();
+    sess.push(frame(g[0]!.toBeat - 0.1));
+    trackers().forEach((tr, k) => expect(tr).toBe(afterSeg0[k])); // same segment: same tracker objects
+    sess.push(frame((g[1]!.fromBeat + g[1]!.toBeat) / 2));
+    sess.push(frame((g[2]!.fromBeat + g[2]!.toBeat) / 2)); // player 0 again
+    expect(trackers()[0]).not.toBe(afterSeg0[0]);
+  });
+});
+
 describe('playerSong', () => {
   it('keeps beats, maps indices back and shifts by whole octaves', () => {
     const s = song('fairy-dance');

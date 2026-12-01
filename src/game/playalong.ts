@@ -5,8 +5,16 @@ import { Combo, POINTS, gradeTiming, masteryOf, type Grade, type GradedJudgement
 
 const WINDOW_S = 0.25;
 const CLOSE_S = 0.4;
-/** Team: a due note still unresolved this long after its time counts as hit when its pitch is sounding. */
-const SUSTAIN_S = 0.2;
+/**
+ * Team: a due note still unresolved this long after its time counts as hit when its pitch is sounding. A tracker onset
+ * at or before GREAT_MAX_S (the latest Great, see gradeTiming) scores better than Good, so the fallback waits that
+ * long plus one frame (FRAME_S). Later onsets grade Good (to 250 ms) or Close, never better than the fallback.
+ * Waiting for the whole window (250 ms) plus the tracker's 80 ms hold would leave a note shorter than 0.35 s no sounding
+ * pitch to credit: measured, three repeats of farandole at tempo 0.85 go unjudged.
+ */
+const GREAT_MAX_S = 0.2;
+const FRAME_S = 0.02;
+const SUSTAIN_S = GREAT_MAX_S + FRAME_S;
 
 export class PlayAlong {
   private factor: number;
@@ -111,16 +119,25 @@ export class PlayAlong {
   /**
    * Team only (`octaveFold`). Voices that overlap fill the dip between two equal notes, so the tracker sees
    * no onset for the repeat. When the pitch of the oldest due note is sounding `SUSTAIN_S` after its time, that note
-   * counts as hit (Good): under doubt a correct note is not a miss.
+   * counts as hit (Good): under doubt a correct note is not a miss. `evidenceRaw` lists the times (same clock as
+   * `rawSongTime`) the player showed an attempt: a tracker onset or a level dip. The note needs one within its timing
+   * window and later than the hit of any earlier note of the same pitch class. A note held through a repeated
+   * pitch has none, so the repeat stays open and becomes a Miss.
    */
-  onSustain(midi: number, rawSongTime: number): GradedJudgement | null {
+  onSustain(midi: number, rawSongTime: number, evidenceRaw: readonly number[]): GradedJudgement | null {
     if (!this.opts.octaveFold) return null;
     const songTime = rawSongTime - this.opts.latencyMs / 1000;
+    const evidence = evidenceRaw.map((t) => t - this.opts.latencyMs / 1000);
     for (let i = 0; i < this.song.notes.length; i++) {
       if (this.resolved[i]) continue;
       const late = songTime - this.noteTime(i);
       if (late < SUSTAIN_S || late > CLOSE_S) continue;
       if (this.distance(this.song.notes[i]!.midi, midi) !== 0) continue;
+      const attempted = evidence.some((ev) => {
+        if (Math.abs(ev - this.noteTime(i)) > WINDOW_S + 1e-9) return false;
+        return !this.song.notes.some((n, k) => k !== i && this.resolved[k] && this.distance(n.midi, midi) === 0 && ev <= this.hitAt[k]!);
+      });
+      if (!attempted) continue;
       const ft = !this.missed[i];
       this.resolved[i] = true;
       // The note's own time, so the onset the tracker confirms a moment later counts as a re-onset of a hit note, not a wrong one.

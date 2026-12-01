@@ -110,9 +110,12 @@ export class TurnsSession {
   private engines: PlayAlong[];
   private idx: number[][];
   private spb: number;
+  private segment = -1;
 
   /** `t` is frame-clock seconds and `t0` the clock time of beat 0. */
   constructor(private plan: TurnsPlan, private insts: Instrument[], tempo: number, opts: PlayAlongOptions, private t0: number) {
+    const players = Math.max(-1, ...plan.owner, ...plan.segments.map((g) => g.player)) + 1;
+    if (insts.length < players) throw new Error(`TurnsSession: the plan has ${players} players but only ${insts.length} instruments`);
     this.spb = 60 / (plan.song.bpm * clampTempo(tempo));
     this.trackers = [];
     this.engines = [];
@@ -129,11 +132,15 @@ export class TurnsSession {
     return this.idx[player] ?? [];
   }
 
-  activePlayer(t: number): number {
+  private segmentAt(t: number): number {
     const beat = (t - this.t0) / this.spb;
     const segs = this.plan.segments;
-    for (const g of segs) if (beat < g.toBeat) return g.player;
-    return segs[segs.length - 1]?.player ?? 0;
+    for (let k = 0; k < segs.length; k++) if (beat < segs[k]!.toBeat) return k;
+    return Math.max(0, segs.length - 1);
+  }
+
+  activePlayer(t: number): number {
+    return this.plan.segments[this.segmentAt(t)]?.player ?? 0;
   }
 
   instrumentAt(t: number): Instrument {
@@ -142,6 +149,12 @@ export class TurnsSession {
 
   push(f: AnalysedFrame): { player: number; j: GradedJudgement }[] {
     const player = this.activePlayer(f.t);
+    const segment = this.segmentAt(f.t);
+    if (segment !== this.segment) {
+      // A new segment starts: the tracker's pending state from the player's last segment is stale.
+      this.segment = segment;
+      this.trackers[player] = new NoteTracker({ range: this.insts[player]!.range });
+    }
     const out: { player: number; j: GradedJudgement }[] = [];
     for (const e of this.trackers[player]!.push(f)) {
       const j = this.engines[player]!.onEvent(e, e.t - this.t0);
