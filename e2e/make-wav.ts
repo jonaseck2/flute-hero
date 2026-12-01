@@ -60,6 +60,8 @@ writeFileSync(`test-results/fixtures/${testSong.id}-alto.wav`, wav(pcm16(renderP
 const padS = (4 * 60) / testSong.bpm - LEAD_S;
 const padded = new Int16Array(Math.round(padS * RATE) + pcm.length);
 padded.set(pcm, Math.round(padS * RATE));
+// Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
+writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
 writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));
 writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 // The pinned song as score files, for the import e2e (lattice-exact, so the note count is the song's).

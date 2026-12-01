@@ -66,3 +66,15 @@ export class PracticeClock {
     return s;
   }
 }
+
+/** Seconds on one expected note before Practice says it is waiting. */
+export const WAIT_HINT_S = 2;
+/** Seconds without any sound above the gate before Practice asks about the microphone. */
+export const SILENT_HINT_S = 4;
+
+/** The calm line under "Next": null while the player is on time. Silence outranks waiting. */
+export function waitHint(sinceCurrentS: number, silentS: number, noteName: string): string | null {
+  if (silentS >= SILENT_HINT_S) return en.cantHear;
+  if (sinceCurrentS >= WAIT_HINT_S) return en.waitingFor(noteName);
+  return null;
+}

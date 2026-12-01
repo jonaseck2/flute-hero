@@ -237,4 +237,6 @@ export const en = {
   concertShared: 'Recording shared.',
   concertDownloaded: 'Recording saved to your downloads.',
   concertPrivate: 'Recordings stay on this device. Only Share sends one, to the app you choose.',
+  waitingFor: (note: string) => `Waiting for ${note} — play it to go on`,
+  cantHear: "Can't hear you — check the microphone",
 };
