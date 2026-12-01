@@ -61,10 +61,11 @@ export class NoteTracker {
 
   push(f: Frame | ToneFrame): TrackEvent[] {
     // A masked frame carries drum energy, not the player: no candidate, release or dip update.
+    // `ended` belongs to the previous push only, so it clears on masked frames too.
+    this.ended = [];
     if (f.masked) return [];
     const out: TrackEvent[] = [];
     const tf: ToneFrame = { ...f, clarity: 'clarity' in f ? f.clarity : 0 };
-    this.ended = [];
     if (this.cur !== null) this.held.push(tf);
     else {
       this.idle.push(tf);

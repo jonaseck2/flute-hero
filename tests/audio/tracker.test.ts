@@ -159,4 +159,15 @@ describe('NoteTracker masking', () => {
     expect(onsets(e)).toHaveLength(1);
     expect(e.some((x) => x.type === 'release')).toBe(false);
   });
+  it('a masked frame after an ending push hands no ended frames again', () => {
+    const tracker = new NoteTracker();
+    let t = 0;
+    const push = (midi: number | null, db: number, masked = false) => { tracker.push({ t, db, midi, cents: 0, masked }); t += 0.01; };
+    for (let i = 0; i < 20; i++) push(67, -20);
+    let ended = 0;
+    for (let i = 0; i < 20 && ended === 0; i++) { push(69, -20); ended = tracker.endedFrames().length; }
+    expect(ended).toBeGreaterThan(0);
+    push(69, -20, true);
+    expect(tracker.endedFrames()).toHaveLength(0);
+  });
 });
