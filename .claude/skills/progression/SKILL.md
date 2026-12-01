@@ -43,3 +43,5 @@ Placement (`tests/loop/placement.loop.test.ts`, 3 players): beginner station 2, 
 - M1 is always a card (no 3/4 placement step). At a 15 ms tongue gap 27 % of tongued notes read as slurred, so T4 can be credited early. It errs toward credit.
 - A timed-out Ear item records nothing for notes the player never reached (silence is not evidence). The note the player is stuck on counts as unreached.
 - Share links and the editor drop `slur` (no codec bit yet). Real tongue gaps, kids' recordings and phone microphones are unmeasured.
+
+- **Harmony nodes H1–H4 (2026-12-01).** The map has 35 nodes. H1 (hear both parts) needs E1, then H2 drone, H3 parallel thirds, H4 free harmony. Evidence: one occurrence per melody note from the ear ladder (`src/harmony/ladder.ts`), same 85 % / 20 / 8 / 2-date rule; written only with `progression` on; not paused on alto/tenor (intervals, not fingering). No station holds H nodes, so placement and stamps are unchanged.
