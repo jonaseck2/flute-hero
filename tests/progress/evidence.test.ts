@@ -144,6 +144,16 @@ describe('occurrences: key, run and ear nodes', () => {
     expect(hit(s, [stat(s, 0), stat(s, 1, { firstTry: false }), stat(s, 2)], 'E1', meta({ mode: 'practice', ear: true }))).toEqual([false]);
     expect(hit(s, clean(s), 'E1')).toEqual([]);
   });
+  it('a timed-out Ear item records only the notes reached, and silence records nothing', () => {
+    const s = song('G4:1 A4:1 B4:1 C5:1 D5:1 E5:1');
+    const stats = s.notes.map((_, i) => (i < 2 ? stat(s, i) : stat(s, i, { grade: null, firstTry: false })));
+    const m = meta({ mode: 'practice', ear: true, unreachedFrom: 2 });
+    // Notes 0-1 are G4 and A4, each N1 and T2. Notes 2-5 (B4, C5, D5, E5) would add N1, N2, N3, N11 if recorded.
+    expect(ids(s, stats, m)).toEqual(['N1', 'T2', 'N1', 'T2', 'E1']);
+    expect(hit(s, stats, 'E1', m)).toEqual([false]);
+    const silent = s.notes.map((_, i) => stat(s, i, { grade: null, firstTry: false }));
+    expect(occurrences(s, silent, meta({ mode: 'practice', ear: true, unreachedFrom: 0 }))).toEqual([]);
+  });
   it('a run whose stats do not match the song gives nothing (a bar loop)', () => {
     const s = song('G4:1 A4:1 B4:1');
     expect(occurrences(s, clean(s).slice(0, 2), meta())).toEqual([]);
@@ -203,7 +213,7 @@ describe('mastery', () => {
   });
 });
 
-const prog = (o: Partial<Progression> = {}): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, ...o });
+const prog = (o: Partial<Progression> = {}): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0, ...o });
 describe('known and gaps', () => {
   it('the map has 31 nodes whose prerequisites exist', () => {
     expect(SKILLS).toHaveLength(31);

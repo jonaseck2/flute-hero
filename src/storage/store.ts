@@ -96,8 +96,10 @@ export type Progression = {
   welcomed: boolean;
   backfilled: boolean;
   placed: boolean;
+  /** Ear rung (0-based) the player stands on; resumes the next visit. */
+  earRung: number;
 };
-const emptyProgression = (): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false });
+const emptyProgression = (): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0 });
 const isEv = (e: unknown): e is Ev =>
   isObj(e) && typeof e.recent === 'string' && /^[01]*$/.test(e.recent) && e.recent.length <= RECENT_N && isNum(e.n) && e.n >= 0 &&
   Array.isArray(e.days) && e.days.length <= DAYS_KEPT && e.days.every((d) => typeof d === 'string' && ISO_DATE.test(d)) &&
@@ -115,12 +117,13 @@ function cleanProgression(v: unknown): Progression {
   out.welcomed = v.welcomed === true;
   out.backfilled = v.backfilled === true;
   out.placed = v.placed === true;
+  if (typeof v.earRung === 'number' && Number.isInteger(v.earRung) && v.earRung >= 0 && v.earRung <= 7) out.earRung = v.earRung;
   return out;
 }
 const copyProgression = (p: Progression): Progression => ({
   evidence: Object.fromEntries(Object.entries(p.evidence).map(([k, e]) => [k, { ...e, days: [...e.days], ...(e.p1 ? { p1: e.p1.map((h) => ({ ...h })) } : {}) }])),
   credited: { ...p.credited }, stamps: { ...p.stamps }, ignored: [...p.ignored],
-  welcomed: p.welcomed, backfilled: p.backfilled, placed: p.placed,
+  welcomed: p.welcomed, backfilled: p.backfilled, placed: p.placed, earRung: p.earRung,
 });
 
 export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };

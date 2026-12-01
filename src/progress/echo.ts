@@ -132,6 +132,11 @@ export class EchoRun {
     this.log.onEnded(this.tracker.heldFrames());
     return this.log.stats('practice');
   }
+  /** Index of the first note never reached, or undefined when all were. 0 means silence. */
+  unreachedFrom(): number | undefined {
+    const i = this.log.stats('practice').findIndex((s) => s.grade === null);
+    return i < 0 ? undefined : i;
+  }
   /** Played back completely and every note on its first try. */
   get ok(): boolean {
     return this.done && this.practice.result().firstTry === this.song.notes.length;

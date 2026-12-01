@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ECHO_RUNGS, ECHO_TIMEOUT_S, EchoRun } from '../../src/progress/echo';
-import { isMastered } from '../../src/progress/evidence';
+import { isMastered, nodesOfNote } from '../../src/progress/evidence';
 import { SOPRANO } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
 import { createStore } from '../../src/storage/store';
@@ -67,5 +67,27 @@ describe('ear mode: closed loop', () => {
     late.set(audio, pad.length);
     for (const f of runOffline(late, RATE)) run.push(f);
     expect(run.done).toBe(false);
+  }, 30_000);
+
+  it('2 of the notes played then silence: only the played notes and an E1 miss are recorded; pure silence records nothing', () => {
+    const song = ECHO_RUNGS[3]!.make(2);
+    const prefix: Song = { ...song, notes: song.notes.slice(0, 2) };
+    const run = new EchoRun(song, SOPRANO);
+    for (const f of runOffline(renderPerformance(prefix, { sampleRate: RATE }), RATE)) run.push(f);
+    expect(run.done).toBe(false);
+    const from = run.unreachedFrom();
+    expect(from).toBe(2);
+    const store = createStore(null);
+    store.recordSkillRun(song, run.stats(), { ...meta('2026-12-01'), unreachedFrom: from });
+    const ev = store.getProgression().evidence;
+    const noteCount = Object.entries(ev).filter(([k]) => k !== 'E1').reduce((n, [, e]) => n + e!.n, 0);
+    console.log(`partial item: ${song.notes.length} notes, reached 2, note occurrences ${noteCount}, E1 ${ev.E1?.recent}`);
+    expect(noteCount).toBe([0, 1].reduce((n, i) => n + nodesOfNote(song, i).filter((id) => id[0] !== 'R' && id[0] !== 'M').length, 0));
+    expect(ev.E1!.recent).toBe('0');
+
+    const silent = new EchoRun(song, SOPRANO);
+    const quiet = createStore(null);
+    quiet.recordSkillRun(song, silent.stats(), { ...meta('2026-12-01'), unreachedFrom: silent.unreachedFrom() });
+    expect(quiet.getProgression().evidence).toEqual({});
   }, 30_000);
 });

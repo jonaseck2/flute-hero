@@ -20,7 +20,7 @@ const TAIL_GUARD_MS = 400;
  */
 export function renderEarScreen(root: HTMLElement, store: Store): () => void {
   const inst = currentInstrument(store);
-  let rung = 0;
+  let rung = Math.min(Math.max(store.getProgression().earRung, 0), ECHO_RUNG_COUNT - 1);
   let seed = Date.now() % 100000;
   let phase: 'idle' | 'starting' | 'listening' | 'playing' | 'result' = 'idle';
   let song = ECHO_RUNGS[rung]!.make(seed);
@@ -86,14 +86,18 @@ export function renderEarScreen(root: HTMLElement, store: Store): () => void {
   function finish(r: EchoRun): void {
     const fit = fitSong(song, inst);
     const played = r.song;
+    const unreached = r.ok ? undefined : r.unreachedFrom();
     const run = skillRunInput(played, r.stats(), statsShift(0, fit.shift, false), {
       mode: 'practice', level: 'medium', tempo: 0, stars: 0, listened: true, ear: true, date: localIsoDate(new Date()),
+      ...(unreached === undefined ? {} : { unreachedFrom: unreached }),
     });
     store.recordSkillRun(run.song, run.stats, run.meta);
     const ok = r.ok;
+    const wasFirst = rung === 0;
     rung = nextRung(rung, ok);
+    store.updateProgression((p) => { p.earRung = rung; });
     phase = 'result';
-    result.textContent = ok ? en.earGood : en.earMiss;
+    result.textContent = ok ? en.earGood : wasFirst ? en.earMissFirst : en.earMiss;
     paint();
   }
 

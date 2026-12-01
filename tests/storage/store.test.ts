@@ -419,7 +419,17 @@ describe('persona and progression slice', () => {
   it('a malformed progression slice loads as defaults', () => {
     for (const bad of ['"x"', '[1]', '7', 'null', '{"evidence":5,"credited":[],"stamps":"a","welcomed":"yes"}']) {
       const p = createStore(stored(`{"progression":${bad}}`)).getProgression();
-      expect(p).toEqual({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false });
+      expect(p).toEqual({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0 });
+    }
+  });
+  it('the ear rung persists, defaults to 0 and rejects bad values', () => {
+    const st = stored('{}');
+    const s1 = createStore(st);
+    expect(s1.getProgression().earRung).toBe(0);
+    s1.updateProgression((p) => { p.earRung = 5; });
+    expect(createStore(st).getProgression().earRung).toBe(5);
+    for (const bad of ['-1', '8', '2.5', '"3"', 'null']) {
+      expect(createStore(stored(`{"progression":{"earRung":${bad}}}`)).getProgression().earRung).toBe(0);
     }
   });
   it('a malformed entry is dropped alone', () => {

@@ -17,6 +17,8 @@ export type RunMeta = {
   date: string;
   /** Id of the song played. P1 needs hits on different songs. */
   songId?: string;
+  /** A timed-out Ear item: notes from this index on were never reached and record nothing. 0 = silence, nothing recorded. */
+  unreachedFrom?: number;
 };
 
 /** P1 hits kept (date and song). */
@@ -104,7 +106,10 @@ const isRhythm = (id: SkillId): boolean => id.startsWith('R') || id.startsWith('
 export function occurrences(song: Song, stats: NoteStat[], meta: RunMeta): { id: SkillId; hit: boolean }[] {
   if (stats.length !== song.notes.length) return [];
   const out: { id: SkillId; hit: boolean }[] = [];
+  const reached = meta.unreachedFrom ?? song.notes.length;
+  if (reached <= 0) return out;
   song.notes.forEach((_, i) => {
+    if (i >= reached) return;
     const s = stats[i]!;
     for (const id of nodesOfNote(song, i)) {
       if (isRhythm(id) && (meta.mode !== 'playalong' || s.dtMs === null)) continue;

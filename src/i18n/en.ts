@@ -261,4 +261,5 @@ export const en = {
   earMiss: 'Not this time. Here is an easier one.',
   earNext: 'Next tune',
   earMicError: 'The microphone did not start.',
+  earMissFirst: "Let's try that one again.",
 };
