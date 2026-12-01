@@ -24,6 +24,12 @@ const RESEARCH: Record<number, string[]> = {
 };
 // Added after the research: public-domain marches and anthems. Placed by stationOf, printed, checked only for a valid station.
 const NEWER = ['york-fusiliers', 'road-to-boston', 'success-to-the-campaign', 'morellis-lesson', 'the-general-toast', 'god-save-the-king', 'la-marseillaise', 'british-grenadiers'];
+// Public-domain tunes added for the Path (progression plan, Task 5), at the station stationOf gives them.
+const PATH: Record<number, string[]> = {
+  1: ['au-clair-de-la-lune'],
+  8: ['amazing-grace'],
+  13: ['oh-susanna', 'swing-low-sweet-chariot', 'joy-to-the-world'],
+};
 const RATE = 48000;
 const DATE = '2026-12-01';
 
@@ -58,6 +64,12 @@ describe('stationOf', () => {
       expect(stationOf(s!)).toBeLessThanOrEqual(STATIONS.length);
     }
     for (const s of LIBRARY) table.push(`${String(stationOf(s)).padStart(2)}  ${s.id}  (${requires(s).join(' ')})`);
+  });
+  it('puts the Path songs at their station, so stations 1 and 13 hold a library song', () => {
+    for (const [n, ids] of Object.entries(PATH)) {
+      for (const id of ids) expect(stationOf(LIBRARY.find((s) => s.id === id)!), id).toBe(Number(n));
+    }
+    for (const n of [1, 13]) expect(LIBRARY.some((s) => stationOf(s) === n), `station ${n}`).toBe(true);
   });
   it('a song that needs nothing sits at station 1', () => {
     expect(stationOf({ ...LIBRARY[0]!, pickupBeats: 0, timeSig: [4, 4], notes: [{ midi: 68, beat: 0, beats: 2 }, { midi: 61, beat: 2, beats: 2 }] })).toBe(1);
@@ -317,8 +329,9 @@ describe('reviewSong', () => {
     expect(picks.size).toBeGreaterThan(3);
     expect(reviewSong(8, DATE)!.id).toBe(reviewSong(8, DATE)!.id);
   });
-  it('falls back to earlier exercises while no library song sits earlier', () => {
+  it('station 2 reviews the station 1 library song (the exercise fallback applies only while station 1 has none)', () => {
     const s = reviewSong(2, DATE)!;
-    expect(s.id).toMatch(/^ex-1-[12]$/);
+    expect(s.id).toBe('au-clair-de-la-lune');
+    expect(stationOf(s)).toBe(1);
   });
 });

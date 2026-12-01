@@ -15,6 +15,9 @@ const MARCH_IDS = [
   'british-grenadiers',
 ];
 
+/** Public-domain tunes for the Path stations (progression plan, Task 5). */
+const PATH_IDS = ['au-clair-de-la-lune', 'amazing-grace', 'oh-susanna', 'swing-low-sweet-chariot', 'joy-to-the-world'];
+
 const EXCLUDED =
   /Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/;
 
@@ -92,5 +95,30 @@ describe('LIBRARY', () => {
 
   it('cites each march source URL in a comment in songs.ts', () => {
     for (const id of MARCH_IDS) expect(songsSource, id).toContain(`// Source: ${LIBRARY_SOURCES[id]!.url}`);
+  });
+
+  it('has every Path song, each valid and with an opened public-domain source', () => {
+    for (const id of PATH_IDS) {
+      const s = LIBRARY.find((x) => x.id === id);
+      expect(s, id).toBeDefined();
+      expect(isValidSong(s), id).toBe(true);
+      const src = LIBRARY_SOURCES[id];
+      expect(src, id).toBeDefined();
+      expect(src!.url, id).toMatch(/^https:\/\//);
+      expect(src!.edition.length, id).toBeGreaterThan(0);
+      expect(src!.page.length, id).toBeGreaterThan(0);
+      expect(src!.transcribed, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('cites each Path song source URL in a comment in songs.ts', () => {
+    for (const id of PATH_IDS) expect(songsSource, id).toContain(`// Source: ${LIBRARY_SOURCES[id]!.url}`);
+  });
+
+  it('marks slurs only where a source note says they are printed', () => {
+    for (const s of LIBRARY) {
+      if (!s.notes.some((n) => n.slur)) continue;
+      expect(LIBRARY_SOURCES[s.id]?.note ?? '', s.id).toMatch(/slur/i);
+    }
   });
 });

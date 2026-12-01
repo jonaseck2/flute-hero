@@ -6,7 +6,7 @@ import type { Song, TimeSig } from '../song/types';
 // melody matches the version they play. Written pitch for soprano recorder, key as on the sheet.
 // Repeats are played once (A A B B form, first/second endings as printed).
 // The next 5 songs are well-known Swedish public-domain songs written from memory.
-// The marches at the end come from public-domain books, each with a LIBRARY_SOURCES entry.
+// The marches and the Path songs at the end come from public-domain books, each with a LIBRARY_SOURCES entry.
 
 type Spec = {
   id: string;
@@ -543,6 +543,87 @@ const britishGrenadiers = song({
     D5:0.5 C#5:0.25 D5:0.25 E5:0.5 D5:0.25 E5:0.25 | F#5:0.5 E5:0.25 F#5:0.25 G5:0.5 F#5:0.25 G5:0.25 | A5:0.5 D5:0.5 F#5:0.25 E5:0.25 D5:0.25 C#5:0.25 | D5:1.5`,
 });
 
+// ---------- Path songs: public-domain tunes for the Path stations ----------
+// Each song names its opened source below and in LIBRARY_SOURCES, and the station stationOf gives it.
+// Written soprano pitch. `~` marks a slur printed in the source.
+
+// Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1111
+// Felix Horetzky, 60 National Airs of Different Nations No. 21, London: Chappell, n.d. (Boije collection 268; Mutopia 1111, typeset by Stan Sanderson), top voice, bars 1-8.
+// Station 1. Transposed down a fourth from C to G. Values doubled: 2/4 in eighths written as 4/4 in quarters (same sound at double bpm).
+const auClair = song({
+  id: 'au-clair-de-la-lune',
+  title: 'Au clair de la lune',
+  bpm: 100,
+  timeSig: [4, 4],
+  keySig: 1,
+  melody: `
+    G4:1 G4:1 G4:1 A4:1 | B4:2 A4:2 | G4:1 B4:1 A4:1 A4:1 | G4:2 r:2 |
+    G4:1 G4:1 G4:1 A4:1 | B4:2 A4:2 | G4:1 B4:1 A4:1 A4:1 | G4:2`,
+});
+
+// Source: https://archive.org/details/coronationhymns0000eoex_f0r6/page/n281/mode/1up
+// E. O. Excell, Coronation Hymns, Chicago: E. O. Excell 1910, No. 282 "Amazing Grace", arr. by E. O. Excell, soprano line.
+// Station 8. Key as printed (G). The two slurs printed in the soprano line ("once", "now") are marked with ~.
+const amazingGrace = song({
+  id: 'amazing-grace',
+  title: 'Amazing Grace',
+  bpm: 80,
+  timeSig: [3, 4],
+  keySig: 1,
+  pickupBeats: 1,
+  melody: `
+    D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 |
+    G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | D5:2 B4:1 | D5:1.5 ~B4:0.5 D5:0.5 B4:0.5 |
+    G4:2 D4:1 | E4:1.5 ~G4:0.5 G4:0.5 E4:0.5 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 |
+    B4:2 A4:1 | G4:2`,
+});
+
+// Source: https://litsdigital.hamilton.edu/node/98612
+// Gumbo Chaff (Elias Howe), The Complete Preceptor for the Banjo, Boston: Oliver Ditson 1851 (Hamilton College scan), p. 4, "O! Susanna" (Foster 1848).
+// Station 13. Key as printed (D). Played as printed, no repeats. Bar 8 is printed a dotted quarter; an eighth rest keeps the chorus on the downbeat.
+const ohSusanna = song({
+  id: 'oh-susanna',
+  title: 'Oh! Susanna',
+  bpm: 80,
+  timeSig: [2, 4],
+  keySig: 2,
+  pickupBeats: 0.5,
+  melody: `
+    D5:0.25 E5:0.25 | F#5:0.5 A5:0.5 A5:0.5 B5:0.5 | A5:0.5 F#5:0.5 D5:0.75 E5:0.25 | F#5:0.5 F#5:0.5 E5:0.5 D5:0.5 | E5:1.5 D5:0.25 E5:0.25 |
+    F#5:0.5 A5:0.5 A5:0.5 B5:0.5 | A5:0.5 F#5:0.5 D5:0.5 E5:0.5 | F#5:0.5 F#5:0.5 E5:0.5 E5:0.5 | D5:1.5 r:0.5 |
+    G5:1 G5:1 | B5:0.5 B5:1 B5:0.5 | A5:0.5 A5:0.5 F#5:0.5 D5:0.5 | E5:1.5 D5:0.25 E5:0.25 |
+    F#5:0.5 A5:0.5 A5:0.5 B5:0.5 | A5:0.5 F#5:0.5 D5:0.5 E5:0.5 | F#5:0.5 F#5:0.5 E5:0.5 E5:0.5 | D5:1.5`,
+});
+
+// Source: https://archive.org/details/cu31924022492304/page/n151/mode/1up
+// J. B. T. Marsh, The Story of the Jubilee Singers; With Their Songs, Boston: Houghton, Mifflin 1881, p. 126, No. 2, soprano line.
+// Station 13. Key as printed (F). The chorus only (to Fine); the verse carries alternate rhythms for each stanza. Fermata on "low" played in time.
+const swingLow = song({
+  id: 'swing-low-sweet-chariot',
+  title: 'Swing Low, Sweet Chariot',
+  bpm: 60,
+  timeSig: [2, 4],
+  keySig: -1,
+  melody: `
+    A4:0.5 F4:1 A4:0.5 | F4:0.75 F4:0.25 D4:0.25 C4:0.75 | F4:0.25 F4:0.25 F4:0.25 F4:0.25 A4:0.25 C5:0.25 C5:0.5 | C5:2 |
+    C5:0.5 A4:1 C5:0.5 | F4:0.75 F4:0.25 D4:0.25 C4:0.75 | F4:0.25 F4:0.25 F4:0.25 F4:0.25 A4:0.25 A4:0.25 G4:0.5 | F4:1.5`,
+});
+
+// Source: https://archive.org/details/coronationhymns0000eoex_f0r6/page/n263/mode/1up
+// E. O. Excell, Coronation Hymns, Chicago: E. O. Excell 1910, No. 252 "Joy to the World" (Watts, Handel), soprano line, scan pages n263-n264.
+// Station 13: "And heav'n" puts a quarter on the off-beat (R7). Key as printed (D).
+const joyToTheWorld = song({
+  id: 'joy-to-the-world',
+  title: 'Joy to the World',
+  bpm: 72,
+  timeSig: [2, 4],
+  keySig: 2,
+  melody: `
+    D5:1 C#5:0.75 B4:0.25 | A4:1.5 G4:0.5 | F#4:1 E4:1 | D4:1.5 A4:0.5 | B4:1.5 B4:0.5 | C#5:1.5 C#5:0.5 | D5:1.5 D5:0.5 | D5:0.5 C#5:0.5 B4:0.5 A4:0.5 |
+    A4:0.75 G4:0.25 F#4:0.5 D5:0.5 | D5:0.5 C#5:0.5 B4:0.5 A4:0.5 | A4:0.75 G4:0.25 F#4:0.5 F#4:0.5 | F#4:0.5 F#4:0.5 F#4:0.5 F#4:0.25 G4:0.25 | A4:1.5 G4:0.25 F#4:0.25 |
+    E4:0.5 E4:0.5 E4:0.5 E4:0.25 F#4:0.25 | G4:1.5 F#4:0.25 E4:0.25 | D4:0.5 D5:1 B4:0.5 | A4:0.75 G4:0.25 F#4:0.5 G4:0.5 | F#4:1 E4:1 | D4:2`,
+});
+
 export type LibrarySource = { url: string; edition: string; page: string; transcribed: string; note?: string };
 
 /** Where each sourced song comes from. `transcribed` is the ISO date of the transcription. */
@@ -603,6 +684,41 @@ export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
     transcribed: '2026-12-01',
     note: 'Key as printed (D). Both strains repeated as marked.',
   },
+  'au-clair-de-la-lune': {
+    url: 'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1111',
+    edition: 'Felix Horetzky, 60 National Airs of Different Nations, London: Chappell, n.d. (Boije collection 268; Mutopia 1111, typeset by Stan Sanderson)',
+    page: 'No. 21, top voice, bars 1-8',
+    transcribed: '2026-12-01',
+    note: 'Station 1. Transposed down a fourth from C to G. Values doubled: 2/4 in eighths written as 4/4 in quarters. The middle strain (F sharp, low D) is left out.',
+  },
+  'amazing-grace': {
+    url: 'https://archive.org/details/coronationhymns0000eoex_f0r6/page/n281/mode/1up',
+    edition: 'E. O. Excell, Coronation Hymns, Chicago: E. O. Excell 1910, arr. by E. O. Excell',
+    page: 'No. 282 (scan page n281), soprano line',
+    transcribed: '2026-12-01',
+    note: 'Station 8. Key as printed (G). Two printed slurs marked with ~.',
+  },
+  'oh-susanna': {
+    url: 'https://litsdigital.hamilton.edu/node/98612',
+    edition: 'Gumbo Chaff (Elias Howe), The Complete Preceptor for the Banjo, Boston: Oliver Ditson 1851 (Hamilton College Library scan)',
+    page: 'p. 4 (scan image s006), "O! Susanna"',
+    transcribed: '2026-12-01',
+    note: 'Station 13. Key as printed (D). No repeats printed. An eighth rest after the short bar 8 keeps the chorus on the downbeat.',
+  },
+  'swing-low-sweet-chariot': {
+    url: 'https://archive.org/details/cu31924022492304/page/n151/mode/1up',
+    edition: 'J. B. T. Marsh, The Story of the Jubilee Singers; With Their Songs, Boston: Houghton, Mifflin 1881',
+    page: 'p. 126, No. 2, soprano line',
+    transcribed: '2026-12-01',
+    note: 'Station 13. Key as printed (F). Chorus only (to Fine). Fermata played in time.',
+  },
+  'joy-to-the-world': {
+    url: 'https://archive.org/details/coronationhymns0000eoex_f0r6/page/n263/mode/1up',
+    edition: 'E. O. Excell, Coronation Hymns, Chicago: E. O. Excell 1910 (Watts, Handel)',
+    page: 'No. 252 (scan pages n263-n264), soprano line',
+    transcribed: '2026-12-01',
+    note: 'Station 13. Key as printed (D). The curves on "And heav\'n" are read as voice ties, not marked as slurs.',
+  },
 };
 
 export const LIBRARY: Song[] = [
@@ -638,4 +754,9 @@ export const LIBRARY: Song[] = [
   godSaveTheKing,
   marseillaise,
   britishGrenadiers,
+  auClair,
+  amazingGrace,
+  ohSusanna,
+  swingLow,
+  joyToTheWorld,
 ];
