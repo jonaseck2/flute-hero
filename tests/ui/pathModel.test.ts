@@ -27,11 +27,10 @@ describe('homeView', () => {
 
 describe('showWelcome', () => {
   it('shows once, only with progression on', () => {
-    expect(showWelcome(true, false, false)).toBe(true);
-    expect(showWelcome(true, true, false)).toBe(false);
-    expect(showWelcome(false, false, false)).toBe(false);
+    expect(showWelcome(true, false)).toBe(true);
+    expect(showWelcome(true, true)).toBe(false);
+    expect(showWelcome(false, false)).toBe(false);
   });
-  it('an automated browser skips the redirect', () => expect(showWelcome(true, false, true)).toBe(false));
 });
 
 describe('stationRows', () => {

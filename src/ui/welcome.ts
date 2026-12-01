@@ -17,7 +17,7 @@ export function renderWelcome(root: HTMLElement, store: Store, done: () => void)
     done();
   }
   const opt = (persona: Persona, id: string, label: string, help: string, primary: boolean): HTMLElement => {
-    const b = el('button', { type: 'button', class: primary ? 'btn primary welcome-opt' : 'btn welcome-opt', testid: id },
+    const b = el('button', { type: 'button', class: primary ? 'btn primary welcome-opt' : 'btn ghost welcome-opt', testid: id },
       el('span', { class: 'welcome-label', text: label }), el('span', { class: 'welcome-help', text: help }));
     b.addEventListener('click', () => choose(persona));
     return b;

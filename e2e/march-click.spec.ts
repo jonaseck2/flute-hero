@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 
 test.use({ viewport: { width: 360, height: 740 } });
 

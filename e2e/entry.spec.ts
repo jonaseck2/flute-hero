@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 
 test('note entry: tap lengths and keys, save, the song is in My songs and opens in the editor', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });

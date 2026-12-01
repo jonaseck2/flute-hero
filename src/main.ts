@@ -54,7 +54,7 @@ function render(): void {
   cleanup = null;
   const r = parseRoute(location.hash);
   // First launch: the welcome comes before the home screen, once.
-  if (r.name === 'list' && showWelcome(isOn(store, 'progression'), store.getProgression().welcomed, navigator.webdriver === true)) {
+  if (r.name === 'list' && showWelcome(isOn(store, 'progression'), store.getProgression().welcomed)) {
     renderWelcome(root, store, leaveWelcome);
     return;
   }

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 test('fife & drum is off by default, shows volume and headphones when on, and a Play along run starts and stops', async ({ page }) => {

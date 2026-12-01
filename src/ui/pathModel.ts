@@ -10,9 +10,8 @@ export type HomeView = 'plain' | 'path' | 'explorer';
 export const homeView = (progressionOn: boolean, persona: Persona): HomeView =>
   !progressionOn || persona === 'free' ? 'plain' : persona;
 
-/** The welcome appears once from the home route. An automated browser skips it so existing end-to-end specs start on the list. */
-export const showWelcome = (progressionOn: boolean, welcomed: boolean, automated: boolean): boolean =>
-  progressionOn && !welcomed && !automated;
+/** The welcome appears once from the home route. */
+export const showWelcome = (progressionOn: boolean, welcomed: boolean): boolean => progressionOn && !welcomed;
 
 export type StationRow = { n: number; title: string; stamped: string | null; here: boolean; songs: number };
 
