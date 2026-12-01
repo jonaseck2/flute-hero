@@ -173,7 +173,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 }
 
 /* ---- share, record, import */
-.song-row { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.song-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0 6px; align-items: center; }
 .share-btn {
   width: 48px; height: 48px; border: 0; border-radius: 12px; background: transparent;
   color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -268,7 +268,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end > .btn { margin-top: 12px; width: min(100%, 360px); }
 
 /* ---- weekly goal, settings sheet, mastery */
-.head-actions { display: flex; align-items: center; gap: 8px; }
+.head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .icon-btn {
   width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface);
   color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -369,7 +369,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 }
 .len-btn[aria-pressed='true'] { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
 .len-btn:disabled { opacity: 0.45; cursor: default; }
-.entry-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.entry-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } /* 6 columns: >= 50 px per key at 360 px */
 .entry-key {
   min-height: 48px; padding: 0; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 650;
   background: hsl(var(--hue), 80%, 64%); color: #0f1330; cursor: pointer; touch-action: manipulation;

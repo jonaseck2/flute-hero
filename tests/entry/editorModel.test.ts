@@ -93,6 +93,20 @@ describe('editor reducer', () => {
     expect(reduce(initialState(), { t: 'delete' })).toEqual(initialState());
   });
 
+  it('undo of two consecutive rests removes one rest at a time', () => {
+    const s = run([{ t: 'note', midi: 67 }, { t: 'rest' }, { t: 'rest' }]);
+    expect(s.cursorBeat).toBe(3);
+    const a = reduce(s, { t: 'undo' });
+    expect(a.cursorBeat).toBe(2);
+    expect(reduce(a, { t: 'undo' }).cursorBeat).toBe(1);
+  });
+
+  it('undo of a delete of a trailing rest puts the cursor back after the rest', () => {
+    const s = run([{ t: 'note', midi: 67 }, { t: 'rest' }, { t: 'delete' }]);
+    expect(s.cursorBeat).toBe(1);
+    expect(reduce(s, { t: 'undo' }).cursorBeat).toBe(2);
+  });
+
   it('initialState(notes) puts the cursor after the last note', () => {
     expect(initialState([{ midi: 67, beat: 1, beats: 2 }]).cursorBeat).toBe(3);
   });

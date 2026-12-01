@@ -71,6 +71,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
     const p = Number(pickup.value);
     const song = toSong(state, {
       id,
+      origin: edit?.origin === 'mic' ? 'mic' : undefined,
       title: title.value.trim() || en.untitled,
       bpm: Number.isFinite(b) ? Math.min(200, Math.max(40, b)) : 100,
       timeSig: [num, den] as TimeSig,

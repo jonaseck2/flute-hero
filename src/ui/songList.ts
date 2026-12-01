@@ -67,7 +67,7 @@ function settingsBtn(store: Store, root: HTMLElement): HTMLElement {
   return b;
 }
 
-function row(song: Song, store: Store): HTMLElement {
+function row(song: Song, store: Store, editable = false): HTMLElement {
   const bestStars = Math.max(
     store.getProgress(song.id, 'practice')?.best.stars ?? 0,
     store.getProgress(song.id, 'playalong')?.best.stars ?? 0,
@@ -89,6 +89,7 @@ function row(song: Song, store: Store): HTMLElement {
       noteStrip(song),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
     ),
+    editable && el('a', { class: 'btn ghost small', href: entryHref(song.id), testid: `edit-${song.id}`, text: en.entryEditTitle }),
     shareBtn(song),
   );
 }
@@ -114,7 +115,7 @@ export function renderSongList(root: HTMLElement, store: Store): void {
       isOn(store, 'weeklyGoal') && weekRing(store),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
       mine.length > 0 && el('h2', { text: en.mySongs }),
-      mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store))),
+      mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store, isOn(store, 'songEntry')))),
       el('h2', { text: en.library }),
       el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store))),
       el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: en.micTest })),

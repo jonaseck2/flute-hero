@@ -1,8 +1,10 @@
 import type { Note, Song, TimeSig } from '../song/types';
 import { deriveKeySig } from '../song/keySig';
 
+/** What undo restores: the notes and the cursor (rests move only the cursor). */
+export type Snapshot = { notes: Note[]; cursorBeat: number };
 /** Editor state. `length` is the selected note length in beats; `dotted` adds half of it. */
-export type EditorState = { notes: Note[]; cursorBeat: number; length: number; dotted: boolean; history: Note[][] };
+export type EditorState = { notes: Note[]; cursorBeat: number; length: number; dotted: boolean; history: Snapshot[] };
 /** 4, 2, 1, 0.5, 0.25 or 1/3. TypeScript has no literal type for 1/3, so `reduce` checks the value. */
 export type EntryLength = number;
 export type EditorAction =
@@ -35,7 +37,7 @@ export function initialState(notes: Note[] = []): EditorState {
 }
 
 function edit(s: EditorState, notes: Note[], cursorBeat: number): EditorState {
-  return { ...s, notes, cursorBeat, history: [...s.history, s.notes] };
+  return { ...s, notes, cursorBeat, history: [...s.history, { notes: s.notes, cursorBeat: s.cursorBeat }] };
 }
 
 export function reduce(s: EditorState, a: EditorAction): EditorState {
@@ -70,23 +72,13 @@ export function reduce(s: EditorState, a: EditorAction): EditorState {
     case 'undo': {
       const prev = s.history[s.history.length - 1];
       if (!prev) return s;
-      const history = s.history.slice(0, -1);
-      // Rest (or delete of a rest): the notes did not change, so the cursor goes back to the last note's end.
-      if (prev === s.notes) return { ...s, notes: prev, cursorBeat: lastEnd(prev), history };
-      let cursorBeat: number;
-      // Undo a note: the cursor goes back to where that note started (a rest before it stays).
-      if (prev.length < s.notes.length) cursorBeat = s.notes[s.notes.length - 1]!.beat;
-      // Undo a tie: the cursor goes back by the length the tie added.
-      else if (prev.length === s.notes.length) cursorBeat = snap(s.cursorBeat - lastEnd(s.notes) + lastEnd(prev));
-      // Undo a delete of a note: the cursor was at that note's end.
-      else cursorBeat = lastEnd(prev);
-      return { ...s, notes: prev, cursorBeat, history };
+      return { ...s, notes: prev.notes, cursorBeat: prev.cursorBeat, history: s.history.slice(0, -1) };
     }
   }
 }
 
 /** The entered notes as a song. Pass `id` to keep the id of a song being edited. */
-export function toSong(s: EditorState, meta: { title: string; bpm: number; timeSig: TimeSig; pickupBeats: number; id?: string }): Song {
+export function toSong(s: EditorState, meta: { title: string; bpm: number; timeSig: TimeSig; pickupBeats: number; id?: string; origin?: Song['origin'] }): Song {
   const notes = s.notes.map((n) => ({ ...n }));
   return {
     id: meta.id ?? crypto.randomUUID(),
@@ -97,7 +89,7 @@ export function toSong(s: EditorState, meta: { title: string; bpm: number; timeS
     pickupBeats: meta.pickupBeats,
     keySig: deriveKeySig(notes),
     source: 'recorded',
-    origin: 'editor',
+    origin: meta.origin ?? 'editor',
     createdAt: Date.now(),
   };
 }

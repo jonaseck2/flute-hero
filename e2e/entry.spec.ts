@@ -14,12 +14,18 @@ test('note entry: tap lengths and keys, save, the song is in My songs and opens 
   await expect(page.getByTestId('entry-count')).toHaveText('3 notes');
   // No horizontal scroll at 360 px.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // Every key is a tap target of at least 44 px.
+  for (const m of [60, 67, 72, 86]) {
+    expect((await page.getByTestId(`entry-key-${m}`).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  }
   await page.getByTestId('entry-title').fill('Entered tune');
   await page.getByTestId('entry-save').click();
   await expect(page.getByText('Entered tune')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('flute-hero.v1')!).songs[0]);
   expect(saved).toMatchObject({ title: 'Entered tune', source: 'recorded', origin: 'editor' });
   expect(saved.notes).toEqual([{ midi: 67, beat: 0, beats: 1 }, { midi: 69, beat: 1, beats: 1 }, { midi: 71, beat: 2, beats: 2 }]);
+  await page.getByTestId(`edit-${saved.id}`).click();
+  await expect(page.getByTestId('entry-count')).toHaveText('3 notes');
   await page.goto(`/#/entry/${saved.id}`);
   await expect(page.getByTestId('entry-count')).toHaveText('3 notes');
 });
