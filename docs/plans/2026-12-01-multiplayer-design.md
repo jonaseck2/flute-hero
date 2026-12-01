@@ -12,8 +12,16 @@ alto, a tenor soon) and must not need a second phone.
 
 ## Goals
 
-1. Up to 3 players on one phone, one shared microphone.
-2. The lanes split side by side, one column per player, and narrow as players are added.
+1. As many players as the mode allows, on one phone with one shared microphone (parent's ask,
+   2026-12-01). The player limit comes from the mode, not from the recorder types:
+   - **Take turns:** up to 6. Only one recorder sounds at a time, so detection sets no limit.
+   - **Team:** any number. Everyone plays the same melody, which the mic hears as one pitch.
+   - **Duet parts:** one player per part, starting at 2. Raised to 3 or 4 only if the synthetic
+     test passes with that many simultaneous parts. Recorder ranges overlap (soprano, alto, tenor,
+     bass), so different recorder types do not separate the parts; the expected pitches do.
+2. The lanes split side by side, one column per player, and narrow as players are added. From 4
+   players on (columns under 90 px at 360 px), the view switches to one column in the active
+   player's colour with a strip of player badges, and the next player's badge pulses before the handover.
 3. Each player gets their own grades, stars and combo. Nothing compares the players with each other.
 4. Any recorder per player (soprano, alto, tenor), chosen per player.
 
