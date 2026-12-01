@@ -28,6 +28,7 @@ import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { saveRunEvidence } from './runEvidence';
 import { starRow } from './stars';
+import { buildTogetherPicker, keepTogetherOnce, startTogether } from './togetherPicker';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
 import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
@@ -101,6 +102,7 @@ export function renderPlayScreen(
     b.addEventListener('click', () => {
       if (phase !== 'idle' || id === inst.id) return;
       store.setSettings({ instrument: id });
+      keepTogetherOnce();
       dispose();
       cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
     });
@@ -162,6 +164,25 @@ export function renderPlayScreen(
     clickState.textContent = clickOn ? en.marchClickOn : en.marchClickOff;
   });
   const clickRow = el('div', { class: 'march-click-row', hidden: true }, clickBtn, el('p', { class: 'more-note', text: en.marchClickInfo }));
+  // Play together: the picker is absent with the feature off, for drills and for loops.
+  const modeRow = !loop && !drill ? el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong) : null;
+  const togetherPicker = !loop && !drill
+    ? buildTogetherPicker(
+        store,
+        (t) => {
+          const solo = t === 'solo';
+          if (modeRow) modeRow.hidden = !solo;
+          modeInfo.hidden = !solo;
+          clickRow.hidden = !solo || mode !== 'playalong';
+        },
+        () => {
+          if (phase !== 'idle' || store.getSettings().instrument === inst.id) return;
+          keepTogetherOnce();
+          dispose();
+          cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
+        },
+      )
+    : null;
   const best = el('p', { class: 'best' });
   const tempoOut = el('output', { class: 'tempo-out' });
   const tempoIn = el('input', { type: 'range', min: 50, max: 120, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
@@ -203,7 +224,9 @@ export function renderPlayScreen(
       ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })
       : loop
         ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
-        : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
+        : togetherPicker
+          ? el('div', { class: 'together-block' }, togetherPicker.node, modeRow)
+          : modeRow,
     !loop && !drill && modeInfo,
     clickFeature && clickRow,
     more,
@@ -404,7 +427,7 @@ export function renderPlayScreen(
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
-    clickRow.hidden = m !== 'playalong';
+    clickRow.hidden = m !== 'playalong' || (togetherPicker?.mode() ?? 'solo') !== 'solo';
     updateBest();
   }
   setLevel(level);
@@ -562,6 +585,8 @@ export function renderPlayScreen(
   // ---- Start
   startBtn.addEventListener('click', async () => {
     if (phase !== 'idle') return;
+    const together = togetherPicker?.mode() ?? 'solo';
+    if (together !== 'solo') return startTogether(root, store, fit.song, together, level, tempo);
     phase = 'starting';
     startBtn.disabled = true;
     micError.hidden = true;

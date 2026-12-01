@@ -112,10 +112,10 @@
 - `compactLabels(labels: string[]): string[]` in `lanes.ts` (pure): the note letter and accidental only, octave primes dropped. `LaneView` constructor gains `opts?: { compact?: boolean; tintHue?: number }`. `compact` draws `compactLabels` in a smaller label band. `tintHue` draws the column frame in the player's colour.
 - Players sheet: one row per player (initial input, one character; colour swatch; recorder segmented control when `instruments` is on), add and remove (never player 1). Test ids `players-open`, `player-add`, `player-remove-<i>`, `player-initial-<i>`, `player-instrument-<i>-<id>`, `together-<solo|turns|team|duet>`.
 
-- [ ] Step 1: failing tests: `columnLayout(3, 360)` → columns of 109.3 px, `columnLayout(4, 360)` → badges, `columnLayout(4, 800)` → columns; `maxPlayers('turns', 3)` = 6 and `maxPlayers('duet', 3)` = 3; `compactLabels(['C', 'C♯', 'C′'])` → `['C', 'C♯', 'C']`.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0 (existing e2e unchanged: the picker defaults to Solo).
-- [ ] Step 5: browser check at 360×740: the picker, the sheet with 3 players (soprano, alto, soprano), and the sheet at 6 players with "Add player" disabled. Screenshot both.
-- [ ] Step 6: Commit `feat: play-together picker, players sheet and column layout`.
+- [x] Step 1: failing tests: `columnLayout(3, 360)` → columns of 109.3 px, `columnLayout(4, 360)` → badges, `columnLayout(4, 800)` → columns; `maxPlayers('turns', 3)` = 6 and `maxPlayers('duet', 3)` = 3; `compactLabels(['C', 'C♯', 'C′'])` → `['C', 'C♯', 'C']`.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0 (existing e2e unchanged: the picker defaults to Solo).
+- [x] Step 5: browser check at 360×740: the picker, the sheet with 3 players (soprano, alto, soprano), and the sheet at 6 players with "Add player" disabled. Screenshot both.
+- [x] Step 6: Commit `feat: play-together picker, players sheet and column layout`.
 
 ### Task 5: Together screen, end screen and e2e for Take turns and Team
 

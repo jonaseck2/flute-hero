@@ -511,3 +511,18 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 /* Key: two real buttons, so they never read as the "More" toggle's sign. */
 .key-btns { display: flex; gap: 8px; }
 .key-btn { min-width: 88px; min-height: 44px; }
+
+/* ---- play together: picker, players sheet */
+.segmented.four { grid-template-columns: repeat(4, 1fr); }
+.together-picker { display: grid; gap: 8px; }
+.together-picker .seg { padding-inline: 4px; }
+.players-rows { display: grid; gap: 12px; }
+.player-row { display: flex; align-items: center; gap: 8px; }
+.player-row .segmented { flex: 1 1 0; min-width: 0; }
+.player-row .seg { padding-inline: 2px; font-size: 15px; }
+.player-row .btn.small { padding: 0 12px; flex: none; }
+.player-initial {
+  width: 44px; height: 44px; box-sizing: border-box; text-align: center; font-size: 22px; font-weight: 700;
+  text-transform: uppercase; background: var(--surface-hi); color: var(--text); border: 3px solid var(--line); border-radius: 12px;
+}
+.player-swatch { width: 24px; height: 24px; border-radius: 50%; flex: none; }

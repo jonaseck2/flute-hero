@@ -37,6 +37,18 @@ export function laneHue(midi: number): number {
 }
 const col = (midi: number, a = 1, l = 64): string => `hsla(${laneHue(midi)}, 80%, ${l}%, ${a})`;
 
+/** Note letter and accidental only, octave primes dropped (narrow together columns). */
+export function compactLabels(labels: string[]): string[] {
+  return labels.map((l) => l.replace(/′/g, ''));
+}
+
+export type LaneViewOpts = {
+  /** Smaller label band, labels without octave primes. */
+  compact?: boolean;
+  /** Draw the column frame in this hue (a player's colour). */
+  tintHue?: number;
+};
+
 export class LaneView {
   readonly lanes: number[];
   readonly labels: string[];
@@ -46,9 +58,10 @@ export class LaneView {
   /** y of the hit line in CSS pixels after the last draw. */
   hitY = 0;
 
-  constructor(private canvas: HTMLCanvasElement, private song: Song) {
+  constructor(private canvas: HTMLCanvasElement, private song: Song, private opts: LaneViewOpts = {}) {
     this.lanes = [...new Set(song.notes.map((n) => n.midi))].sort((a, b) => a - b);
-    this.labels = laneLabels(this.lanes, song.keySig);
+    const labels = laneLabels(this.lanes, song.keySig);
+    this.labels = opts.compact ? compactLabels(labels) : labels;
     this.g = canvas.getContext('2d')!;
   }
 
@@ -76,7 +89,7 @@ export class LaneView {
     const pad = 10;
     const gap = n > 8 ? 4 : 6;
     const laneW = (w - pad * 2 - gap * (n - 1)) / n;
-    const labelH = Math.min(64, Math.max(48, laneW * 0.9));
+    const labelH = this.opts.compact ? Math.min(40, Math.max(32, laneW * 0.7)) : Math.min(64, Math.max(48, laneW * 0.9));
     const hitY = h - labelH - 14;
     this.hitY = hitY;
     const blocks = s.blocks ?? 'solid';
@@ -205,7 +218,7 @@ export class LaneView {
     }
 
     // Labels.
-    const fs = Math.round(Math.min(32, Math.max(20, laneW * 0.5)));
+    const fs = Math.round(this.opts.compact ? Math.min(22, Math.max(14, laneW * 0.4)) : Math.min(32, Math.max(20, laneW * 0.5)));
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     lanes.forEach((m, i) => {
@@ -218,6 +231,14 @@ export class LaneView {
       g.font = `700 ${fs}px ${FONT}`;
       g.fillText(this.labels[i] ?? '', x(i) + laneW / 2, ly + (labelH - 4) / 2 + 1);
     });
+
+    // Player colour frame.
+    if (this.opts.tintHue !== undefined) {
+      g.strokeStyle = `hsl(${this.opts.tintHue}, 75%, 62%)`;
+      g.lineWidth = 3;
+      roundRect(g, 1.5, 1.5, w - 3, h - 3, 10);
+      g.stroke();
+    }
   }
 }
 
