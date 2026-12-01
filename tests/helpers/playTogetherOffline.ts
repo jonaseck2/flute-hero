@@ -5,7 +5,9 @@ import { TeamSession } from '../../src/game/team';
 import type { Instrument } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
 import { LEAD_S } from './virtualPlayer';
-import { runOffline } from './offline';
+import { DuetSession } from '../../src/duet/session';
+import { FRAME_N } from '../../src/duet/duetConfig';
+import { runOffline, slideBuffers } from './offline';
 
 export type TurnsRun = {
   summaries: RunSummary[];
@@ -53,4 +55,30 @@ export function playTeamDetailed(song: Song, insts: Instrument[], audio: Float32
     missed.push(...session.tick(f.t));
   }
   return { summary: session.summary(), judgements, missed };
+}
+
+export type DuetRun = {
+  summaries: RunSummary[];
+  judgements: { part: number; j: GradedJudgement }[];
+  missed: { part: number; index: number }[];
+};
+
+/**
+ * A whole Duet run, offline, through DuetSession: 4096-sample buffers with hop 800 (one 60 fps frame at
+ * 48 kHz), t0 = LEAD_S. `parts[p]` is played on `insts[p]`; render each player from `fitOctaves(parts[p], insts[p]).song`.
+ */
+export function playDuetDetailed(parts: Song[], insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): DuetRun {
+  const spec = LEVELS[level];
+  const session = new DuetSession(parts, insts, spec.tempo, { perfectMs: spec.perfectMs, latencyMs: 0 }, LEAD_S);
+  const judgements: DuetRun['judgements'] = [];
+  const missed: DuetRun['missed'] = [];
+  for (const { buf, t } of slideBuffers(audio, sampleRate, FRAME_N, 800)) {
+    judgements.push(...session.push(buf, sampleRate, t));
+    for (const m of session.tick(t)) for (const index of m.missed) missed.push({ part: m.part, index });
+  }
+  return { summaries: session.summaries(), judgements, missed };
+}
+
+export function playDuetOffline(parts: Song[], insts: Instrument[], audio: Float32Array, sampleRate: number, level: Level): RunSummary[] {
+  return playDuetDetailed(parts, insts, audio, sampleRate, level).summaries;
 }

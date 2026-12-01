@@ -165,9 +165,9 @@
 - `class DuetSession { constructor(parts: Song[], insts: Instrument[], tempo: number, opts: PlayAlongOptions, t0: number); push(buf: Float32Array, sampleRate: number, t: number): { part: number; j: GradedJudgement }[]; tick(t: number): { part: number; missed: number[] }[]; done(t: number): boolean; summaries(): RunSummary[] }` — each part fitted with `fitOctaves` to its player's instrument, sounding = written − `writtenOffset`. Verdicts become judgements with `gradeTiming`, `POINTS`, one `Combo` per part, `masteryOf`, `Tally`. A collision-credited note takes the onset time of the nearest mix onset within ±250 ms, else the note time.
 - `playDuetOffline(parts, insts, audio, sampleRate, level): RunSummary[]`.
 
-- [ ] Step 1: failing tests: `harmonyParts` on all library songs for each allowed part count → 0 unison, octave or twelfth at onsets, every part valid; part 2 of a C-major scale is the scale a third below. Closed loop (4 songs × part counts 2 to `DUET_MAX_PARTS`, quiet part at −6 dB): non-collision hits ≥ 95 % and 0 correct notes judged wrong for each part; `duet swapped parts` (player 1 plays part 2 and player 2 plays part 1, instruments swapped) gives the same per-part first-try counts as the unswapped run.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the table.
-- [ ] Step 5: Commit `feat: duet harmony parts and session with song closed loop`.
+- [x] Step 1: failing tests: `harmonyParts` on all library songs for each allowed part count → 0 unison, octave or twelfth at onsets, every part valid; part 2 of a C-major scale is the scale a third below. Closed loop (4 songs × part counts 2 to `DUET_MAX_PARTS`, quiet part at −6 dB): non-collision hits ≥ 95 % and 0 correct notes judged wrong for each part; `duet swapped parts` (player 1 plays part 2 and player 2 plays part 1, instruments swapped) gives the same per-part first-try counts as the unswapped run.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the table.
+- [x] Step 5: Commit `feat: duet harmony parts and session with song closed loop`.
 
 ### Task 8: Duet on the together screen, e2e and the default
 
