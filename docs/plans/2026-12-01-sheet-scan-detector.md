@@ -73,15 +73,15 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
 
 **Files:** none in the repo.
 
-- [ ] **Step 1:** Owner copies `~/flute-hero-private/sheet-photos.tgz` from the Mac to the GPU machine
+- [x] **Step 1:** Owner copies `~/flute-hero-private/sheet-photos.tgz` from the Mac to the GPU machine
   (scp or USB) and extracts it to `~/flute-hero-private/sheet-photos/`. Check: `ls ~/flute-hero-private/sheet-photos | wc -l` prints `65`.
-- [ ] **Step 2:** Run `nvidia-smi` and `python3 -c "import torch;print(torch.cuda.is_available())"` after
+- [x] **Step 2:** Run `nvidia-smi` and `python3 -c "import torch;print(torch.cuda.is_available())"` after
   installing torch in a `uv` venv. Expected: the 4070 is listed, and `True`.
-- [ ] **Step 3:** Clone the repo, create worktree `../flute-hero-scan2` on new branch `spike/sheet-scan-2`
+- [x] **Step 3:** Clone the repo, create worktree `../flute-hero-scan2` on new branch `spike/sheet-scan-2`
   from `main`, then `git checkout spike/sheet-scan -- src/scan/omr.ts scripts/sheet-scan-eval.ts` inside it.
   `npm ci`. Check: `npx tsx scripts/sheet-scan-eval.ts ~/flute-hero-private/sheet-photos` reproduces the
   spike-1 summary (63.4% pitch, 53.2% length). This proves the photos and harness arrived intact.
-- [ ] **Step 4:** Commit `chore: bring spike-1 scanner and harness onto spike/sheet-scan-2`.
+- [x] **Step 4:** Commit `chore: bring spike-1 scanner and harness onto spike/sheet-scan-2`.
 
 ### Task 1: Datasets in, converted to one box format
 
@@ -99,19 +99,19 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
   accidentalSharp, accidentalFlat, accidentalNatural, augmentationDot, barline, clefG,
   timeSig2, timeSig3, timeSig4, timeSig6, timeSig8`.
 
-- [ ] **Step 1:** Download DeepScoresV2 (dense version, Zenodo record 4012193) and CPMS (git clone) to
+- [x] **Step 1:** Download DeepScoresV2 (dense version, Zenodo record 4012193) and CPMS (git clone) to
   `~/flute-hero-private/raw/`. Read each licence and write it into the report draft
   (`docs/research/2026-12-0X-sheet-scan-spike-2.md`). If DeepScoresV2 forbids this use, stop and tell the owner.
-- [ ] **Step 2: Write failing tests** `test_deepscores_maps_classes` (a hand-made 2-annotation sample maps
+- [x] **Step 2: Write failing tests** `test_deepscores_maps_classes` (a hand-made 2-annotation sample maps
   `noteheadBlackOnLine` and `noteheadBlackInSpace` both to `noteheadBlack`, drops `stem`),
   `test_deepscores_staff_boxes` (5 `staff` line annotations become one `staff` box spanning them),
   `test_cpms_parses_note` (one fixture line yields `{midi, type, dotted}` equal to the label).
-- [ ] **Step 3:** Run `uv run pytest scan-train/tests/test_convert.py`. Expected: FAIL (modules missing).
-- [ ] **Step 4:** Implement both converters. CPMS has point labels only, so it feeds the note-type
+- [x] **Step 3:** Run `uv run pytest scan-train/tests/test_convert.py`. Expected: FAIL (modules missing).
+- [x] **Step 4:** Implement both converters. CPMS has point labels only, so it feeds the note-type
   classifier (Task 4) and the evaluation (Task 7), not the symbol detector.
-- [ ] **Step 5:** Run the tests. Expected: PASS. Run both converters on the full data and print image
+- [x] **Step 5:** Run the tests. Expected: PASS. Run both converters on the full data and print image
   and box counts per class into the report draft.
-- [ ] **Step 6:** Commit `scan-train: dataset converters` (code only, no data).
+- [x] **Step 6:** Commit `scan-train: dataset converters` (code only, no data).
 
 ### Task 2: Synthetic recorder sheets with camera augmentation
 

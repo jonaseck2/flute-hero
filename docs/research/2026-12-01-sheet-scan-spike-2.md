@@ -1,0 +1,81 @@
+# Sheet scan spike 2: detector pipeline (draft)
+
+Status: in progress. Plan: `docs/plans/2026-12-01-sheet-scan-detector.md`. Branch: `spike/sheet-scan-2`.
+
+## Recommendation
+
+Not yet measured.
+
+## Machine
+
+- GPU: NVIDIA GeForce RTX 4070 Ti SUPER, 16 GB, driver 610.88.
+- WSL2 Ubuntu. Python 3.11 venv with torch 2.6.0+cu124 (`torch.cuda.is_available()` is `True`). Node 22.
+
+## Spike-1 baseline on this machine (Task 0)
+
+The spike-1 harness on the 19 family photos gives 64.7% pitch and 52.7% length. The spike-1 report gives
+63.4% and 53.2%. 18 of 19 pages agree exactly on every column. One page differs:
+
+| song id | photo | spike-1 report pitch / length | this machine pitch / length |
+|---|---|---|---|
+| nu-tandas-tusen-juleljus | 81d8b106 | 71% / 95% | 96% / 85% |
+
+Note counts (28/30), bars (9/5) and key agree for that page. The same photo also holds `jingle-bells`.
+Cause not found. All comparisons in this report use the numbers from this machine.
+
+## Licences
+
+| dataset | source | licence | use |
+|---|---|---|---|
+| DeepScoresV2 (dense, 0.74 GB) | Zenodo record 4012193 | CC BY 4.0 | training the staff and symbol detectors |
+| CPMS | https://github.com/itec-hust/CPMS | no licence file; used by the owner's decision | note-type evaluation (test split held out) |
+
+## Data (Task 1)
+
+### DeepScoresV2
+
+Val is every 10th train image by id. The deepscores set (slot 0 of `cat_id`) is used.
+
+| task | split | images | boxes |
+|---|---|---|---|
+| staff | train | 1,225 | 13,111 |
+| staff | val | 137 | 1,385 |
+| staff | test | 352 | 3,864 |
+| symbol | train | 1,225 | 330,238 |
+| symbol | val | 137 | 33,571 |
+| symbol | test | 352 | 100,864 |
+
+Symbol boxes in train, per class: noteheadBlack 227,284; noteheadHalf 20,201; noteheadWhole 6,718;
+restWhole 10,285; restHalf 2,235; restQuarter 6,810; rest8th 8,563; rest16th 1,892;
+accidentalSharp 6,730; accidentalFlat 3,957; accidentalNatural 5,419; augmentationDot 17,263;
+barline 0; clefG 7,652; timeSig2 241; timeSig3 790; timeSig4 3,296; timeSig6 214; timeSig8 688.
+
+### CPMS
+
+| split | line images | notes |
+|---|---|---|
+| train | 662 | 14,667 |
+| test | 600 | 11,092 |
+
+Note types in test: eighth 4,134 (+449 dotted); sixteenth 4,607 (+96 dotted); quarter 976 (+416 dotted);
+half 254 (+54 dotted); whole 2; thirty-second 104.
+
+## Deviations from the plan, with the reason
+
+1. **DeepScoresV2 has a `staff` class** (one box per staff). The plan expected to build staff boxes from
+   five staff-line annotations. The converter maps `staff` directly.
+2. **DeepScoresV2 has no bar-line class** in either annotation set. The symbol detector learns `barline`
+   from the synthetic renders (Task 2) only.
+3. **CPMS line images have no note positions.** Each test item is a line image with a token sequence
+   (`note-G4_half`, `barline`, ...). The page-level `label/*.json` files have positions, but only for the
+   60 whole-page test photos, not the line crops. So:
+   - CPMS cannot train the note-type classifier (Task 4). It trains on synthetic crops only. CPMS test
+     stays held out for evaluation.
+   - The CPMS evaluation (Task 7) scores the predicted note sequence against the label sequence (edit
+     alignment, Liu et al. definitions), not by x position.
+4. **CPMS has no flat / curved split in the data.** The test items end in `-1` (300) and `-2` (300). The
+   plan's 359 flat / 241 curved split is not recorded in the dataset. The evaluation reports all 600.
+5. **CPMS label defects:** training item `91103007-9` has no label (skipped). One test label joins two
+   notes without a space (`note-C#5_thirty_secondnote-B4_sixteenth`); the parser splits it. Four notes
+   carry `_fermata`; they count as their base type. 104 thirty-second notes in test have no class in the
+   five-type classifier; they count as type errors.
