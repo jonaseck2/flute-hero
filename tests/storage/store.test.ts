@@ -390,6 +390,17 @@ describe('persona and progression slice', () => {
   it('isOn progression is true by default', () => {
     expect(isOn(createStore(null), 'progression')).toBe(true);
   });
+  it('P1 hits round-trip; a malformed p1 drops that entry alone; a blob without p1 loads', () => {
+    const st = fake();
+    createStore(st).updateProgression((p) => {
+      p.evidence.P1 = { recent: '1', n: 1, days: ['2026-12-01'], p1: [{ date: '2026-12-01', songId: 'a' }] };
+    });
+    expect(createStore(st).getProgression().evidence.P1?.p1).toEqual([{ date: '2026-12-01', songId: 'a' }]);
+    const bad = '{"progression":{"evidence":{"P1":{"recent":"1","n":1,"days":[],"p1":[{"date":"x","songId":3}]},"N1":{"recent":"1","n":1,"days":[]}}}}';
+    const loaded = createStore(stored(bad)).getProgression();
+    expect(loaded.evidence.P1).toBeUndefined();
+    expect(loaded.evidence.N1?.n).toBe(1);
+  });
   it('progression round-trips through updateProgression', () => {
     const st = fake();
     createStore(st).updateProgression((p) => {

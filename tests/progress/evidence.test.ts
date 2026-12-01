@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addOccurrences, gaps, isMastered, known, occurrences, requirements, type RunMeta } from '../../src/progress/evidence';
+import { addOccurrences, gaps, isMastered, known, occurrences, requirements, skillRunInput, type RunMeta } from '../../src/progress/evidence';
 import { SKILLS } from '../../src/progress/skills';
 import { createStore, type Ev, type Progression } from '../../src/storage/store';
 import type { NoteStat } from '../../src/game/weakness';
 import { parseMelody } from '../../src/song/notation';
 import type { Song } from '../../src/song/types';
+import { transposeSong } from '../../src/song/transpose';
 
 const song = (src: string, o: Partial<Song> = {}): Song => ({
   id: 't', title: 't', bpm: 80, notes: parseMelody(src), timeSig: [4, 4], pickupBeats: 0, keySig: 0, source: 'library', createdAt: 0, ...o,
@@ -97,7 +98,7 @@ describe('occurrences: rhythm and meter nodes', () => {
   it('rhythm hits need a graded note within 120 ms; Practice records none', () => {
     const s = song('G4:1 A4:1 B4:1 G4:1');
     const stats = [stat(s, 0, { dtMs: 120 }), stat(s, 1, { dtMs: -121 }), stat(s, 2, { dtMs: null, grade: null, firstTry: false }), stat(s, 3, { dtMs: 40 })];
-    expect(hit(s, stats, 'R1')).toEqual([true, false, false, true]);
+    expect(hit(s, stats, 'R1')).toEqual([true, false, true]); // the missed note (dtMs null) is no rhythm evidence
     expect(hit(s, stats, 'R1', meta({ mode: 'practice' }))).toEqual([]);
   });
   it('M1 and M2 are the graded notes in 3/4 and 6/8', () => {
@@ -185,10 +186,14 @@ describe('mastery', () => {
     expect(later.masteredAt).toBe(D2);
     expect(isMastered(later)).toBe(true);
   });
-  it('P1 needs 2 three-star runs on 2 dates', () => {
-    expect(isMastered(addOccurrences(addOccurrences(undefined, [true], D1, 'P1'), [true], D1, 'P1'))).toBe(false);
-    expect(isMastered(addOccurrences(addOccurrences(undefined, [true], D1, 'P1'), [false], D2, 'P1'))).toBe(false);
-    expect(isMastered(addOccurrences(addOccurrences(undefined, [true], D1, 'P1'), [true], D2, 'P1'))).toBe(true);
+  it('P1 needs 3 stars on 2 different songs on 2 different dates', () => {
+    const p1 = (ev: Ev | undefined, hit: boolean, date: string, songId: string): Ev => addOccurrences(ev, [hit], date, 'P1', songId);
+    // Two 3-star runs of one song on day 1 and any run on day 2: one song, one hit date.
+    expect(isMastered(p1(p1(p1(undefined, true, D1, 'a'), true, D1, 'a'), false, D2, 'b'))).toBe(false);
+    expect(isMastered(p1(p1(p1(undefined, true, D1, 'a'), true, D1, 'a'), true, D2, 'a'))).toBe(false); // 2 dates, 1 song
+    expect(isMastered(p1(p1(undefined, true, D1, 'a'), true, D1, 'b'))).toBe(false); // 2 songs, 1 date
+    expect(isMastered(p1(p1(undefined, true, D1, 'a'), false, D2, 'b'))).toBe(false);
+    expect(isMastered(p1(p1(undefined, true, D1, 'a'), true, D2, 'b'))).toBe(true);
   });
 });
 
@@ -262,5 +267,24 @@ describe('store.recordSkillRun', () => {
     const bad = s.notes.map((_, i) => stat(s, i, { firstTry: false, grade: null }));
     for (let k = 0; k < 6; k++) store.recordSkillRun(s, bad, { ...m, date: '2026-12-03' });
     expect(store.getProgression().evidence.N1?.masteredAt).toBe('2026-12-02');
+  });
+});
+
+describe('skillRunInput: evidence reads the song as played', () => {
+  it('a +2 transpose turns F4 (N8) into G4 (N1) and the stats follow the shift', () => {
+    const stored = song('F4:1 A4:1');
+    const played = transposeSong(stored, 2);
+    const stats = clean(stored);
+    expect(ids(stored, stats).filter((x) => x.startsWith('N'))).toEqual(['N8', 'N1']);
+    const run = skillRunInput(played, stats, 2, meta());
+    expect(occurrences(run.song, run.stats, run.meta).map((o) => o.id).filter((x) => x.startsWith('N'))).toEqual(['N1', 'N1']);
+    expect(run.stats.map((s) => s.midi)).toEqual([67, 71]);
+    expect(run.stats[1]!.prevMidi).toBe(67);
+    expect(run.meta.songId).toBe('t');
+  });
+  it('shift 0 passes the stats through', () => {
+    const s = song('G4:1');
+    const stats = clean(s);
+    expect(skillRunInput(s, stats, 0, meta()).stats).toBe(stats);
   });
 });

@@ -15,8 +15,12 @@ export type RunMeta = {
   ear?: boolean;
   /** Local ISO date of the run. */
   date: string;
+  /** Id of the song played. P1 needs hits on different songs. */
+  songId?: string;
 };
 
+/** P1 hits kept (date and song). */
+const P1_KEPT = 20;
 const EPS = 1e-6;
 const eq = (a: number, b: number): boolean => Math.abs(a - b) < EPS;
 /** N11 hits only within this many cents. */
@@ -76,7 +80,7 @@ export function nodesOfNote(song: Song, i: number): SkillId[] {
 
 /** Whether a note node counts for the player: a first-try note without a squeak. */
 const noteHit = (s: NoteStat): boolean => s.firstTry && !s.squeak;
-/** A graded Play-along note within DT_LIMIT of its beat. */
+/** A graded Play-along note within DT_LIMIT of its beat. Callers skip notes with dtMs null (a miss is no rhythm evidence). */
 const rhythmHit = (s: NoteStat): boolean => s.grade !== null && s.dtMs !== null && Math.abs(s.dtMs) <= DT_LIMIT;
 
 function hitOf(id: SkillId, s: NoteStat): boolean {
@@ -92,7 +96,7 @@ const isRhythm = (id: SkillId): boolean => id.startsWith('R') || id.startsWith('
 
 /**
  * Occurrences of one run, in note order. `stats[i]` belongs to `song.notes[i]`. A length mismatch (a bar loop) gives none.
- * Rhythm nodes (R*, M*) count only in Play-along. P1 is one occurrence per Play-along run at full tempo (hit = 3 stars).
+ * Rhythm nodes (R*, M*) count only in Play-along, and only for notes with dtMs non-null. P1 is one occurrence per Play-along run at full tempo (hit = 3 stars).
  * E1 is one occurrence per Ear or placement item. E2 counts the notes of runs without Listen.
  */
 export function occurrences(song: Song, stats: NoteStat[], meta: RunMeta): { id: SkillId; hit: boolean }[] {
@@ -101,7 +105,7 @@ export function occurrences(song: Song, stats: NoteStat[], meta: RunMeta): { id:
   song.notes.forEach((_, i) => {
     const s = stats[i]!;
     for (const id of nodesOfNote(song, i)) {
-      if (isRhythm(id) && meta.mode !== 'playalong') continue;
+      if (isRhythm(id) && (meta.mode !== 'playalong' || s.dtMs === null)) continue;
       out.push({ id, hit: hitOf(id, s) });
     }
     if (!meta.listened && !meta.ear) out.push({ id: 'E2', hit: noteHit(s) });
@@ -121,8 +125,11 @@ export function requirements(song: Song): SkillId[] {
 }
 
 function meets(ev: Ev, id?: SkillId): boolean {
+  if (id === 'P1') {
+    const p1 = ev.p1 ?? [];
+    return new Set(p1.map((h) => h.songId)).size >= P1_SONGS && new Set(p1.map((h) => h.date)).size >= P1_DATES;
+  }
   const hits = [...ev.recent].filter((c) => c === '1').length;
-  if (id === 'P1') return hits >= P1_SONGS && ev.days.length >= P1_DATES;
   return ev.n >= MASTERY_MIN_N && ev.days.length >= MASTERY_MIN_DAYS && ev.recent.length > 0
     && hits * 100 >= Math.round(MASTERY_RATE * 100) * ev.recent.length;
 }
@@ -130,15 +137,21 @@ function meets(ev: Ev, id?: SkillId): boolean {
 /**
  * Appends occurrences (true = hit) to a node's evidence. The window keeps the last RECENT_N, `days` the last
  * DAYS_KEPT distinct dates. `masteredAt` is set once when the thresholds are met and never cleared.
- * P1 is the exception: it needs P1_SONGS hits on P1_DATES dates (`id` selects it).
+ * P1 is the exception: it needs hits on P1_SONGS different songs and on P1_DATES different dates (`id` selects it,
+ * `songId` names the song; a hit without one counts as song '').
  */
-export function addOccurrences(ev: Ev | undefined, hits: boolean[], date: string, id?: SkillId): Ev {
+export function addOccurrences(ev: Ev | undefined, hits: boolean[], date: string, id?: SkillId, songId = ''): Ev {
   const base: Ev = ev ?? { recent: '', n: 0, days: [] };
   const next: Ev = {
     recent: (base.recent + hits.map((h) => (h ? '1' : '0')).join('')).slice(-RECENT_N),
     n: base.n + hits.length,
     days: base.days.includes(date) ? [...base.days] : [...base.days, date].slice(-DAYS_KEPT),
   };
+  if (id === 'P1') {
+    const p1 = [...(base.p1 ?? [])];
+    if (hits.some(Boolean) && !p1.some((h) => h.date === date && h.songId === songId)) p1.push({ date, songId });
+    next.p1 = p1.slice(-P1_KEPT);
+  }
   if (base.masteredAt) next.masteredAt = base.masteredAt;
   else if (meets(next, id)) next.masteredAt = date;
   return next;
@@ -152,4 +165,16 @@ export const known = (p: Progression, id: SkillId): boolean => isMastered(p.evid
 /** Nodes the player can work on: not known, every prerequisite known, not ignored. */
 export function gaps(p: Progression): SkillId[] {
   return SKILLS.filter((s) => !known(p, s.id) && !p.ignored.includes(s.id) && s.needs.every((n) => known(p, n))).map((s) => s.id);
+}
+
+/**
+ * What recordSkillRun gets for a run. The nodes come from the song as played (key shift and instrument fit applied).
+ * Stats arrive in the stored song's pitch (RunToneLog removes `shift`); they move by the same `shift` to the played pitch.
+ */
+export function skillRunInput(played: Song, stats: NoteStat[], shift: number, meta: RunMeta): { song: Song; stats: NoteStat[]; meta: RunMeta } {
+  return {
+    song: played,
+    stats: shift === 0 ? stats : stats.map((s) => ({ ...s, midi: s.midi + shift, prevMidi: s.prevMidi === null ? null : s.prevMidi + shift })),
+    meta: { ...meta, songId: played.id },
+  };
 }

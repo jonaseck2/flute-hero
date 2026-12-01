@@ -72,7 +72,8 @@ function measure(r: Row, removed: boolean): { mastered: boolean; n: number; hitP
   const store = createStore(null);
   for (const date of DATES) {
     for (let k = 0; k < RUNS_PER_DATE; k++) {
-      store.recordSkillRun(song, run.stats, { mode: 'playalong', level, tempo, stars: run.stars, listened: false, date });
+      // P1 needs 3 stars on 2 songs: the same render is recorded under two song ids.
+      store.recordSkillRun(r.id === 'P1' && k % 2 ? { ...song, id: `${song.id}-b` } : song, run.stats, { mode: 'playalong', level, tempo, stars: run.stars, listened: false, date });
     }
   }
   const ev = store.getProgression().evidence[r.id];
@@ -96,6 +97,19 @@ describe('skill evidence: closed loop per node (Play-along, 2 dates)', () => {
       expect(rem.mastered, `${r.id} removed`).toBe(false);
     }, 60_000);
   }
+  it('squeak blind spot: a squeak on written 78+ (F#5 to A5) is not flagged (tracker row 49)', () => {
+    // The virtual squeak jumps an octave. From F#5 up it lands above the tracker's 2600 Hz limit, so the detector sees
+    // a clean first-try note. This pins that outcome: when the detector learns to see it, this test fails and
+    // N12 / N13 evidence can use squeaks again (then drop SQUEAK_BLIND_FROM in tests/helpers/playerModel.ts).
+    const song = build({ id: 'N13', src: 'G4:1 F#5:1 A4:1 G5:1 G4:1 A5:1 A4:1 A5:2' });
+    const tempo = LEVELS.medium.tempo;
+    const squeakAt = [1, 3, 5, 7];
+    const run = playOffline(song, renderPerformance(song, { tempo, squeakAt, sampleRate: RATE }), RATE, 'playalong', 'medium');
+    const flagged = squeakAt.map((i) => run.stats[i]!.squeak === true);
+    const outcome = `squeaks on F#5 G5 A5 A5 flagged: ${flagged.map((f) => (f ? 'yes' : 'no')).join(' ')}`;
+    table.push(`SQK  ${outcome} (expected all yes; blind spot, tracker row 49)`);
+    expect(flagged).toEqual([false, false, false, false]);
+  }, 60_000);
   afterAll(() => {
     console.log(`\nNode gap table (detected vs expected)\n${table.join('\n')}\nNodes whose removal did not move the evidence: ${unmoved.length ? unmoved.join(', ') : 'none'}`);
   });

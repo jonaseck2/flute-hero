@@ -84,7 +84,8 @@ const PERSONAS: Persona[] = ['path', 'explorer', 'free'];
 const isPersona = (v: unknown): v is Persona => typeof v === 'string' && (PERSONAS as string[]).includes(v);
 
 /** Evidence of one skill: `recent` = last RECENT_N occurrences as '1' (hit) / '0', `days` = last DAYS_KEPT distinct ISO dates. */
-export type Ev = { recent: string; n: number; days: string[]; masteredAt?: string };
+/** `p1` (P1 only): the 3-star runs as {date, songId}; old blobs have none. */
+export type Ev = { recent: string; n: number; days: string[]; masteredAt?: string; p1?: { date: string; songId: string }[] };
 export type Credit = 'song' | 'backfill' | 'placement';
 export type Progression = {
   evidence: Partial<Record<SkillId, Ev>>;
@@ -99,13 +100,14 @@ const emptyProgression = (): Progression => ({ evidence: {}, credited: {}, stamp
 const isEv = (e: unknown): e is Ev =>
   isObj(e) && typeof e.recent === 'string' && /^[01]*$/.test(e.recent) && e.recent.length <= RECENT_N && isNum(e.n) && e.n >= 0 &&
   Array.isArray(e.days) && e.days.length <= DAYS_KEPT && e.days.every((d) => typeof d === 'string' && ISO_DATE.test(d)) &&
-  (e.masteredAt === undefined || (typeof e.masteredAt === 'string' && ISO_DATE.test(e.masteredAt)));
+  (e.masteredAt === undefined || (typeof e.masteredAt === 'string' && ISO_DATE.test(e.masteredAt))) &&
+  (e.p1 === undefined || (Array.isArray(e.p1) && e.p1.length <= 20 && e.p1.every((h) => isObj(h) && typeof h.songId === 'string' && typeof h.date === 'string' && ISO_DATE.test(h.date))));
 /** A malformed slice loads as defaults; a malformed entry inside a good slice is dropped alone. */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 function cleanProgression(v: unknown): Progression {
   const out = emptyProgression();
   if (!isObj(v)) return out;
-  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) (out.evidence as Record<string, Ev>)[k] = { ...e, days: [...e.days] };
+  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) (out.evidence as Record<string, Ev>)[k] = { ...e, days: [...e.days], ...(e.p1 ? { p1: e.p1.map((h) => ({ ...h })) } : {}) };
   if (isObj(v.credited)) for (const [k, c] of Object.entries(v.credited)) if (c === 'song' || c === 'backfill' || c === 'placement') (out.credited as Record<string, Credit>)[k] = c;
   if (isObj(v.stamps)) for (const [k, d] of Object.entries(v.stamps)) if (/^\d+$/.test(k) && typeof d === 'string' && ISO_DATE.test(d)) out.stamps[Number(k)] = d;
   if (Array.isArray(v.ignored)) out.ignored = [...new Set(v.ignored.filter(isSkillId))];
@@ -115,7 +117,7 @@ function cleanProgression(v: unknown): Progression {
   return out;
 }
 const copyProgression = (p: Progression): Progression => ({
-  evidence: Object.fromEntries(Object.entries(p.evidence).map(([k, e]) => [k, { ...e, days: [...e.days] }])),
+  evidence: Object.fromEntries(Object.entries(p.evidence).map(([k, e]) => [k, { ...e, days: [...e.days], ...(e.p1 ? { p1: e.p1.map((h) => ({ ...h })) } : {}) }])),
   credited: { ...p.credited }, stamps: { ...p.stamps }, ignored: [...p.ignored],
   welcomed: p.welcomed, backfilled: p.backfilled, placed: p.placed,
 });
@@ -453,7 +455,7 @@ export function createStore(storage: Storage | null): Store {
       for (const o of occurrences(song, stats, meta)) byId.set(o.id, [...(byId.get(o.id) ?? []), o.hit]);
       if (byId.size === 0) return;
       store.updateProgression((p) => {
-        for (const [id, hits] of byId) p.evidence[id] = addOccurrences(p.evidence[id], hits, meta.date, id);
+        for (const [id, hits] of byId) p.evidence[id] = addOccurrences(p.evidence[id], hits, meta.date, id, song.id);
       });
     },
   };

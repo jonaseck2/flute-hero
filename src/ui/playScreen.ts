@@ -12,6 +12,7 @@ import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { latencyAfterRun } from '../game/progress';
+import { skillRunInput } from '../progress/evidence';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
@@ -680,9 +681,11 @@ export function renderPlayScreen(
     if (toneLog) {
       const stats = toneLog.stats(mode);
       store.addRunStats(song.id, stats);
-      // Stats are in the stored song's pitch. A bar loop has fewer notes than the song and records nothing.
+      // Evidence reads the song as played (key shift and fit). A bar loop has fewer notes than the song and records nothing.
       // `listened` follows with the Listen flag (progression plan, Task 3).
-      store.recordSkillRun(storedSong, stats, { mode, level, tempo, stars: result.stars, listened: false, date: localIsoDate(new Date()) });
+      const run = skillRunInput(song, stats, statsShift(keyShift, fit.shift, !!drill),
+        { mode, level, tempo, stars: result.stars, listened: false, date: localIsoDate(new Date()) });
+      store.recordSkillRun(run.song, run.stats, run.meta);
     }
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
