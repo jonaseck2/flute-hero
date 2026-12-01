@@ -10,11 +10,13 @@ import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { nextLatency } from '../game/progress';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
+import { fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
+import { transposedLabel } from './instrumentView';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
 import { StaffView } from './staff';
-import { isOn } from '../features';
+import { isOn, currentInstrument } from '../features';
 import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
@@ -45,11 +47,14 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string };
 export function renderPlayScreen(
   root: HTMLElement,
   store: Store,
-  song: Song,
+  songIn: Song,
   initialMode: Mode,
   bars?: BarRange,
   drill?: DrillRun,
 ): () => void {
+  const inst = currentInstrument(store);
+  const fit = fitSong(songIn, inst);
+  const song = fit.song;
   const loop = bars ? loopSong(song, bars) : null;
   const active = loop ?? song;
   let mode: Mode = loop || drill ? 'practice' : initialMode;
@@ -68,6 +73,18 @@ export function renderPlayScreen(
     b.addEventListener('click', () => setLevel(l));
     return b;
   });
+  const instBtns = (Object.keys(INSTRUMENTS) as InstrumentId[]).map((id) => {
+    const b = el('button', { type: 'button', class: 'seg', testid: `song-instrument-${id}`, text: en.instrumentNames[id] ?? id });
+    b.setAttribute('aria-pressed', String(id === inst.id));
+    b.addEventListener('click', () => {
+      if (phase !== 'idle' || id === inst.id) return;
+      store.setSettings({ instrument: id });
+      dispose();
+      cleanupRef.current = renderPlayScreen(root, store, songIn, mode, bars, drill);
+    });
+    return b;
+  });
+  const chipText = transposedLabel(fit.shift, inst.id);
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
     b.addEventListener('click', () => setMode(m));
@@ -104,6 +121,8 @@ export function renderPlayScreen(
     'div',
     { class: 'setup' },
     el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
+    isOn(store, 'instruments') && el('div', { class: 'segmented three', role: 'group', 'aria-label': en.instrumentHeading }, ...instBtns),
+    chipText && el('p', { class: 'transposed', testid: 'transposed', text: chipText }),
     drill
       ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })
       : loop
@@ -295,7 +314,7 @@ export function renderPlayScreen(
     legendMidi = midi;
     legendEl?.remove();
     legendEl = null;
-    const f = midi === null ? null : fingeringFor(midi);
+    const f = midi === null ? null : fingeringFor(midi, inst);
     if (!f) return;
     legendEl = el('span', { class: 'legend', testid: 'fingering' }, renderFingering(f, LEGEND_PX));
     nextPair.append(legendEl);
@@ -399,7 +418,7 @@ export function renderPlayScreen(
     startBtn.disabled = true;
     micError.hidden = true;
     try {
-      mic = await openMic();
+      mic = await openMic(inst);
     } catch (err) {
       micError.textContent = micErrorMessage(err);
       micError.hidden = false;
@@ -410,7 +429,7 @@ export function renderPlayScreen(
     if (disposed) return stopMic();
     releaseWake = holdWakeLock();
     resetNotes();
-    const tr = new NoteTracker();
+    const tr = new NoteTracker({ range: inst.range });
     tracker = tr;
     toneLog = new RunToneLog(active.notes);
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
@@ -563,7 +582,7 @@ export function renderPlayScreen(
       tone,
       onAgain: () => {
         dispose();
-        cleanupRef.current = renderPlayScreen(root, store, song, mode);
+        cleanupRef.current = renderPlayScreen(root, store, songIn, mode);
       },
     });
   }

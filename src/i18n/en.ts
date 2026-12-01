@@ -98,6 +98,10 @@ export const en = {
   themeNames: { default: 'Default', skog: 'Forest', solnedgang: 'Sunset', hav: 'Sea' } as Record<string, string>,
   instrumentHeading: 'Recorder',
   instrumentNames: { soprano: 'Soprano', alto: 'Alto', tenor: 'Tenor' } as Record<string, string>,
+  transposed: (shift: number, name: string) => {
+    const how: Record<number, string> = { 12: 'up an octave', [-12]: 'down an octave', 7: 'up a fifth', [-5]: 'down a fourth' };
+    return `Moved ${how[shift] ?? (shift > 0 ? 'up' : 'down')} for ${name.toLowerCase()}`;
+  },
   staffDefault: 'Show notes by default',
   featuresHeading: 'Features',
   features: {

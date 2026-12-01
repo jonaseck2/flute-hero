@@ -356,3 +356,5 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .air-fill { height: 100%; width: 0; background: var(--amber); transition: width 80ms linear; }
 .air-held { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .air-body .loop-done { padding: 8px 0 0; }
+
+.transposed { margin: 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 15px; font-weight: 650; justify-self: start; }
