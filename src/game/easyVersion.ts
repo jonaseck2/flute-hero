@@ -19,7 +19,8 @@ function mainBeats(timeSig: Song['timeSig']): number[] {
  * The Easy version of a song: very short notes on weak beats fold into the note before them
  * (or after them, at the very start), so the backbone of the tune remains.
  * A note folds when it lasts under FOLD_BELOW_S seconds at `tempo` and is not on a main beat.
- * At most 1 in 3 notes of a bar fold, shortest first. Equal pitches are never merged (the model has no ties).
+ * At most 1 in 3 notes of a bar fold, shortest first. Equal pitches are never merged (the model has no ties),
+ * and a fold that would put two equal pitches side by side is skipped.
  * A song where nothing folds is returned as is, with `folded` 0.
  */
 export function easyVersion(song: Song, tempo: number): { song: Song; folded: number } {
@@ -41,7 +42,18 @@ export function easyVersion(song: Song, tempo: number): { song: Song; folded: nu
       const nb = song.notes[b]!;
       return na.beats - nb.beats || (posOf(nb) % 1) - (posOf(na) % 1) || b - a;
     });
-    for (const i of cand.slice(0, Math.floor(idx.length / 3))) fold.add(i);
+    // A fold must not make two equal pitches neighbours: repeats are the detector's hardest case.
+    let room = Math.floor(idx.length / 3);
+    for (const i of cand) {
+      if (room === 0) break;
+      let p = i - 1;
+      while (p >= 0 && fold.has(p)) p--;
+      let q = i + 1;
+      while (q < song.notes.length && fold.has(q)) q++;
+      if (p >= 0 && q < song.notes.length && song.notes[p]!.midi === song.notes[q]!.midi) continue;
+      fold.add(i);
+      room--;
+    }
   }
   if (fold.size === 0 || fold.size >= song.notes.length) return { song, folded: 0 };
 
