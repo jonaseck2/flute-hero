@@ -11,7 +11,7 @@ Each entry gives the rationale, so a later session can tell when it no longer ho
 - **Never shaming.** No red, no fail sound, no "game over". A score, rank or mastery is never shown as lower than before. A correctly played note must never count as wrong. When the detector is unsure, it leans toward the player.
 - **UI language: English** (parent, 2026-11-30). Swedish was my inference from the sheets and has been reverted. Song titles stay as written.
 - **Rejected: a "Poor"/"Miss" label.** Microphone errors would shame correct notes. The labels are Perfect/Great/Good/Close, and a miss gets no label.
-- **Rejected: optional notes on Easy** (parent, 2026-11-30). Easy is slower, not thinner. Revisit if songs gain ornaments (then put them on Hard).
+- **Easy folds very short notes (parent, 2026-12-01).** Replaces "Rejected: optional notes on Easy" (2026-11-30, "Easy is slower, not thinner"): a song with much flair, such as The British Grenadiers, was out of reach of the kids. Medium and Hard still require every note. Rule in `src/game/easyVersion.ts`: a note folds when it lasts under 0.25 s at Easy tempo and is not on a main beat (2/4 both beats, 3/4 beat 1, 4/4 beats 1 and 3, 6/8 the two dotted-quarter pulses). Its length goes to the note before it (to the note after it at the very start). At most 1 in 3 notes of a bar fold, shortest and weakest first. Toggle: `easyVersion`. Chip "Easy version" shows when something folded.
 - **Rejected: sibling leaderboard.** Research links sibling comparison to conflict, hardest on the younger child. The leaderboard shows only your own runs.
 - **Rejected: browser echo cancellation and noise suppression.** They distort sustained recorder tones. For the band, use score-informed detection and low voicings, with headphones as the fallback (docs/research/2026-11-30-polyphonic-detection-research.md).
 - **Rejected: an ML pitch model (CREPE).** YIN measured 95–100% (see recorder-audio).
@@ -51,3 +51,11 @@ Each row: decision, why, cost if wrong. All were "my call, 2026-12-01, revisit" 
 - **Tasks 1 and 2 ran in parallel and share `DRUM_MASK_MS`** (ruling). Why: disjoint files, and the controller reconciles one constant. Cost: one merge.
 - **`getOutputTimestamp` already includes output latency** (ruling), so the mask time adds none to it. The fallback adds `outputLatency + baseLatency`. Cost if wrong: mask offset by one output latency. The phone test settles it.
 - **Cap 0.125 and default volume 0.6 x cap.** Why: 0.125 is the -10 dB pass level at 0 dB speaker loss. Cost if wrong: drums too quiet on a phone speaker, or too loud if speaker loss is below 0 dB. The kids test it.
+
+## Easy version (2026-12-01)
+
+- **The fold is built on the played song** (after key shift and instrument fit), in Practice and Play along, and only on Easy. Why: folding is by duration and beat, which a shift does not change, and the lanes, staff, legend and detector must all see the same notes. Switching level rebuilds the screen. A drill is never folded.
+- **The threshold uses `LEVELS.easy.tempo` (0.7), not the tempo slider.** Why: the notes must not change when a child nudges the tempo. Cost: at a faster slider setting some notes under 0.25 s at that speed stay.
+- **No tie merge.** The song model has no ties, so equal neighbouring pitches always stay separate notes. A fold only lengthens the note before it. A fold across a rest does not lengthen it, so a rest is never filled.
+- **An Easy run with folded notes writes no per-note stats.** Why: `addRunStats` is keyed by note index of the stored song, and fewer notes would misalign it. Mapping kept notes back to their indices costs a new field for a gain that Medium and Hard runs already supply. Cost: Easy runs on a folded song add no weakness evidence. Result, stars, mastery and leaderboard are stored as for any Easy run.
+- **Folded notes are never shown and never count as missed.** The Easy song simply has fewer notes. Measured: The British Grenadiers folds 40 of 158 (see `tests/loop/easyVersion.loop.test.ts`, which prints the count for every library song and plays the Easy version to 3 stars).
