@@ -60,3 +60,12 @@ describe('SongClock', () => {
     expect(c.songTime(2)).toBeCloseTo(2, 9);
   });
 });
+
+import { runTempo } from '../../src/game/followConfig';
+describe('runTempo', () => {
+  it('a followed run counts at its average tempo, any other run at the nominal one', () => {
+    expect(runTempo(0.7, true, 9.1, 10)).toBeCloseTo(0.91);
+    expect(runTempo(0.7, false, 9.1, 10)).toBe(0.7);
+    expect(runTempo(0.7, true, 0, 0)).toBe(0.7);
+  });
+});

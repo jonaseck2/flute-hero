@@ -28,3 +28,11 @@ export const SKIP_S = 0.6;
  * The mean rate error after note 8 stays under 1.1 % in every row. Per-note jitter moves the rate by up to 8 %
  * peak-to-peak, which is why the loop test asserts mean <= 5 % and worst <= 10 %.
  */
+
+/**
+ * The tempo a run is recorded at. A followed run counts at the average followed tempo (paceSum / paceN),
+ * otherwise at the nominal tempo. A run below the level tempo then does not count for mastery (progress.ts counts()).
+ */
+export function runTempo(nominal: number, followed: boolean, paceSum: number, paceN: number): number {
+  return followed && paceN > 0 ? paceSum / paceN : nominal;
+}

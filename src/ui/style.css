@@ -509,7 +509,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end-stamp span { font-size: 14px; color: var(--muted); }
 
 /* Key: two real buttons, so they never read as the "More" toggle's sign. */
-.key-list { display: grid; gap: 6px; margin-top: 8px; max-height: 40vh; overflow-y: auto; }
+.key-list { display: grid; gap: 6px; margin-top: 8px; }
 .key-pick {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; min-height: 44px; padding: 8px 12px;
   border-radius: 12px; border: 1px solid rgba(240, 242, 255, 0.18); background: transparent; color: var(--muted);

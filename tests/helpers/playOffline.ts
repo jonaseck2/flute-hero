@@ -15,8 +15,10 @@ import { runOffline } from './offline';
  * A whole run, offline, through the code path playScreen uses: runOffline -> NoteTracker -> Practice or
  * PlayAlong -> RunToneLog (the one evidence path). Render `audio` at LEVELS[level].tempo for Play-along, or pass a SongClock (fed onsets at latency 0) for a player who is not at that tempo. Test helper only.
  */
-export function playOffline(song: Song, audio: Float32Array, sampleRate: number, mode: Mode, level: Level, clock?: SongClock):
-  { result: Result; stars: number; stats: NoteStat[]; wrong: number; grades: (Grade | null)[] } {
+export function playOffline(song: Song, audio: Float32Array, sampleRate: number, mode: Mode, level: Level, clock?: SongClock, latencyMs = 0):
+  { result: Result; stars: number; stats: NoteStat[]; wrong: number; grades: (Grade | null)[]; dts: number[] } {
+  // Like playScreen: the microphone delay comes off the wall time before the clock makes song time; dts are reported before that correction.
+  const lat = latencyMs / 1000;
   const frames = runOffline(audio, sampleRate);
   const tracker = new NoteTracker({ range: SOPRANO.range });
   const engine = mode === 'practice' ? new Practice(song) : new PlayAlong(song, LEVELS[level].tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs: 0 });
@@ -28,7 +30,7 @@ export function playOffline(song: Song, audio: Float32Array, sampleRate: number,
     for (const e of events) {
       if (e.type === 'release') log.onRelease();
       // Judge before pulling: the clock moves toward the note only after PlayAlong has graded the onset.
-      const songT = clock ? clock.songTime(e.t - LEAD_S) : e.t - LEAD_S;
+      const songT = clock ? clock.songTime(e.t - LEAD_S - lat) : e.t - LEAD_S - lat;
       const j = engine instanceof Practice ? engine.onEvent(e) : engine.onEvent(e, songT);
       if (clock && e.type === 'onset') clock.onOnset(e.midi, e.t - LEAD_S);
       if (!j) {
@@ -44,10 +46,10 @@ export function playOffline(song: Song, audio: Float32Array, sampleRate: number,
         log.onWrong();
       }
     }
-    if (engine instanceof PlayAlong) engine.tick(clock ? clock.songTime(f.t - LEAD_S) : f.t - LEAD_S);
+    if (engine instanceof PlayAlong) engine.tick(clock ? clock.songTime(f.t - LEAD_S - lat) : f.t - LEAD_S - lat);
     if (clock) clock.tick(f.t - LEAD_S);
   }
   log.onEnded(tracker.heldFrames());
   const result = engine.result();
-  return { result, stars: result.stars, stats: log.stats(mode), wrong, grades: engine instanceof PlayAlong ? engine.summary().grades : [] };
+  return { result, stars: result.stars, stats: log.stats(mode), wrong, grades: engine instanceof PlayAlong ? engine.summary().grades : [], dts: engine instanceof PlayAlong ? engine.summary().dts.map((d) => d + latencyMs) : [] };
 }

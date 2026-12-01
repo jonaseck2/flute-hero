@@ -5,6 +5,7 @@ import { LEVELS } from '../../src/game/levels';
 import { SongClock } from '../../src/game/songClock';
 import { renderPerformance, type PerformanceOpts } from '../helpers/virtualPlayer';
 import { playOffline } from '../helpers/playOffline';
+import { latencyAfterRun } from '../../src/game/progress';
 
 // Play along follows the player's speed (2026-12-01): a child plays a known song faster than Hard's
 // 100 % and a new song slower than Easy's 70 %. The virtual player plays through the real
@@ -78,5 +79,35 @@ describe('closed loop: the song clock follows the virtual player', () => {
     console.log(`steadiness, medium: Perfect share steady ${(steady * 100).toFixed(0)} %, unsteady ${(unsteady * 100).toFixed(0)} %`);
     expect(steady).toBeGreaterThanOrEqual(0.8);
     expect(unsteady).toBeLessThanOrEqual(steady - 0.3);
+  });
+});
+
+// Latency units (review 2026-12-01): the microphone delay is wall time. With Follow off the clock rate equals the
+// nominal tempo, so dts stay wall milliseconds. With Follow on they are song time and must not train the setting.
+describe('closed loop: latency under a followed clock', () => {
+  const song = LIBRARY.find((s) => s.id === IDS[0]) as Song;
+  const take: Song = { ...song, notes: song.notes.slice(0, 20) };
+  const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1]!;
+  const dts = (rate: number, follow: boolean, latencyMs: number, lateMs: number): number[] => {
+    const audio = renderPerformance(take, { tempo: rate, lateMs, tongueAll: true, seed: 7, sampleRate: 48000 });
+    return playOffline(take, audio, 48000, 'playalong', 'easy', new SongClock(take, START, rate, follow), latencyMs).dts;
+  };
+  // The tracker adds a fixed onset delay, so the effect of the 100 ms is read as a difference to a punctual player.
+  it('Follow off: +100 ms of wall lateness moves the median dt by 100 ms, with or without a stored latency', () => {
+    for (const L of [0, 40]) {
+      const shift = median(dts(START, false, L, 100)) - median(dts(START, false, L, 0));
+      console.log(`latency ${L} ms, follow off: dt moves ${shift.toFixed(0)} ms for 100 ms of lateness`);
+      expect(Math.abs(shift - 100)).toBeLessThan(8);
+      // dts are reported before the latency correction, so the stored latency does not change them.
+      expect(Math.abs(median(dts(START, false, L, 100)) - median(dts(START, false, 0, 100)))).toBeLessThan(5);
+    }
+  });
+  it('Follow on at 1.0 against a 0.7 nominal tempo: the clock absorbs the lateness, so dts no longer measure the microphone and the run stays out of latency learning', () => {
+    const late = dts(1.0, true, 40, 100);
+    const shift = median(late) - median(dts(1.0, true, 40, 0));
+    console.log(`follow on 1.0 / nominal 0.7: dt moves ${shift.toFixed(0)} ms for 100 ms of lateness`);
+    expect(shift).toBeLessThan(50);
+    expect(latencyAfterRun(40, late, true)).toBe(40);
+    expect(latencyAfterRun(40, late, false)).not.toBe(40);
   });
 });

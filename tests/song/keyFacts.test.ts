@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LIBRARY } from '../../src/library/songs';
 import { keyFacts, keyTonic, noteWithOctave } from '../../src/song/keyFacts';
 import { fingeringFor } from '../../src/song/fingering';
 import { INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
@@ -35,5 +36,11 @@ describe('keyFacts', () => {
   it('one entry per playable key', () => {
     expect(playableKeys(song, SOPRANO)).toContain(7);
     expect(keyFacts(song, 7, INSTRUMENTS.alto).range).not.toBe('');
+  });
+  it('says minor when the song ends on the relative minor tonic', () => {
+    const vol = LIBRARY.find((x) => x.id === 'vysjnij-volotjok') as Song;
+    const jb = LIBRARY.find((x) => x.id === 'jingle-bells') as Song;
+    expect(keyFacts(vol, 0, SOPRANO).name).toBe('E minor');
+    expect(keyFacts(jb, 0, SOPRANO).name).toBe('G major');
   });
 });
