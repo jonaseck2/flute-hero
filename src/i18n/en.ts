@@ -96,6 +96,8 @@ export const en = {
   goalDays: 'Days per week',
   themeHeading: 'Colour theme',
   themeNames: { default: 'Default', skog: 'Forest', solnedgang: 'Sunset', hav: 'Sea' } as Record<string, string>,
+  instrumentHeading: 'Recorder',
+  instrumentNames: { soprano: 'Soprano', alto: 'Alto', tenor: 'Tenor' } as Record<string, string>,
   staffDefault: 'Show notes by default',
   featuresHeading: 'Features',
   features: {
@@ -106,6 +108,7 @@ export const en = {
     weeklyGoal: { label: 'Weekly goal', help: 'The goal ring on the song list.' },
     themes: { label: 'Colour themes', help: 'Colour themes and the surprise unlocks.' },
     leaderboard: { label: 'Top scores', help: 'The list of best runs after a song.' },
+    instruments: { label: 'Recorder type', help: 'Choose soprano, alto or tenor recorder.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {

@@ -2,6 +2,7 @@ import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
+import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
@@ -41,7 +42,7 @@ function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string; features: Record<FeatureId, boolean> };
+export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -63,7 +64,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; latencyMs: number; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -82,6 +83,7 @@ const isStat = (s: unknown): s is NoteStat =>
   isObj(s) && [s.midi, s.cents, s.wobble, s.beats].every(isNum) && (s.prevMidi === null || isNum(s.prevMidi)) &&
   (s.dtMs === null || isNum(s.dtMs)) && typeof s.clean === 'boolean' && (s.firstTry === undefined || typeof s.firstTry === 'boolean') &&
   (s.grade === null || s.grade === 'perfect' || s.grade === 'great' || s.grade === 'good' || s.grade === 'close');
+const isInstrumentId = (v: unknown): v is InstrumentId => typeof v === 'string' && Object.hasOwn(INSTRUMENTS, v);
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
 /** Copy only known ids with boolean values; anything else keeps its default. */
@@ -94,7 +96,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {},
+    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {},
   };
 }
 
@@ -134,6 +136,7 @@ function load(storage: Storage | null): Data {
     if (isObj(d.settings)) {
       if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
+      if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
       mergeFeatures(out.settings.features, d.settings.features);
     }
     if (isObj(d.practiceSeconds)) {
@@ -210,6 +213,7 @@ export function createStore(storage: Storage | null): Store {
     setSettings(p) {
       if (p.staff !== undefined) data.settings.staff = p.staff;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
+      if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
       if (p.features) mergeFeatures(data.settings.features, p.features);
       if (p.goal && isValidGoal(p.goal)) data.goal = { ...p.goal };
       if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;

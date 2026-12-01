@@ -15,10 +15,10 @@ function fake(init?: string): Storage {
     setItem: (k, v) => { m.set(k, v); },
   };
 }
-const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard'];
+const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments'];
 
 describe('features', () => {
-  it('registers the seven ids, all on by default, each with label and help', () => {
+  it('registers the eight ids, all on by default, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
       expect(f.default).toBe(true);
