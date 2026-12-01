@@ -66,6 +66,8 @@ writeFileSync(`test-results/fixtures/${testSong.id}-alto.wav`, wav(pcm16(renderP
 const padS = (4 * 60) / testSong.bpm - LEAD_S;
 const padded = new Int16Array(Math.round(padS * RATE) + pcm.length);
 padded.set(pcm, Math.round(padS * RATE));
+// Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
+writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
 writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));
 // The padded performance plus the field drums at DRUM_MIX_DB, for the 'drums' project (Play along with Fife & drum).
 {

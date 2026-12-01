@@ -242,4 +242,6 @@ export const en = {
   drumHeadphones: 'I am wearing headphones',
   drumHeadphonesNeed: 'Use headphones',
   drumHeadphonesNote: 'The microphone hears the speaker. With headphones the drums cannot reach it.',
+  waitingFor: (note: string) => `Waiting for ${note} — play it to go on`,
+  cantHear: "Can't hear you — check the microphone",
 };

@@ -7,6 +7,7 @@ import { startDrums, playRimClick, stopRimClicks } from '../audio/drumPlayer';
 import { DrumMask } from '../audio/drumMask';
 import { HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import { Practice } from '../game/practice';
+import { SILENCE_DB } from '../audio/pitch';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
@@ -31,7 +32,7 @@ import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './r
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
-import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
+import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 import { LEAD_BEATS, barLength } from '../song/constants';
@@ -204,6 +205,7 @@ export function renderPlayScreen(
   const nextName = el('span', { class: 'big-note' });
   const youName = el('span', { class: 'big-note you' });
   const hintText = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const waitLine = el('p', { class: 'wait-hint', testid: 'practice-wait', 'aria-live': 'polite' });
   const stopBtn = el('button', { type: 'button', class: 'btn ghost small', text: en.stop });
   const nextPair = el('div', { class: 'pair next' }, el('span', { class: 'cap', text: en.next }), nextName);
   const readout = el(
@@ -253,6 +255,7 @@ export function renderPlayScreen(
     loopDone,
     drillDone,
     readout,
+    waitLine,
     stage,
   );
   root.replaceChildren(screen);
@@ -297,6 +300,10 @@ export function renderPlayScreen(
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
+  // Practice wait hint: when the current note became current, and when the mic last heard a sound.
+  let waitSince = 0;
+  let waitIdx = 0;
+  let lastSoundAt = 0;
   let gradeTimer = 0;
   let pressTimer = 0;
   let legendUntil = 0;
@@ -549,7 +556,10 @@ export function renderPlayScreen(
     hintUntil = now() + 1.5;
     lastFrame = now();
     clock.start(now());
+    waitSince = lastSoundAt = now();
+    waitIdx = 0;
     unsub = mic.frames((f) => {
+      if (f.db >= SILENCE_DB) lastSoundAt = now();
       const evs = tr.push(f);
       // The ended frames belong to the note before these events.
       noteEnded(tr.endedFrames());
@@ -636,6 +646,8 @@ export function renderPlayScreen(
       return;
     }
     practice = new Practice(active);
+    waitSince = now();
+    waitIdx = 0;
     resetNotes();
     ds.pos = firstBeat - LEAD_BEATS;
     hintText.textContent = r.firstTry === r.total ? en.loopClean : en.loopAgain;
@@ -699,6 +711,10 @@ export function renderPlayScreen(
       ds.current = practice.done ? -1 : practice.index;
       nextName.textContent = practice.done ? '✓' : label(active.notes[practice.index]!.midi);
       if (practice.done && !finishAt) finishAt = t + 0.9;
+      if (practice.index !== waitIdx) {
+        waitIdx = practice.index;
+        waitSince = t;
+      }
     } else if (phase === 'running' && along) {
       const st = t - t0;
       ds.pos = st * bps();
@@ -725,6 +741,12 @@ export function renderPlayScreen(
       ds.played = sounding ? sounding.midi : null;
       ds.current = -1;
     }
+
+    const waitMsg =
+      phase === 'running' && practice && !practice.done
+        ? waitHint(t - waitSince, t - lastSoundAt, label(active.notes[practice.index]!.midi))
+        : null;
+    if (waitLine.textContent !== (waitMsg ?? '')) waitLine.textContent = waitMsg ?? '';
 
     if (phase === 'running') {
       youName.textContent = label(ds.played);

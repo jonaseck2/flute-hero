@@ -18,12 +18,14 @@
       "Bash(git mv:*)",
       "Bash(ls:*)",
       "Bash(cat:*)",
-      "Bash(mkdir:*)"
-    ],
-    "ask": [
-      "Bash(git push:*)"
+      "Bash(mkdir:*)",
+      "Bash(git push)",
+      "Bash(git push origin main)",
+      "Bash(git push -q origin main)"
     ],
     "deny": [
+      "Bash(git push *--receive-pack*)",
+      "Bash(git push *--exec*)",
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(./**/.env)",
