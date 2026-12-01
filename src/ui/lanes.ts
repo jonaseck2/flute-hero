@@ -21,6 +21,8 @@ export type DrawState = {
   blocks?: BlockStyle;
   /** Time (s) each note was found clean when it ended, 0 = not (yet). Draws a gold ring in its lane. */
   cleanAt?: number[];
+  /** Pixels per beat. Default: scales with the canvas height (the play screen). */
+  ppb?: number;
 };
 
 const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
@@ -57,9 +59,10 @@ export class LaneView {
 
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     this.w = Math.max(1, r.width);
     this.h = Math.max(1, r.height);
+    // Cap the backing store so a tall review canvas stays under browser size limits.
+    const dpr = Math.min(window.devicePixelRatio || 1, 3, 8192 / this.h);
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -77,7 +80,7 @@ export class LaneView {
     const hitY = h - labelH - 14;
     this.hitY = hitY;
     const blocks = s.blocks ?? 'solid';
-    const ppb = Math.min(120, Math.max(54, h * 0.16));
+    const ppb = s.ppb ?? Math.min(120, Math.max(54, h * 0.16));
     const x = (i: number): number => pad + i * (laneW + gap);
     const r = Math.min(12, laneW / 3);
 
