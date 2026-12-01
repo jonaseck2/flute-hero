@@ -418,7 +418,7 @@ const roadToBoston = song({
     F#5:1 F#5:0.5 E5:0.25 F#5:0.25 | G5:0.5 F#5:0.5 E5:0.5 D5:0.5 | C#5:0.5 D5:0.5 E5:0.5 F#5:0.5 | D5:1 D5:1`,
 });
 
-// Source: https://archive.org/details/GamutFortheFifes
+// Source: https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/JohnTreat/GftF/102_Success_to_the_Campaign/0000
 // John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, trillian.mit.edu, 2017), p. 9 #2. Key as printed (G). Chambers copied the missing first note of strain 2 (d) from bar 11.
 const successToTheCampaign = song({
   id: 'success-to-the-campaign',
@@ -479,7 +479,7 @@ const generalToast = song({
 });
 
 // Source: https://trillian.mit.edu/~jc/music/book/JohnTreat/GftF/141_God_Save_the_King.abc
-// John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, 2017; scan https://archive.org/details/GamutFortheFifes), p. 14 #1. Key as printed (D). Both strains repeated, as this book marks them.
+// John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, 2017; scan https://trillian.mit.edu/~jc/music/book/JohnTreat/GftF/141_God_Save_the_King.abc), p. 14 #1. Key as printed (D). Both strains repeated, as this book marks them.
 const godSaveTheKing = song({
   id: 'god-save-the-king',
   title: 'God Save the King',
@@ -514,23 +514,6 @@ const marseillaise = song({
     D5:2 r:1.75 G5:0.25 | G5:2.5 E5:0.5 C5:0.75 C5:0.25 | D5:2 r:1 G4:1 | C5:2 r:1 C5:1 |
     E5:2 r:2 | F5:2 G5:1 A5:1 | B4:2 r:1.75 A5:0.25 | G5:2.5 E5:0.5 F5:0.5 D5:0.5 |
     C5:2`,
-});
-
-// Source: https://ifdo.ca/~seymour/runabc/esac/altdeu20.abc
-// Valerius, Nederlandtsche Gedenck-clanck, Haarlem 1626 (ESAC record A0409B, Essen folk song collection), Bl. 46. Key as in the record (G). The 1626 source mixes duple and triple bars, so the 4/4 bar lines drift in the second half. Note lengths are as in the record.
-const wilhelmus = song({
-  id: 'wilhelmus',
-  title: 'Wilhelmus',
-  bpm: 90,
-  timeSig: [4, 4],
-  keySig: 1,
-  pickupBeats: 1,
-  melody: `
-    D4:1 | G4:1 G4:1 A4:0.5 B4:0.5 C5:0.5 A4:0.5 | B4:1 A4:0.5 B4:0.5 C5:1 B4:1 | A4:0.5 G4:0.5 A4:1 G4:1 D4:1 |
-    G4:1 G4:1 A4:0.5 B4:0.5 C5:0.5 A4:0.5 | B4:1 A4:0.5 B4:0.5 C5:1 B4:1 | A4:0.5 G4:0.5 A4:1 G4:1 B4:0.5 C5:0.5 | D5:2 E5:1 |
-    D5:2 C5:1 | B4:1 A4:0.5 B4:0.5 C5:1 | B4:1 A4:1 G4:1 | A4:2 D4:1 |
-    G4:0.5 F#4:0.5 G4:0.5 A4:0.5 B4:1 | A4:2 G4:1 | F#4:1 D4:1 E4:0.5 F#4:0.5 | G4:1 A4:1 F#4:1 |
-    G4:2`,
 });
 
 // Source: https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/Kerr/MM3-V1/0749
@@ -568,12 +551,12 @@ export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
   'road-to-boston': {
     url: 'https://archive.org/details/massachusettscol00exet/page/64/mode/2up',
     edition: 'A. Robinson Jr., Massachusetts Collection of Martial Musick, Exeter 1820 (ABC by A. Kuntz, tunearch.org)',
-    page: 'p. 63, "Boston March"',
+    page: 'scan page 64 (printed p. 63), "Boston March"',
     transcribed: '2026-12-01',
     note: 'Key as printed (D). First fife part only. Page scan opened: title, 2/4, two sharps and two repeated 8-bar strains match the ABC.',
   },
   'success-to-the-campaign': {
-    url: 'https://archive.org/details/GamutFortheFifes',
+    url: 'https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/JohnTreat/GftF/102_Success_to_the_Campaign/0000',
     edition: 'John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, trillian.mit.edu, 2017)',
     page: 'p. 9 #2',
     transcribed: '2026-12-01',
@@ -595,7 +578,7 @@ export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
   },
   'god-save-the-king': {
     url: 'https://trillian.mit.edu/~jc/music/book/JohnTreat/GftF/141_God_Save_the_King.abc',
-    edition: 'John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, 2017; scan https://archive.org/details/GamutFortheFifes)',
+    edition: 'John Treat, Gamut for the Fifes, 1779 (ABC by John Chambers, 2017; scan https://trillian.mit.edu/~jc/music/book/JohnTreat/GftF/141_God_Save_the_King.abc)',
     page: 'p. 14 #1',
     transcribed: '2026-12-01',
     note: 'Key as printed (D). Both strains repeated, as this book marks them.',
@@ -606,13 +589,6 @@ export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
     page: 'voice part, single page',
     transcribed: '2026-12-01',
     note: 'Key as printed (C). Cut time written as 4/4. Two leading rests of the 2-beat pickup dropped, so the pickup is 1.25 beats. Closing 6-bar instrumental rest dropped.',
-  },
-  'wilhelmus': {
-    url: 'https://ifdo.ca/~seymour/runabc/esac/altdeu20.abc',
-    edition: 'Valerius, Nederlandtsche Gedenck-clanck, Haarlem 1626 (ESAC record A0409B, Essen folk song collection)',
-    page: 'Bl. 46',
-    transcribed: '2026-12-01',
-    note: 'Key as in the record (G). The 1626 source mixes duple and triple bars, so the 4/4 bar lines drift in the second half. Note lengths are as in the record.',
   },
   'british-grenadiers': {
     url: 'https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/Kerr/MM3-V1/0749',
@@ -655,6 +631,5 @@ export const LIBRARY: Song[] = [
   generalToast,
   godSaveTheKing,
   marseillaise,
-  wilhelmus,
   britishGrenadiers,
 ];

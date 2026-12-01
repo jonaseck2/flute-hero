@@ -12,7 +12,6 @@ const MARCH_IDS = [
   'the-general-toast',
   'god-save-the-king',
   'la-marseillaise',
-  'wilhelmus',
   'british-grenadiers',
 ];
 
