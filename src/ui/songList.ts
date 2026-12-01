@@ -13,6 +13,8 @@ import { isOn } from '../features';
 import { openSettingsSheet } from './settingsSheet';
 import { localIsoDate } from './playModel';
 import { splitPhrases } from '../game/phrases';
+import { MILESTONES, milestones, nextGoalStep, stepsReached } from '../game/goals';
+import { MAX_GOALS } from '../storage/store';
 
 /** The notes a song uses, as a row of lane-coloured ticks ordered by pitch. */
 export function noteStrip(song: Song): HTMLElement {
@@ -68,7 +70,41 @@ function settingsBtn(store: Store, root: HTMLElement): HTMLElement {
   return b;
 }
 
-function row(song: Song, store: Store, editable = false): HTMLElement {
+function pinBtn(song: Song, store: Store, root: HTMLElement): HTMLElement {
+  const goals = store.getGoals();
+  const pinned = goals.includes(song.id);
+  const b = el('button', {
+    type: 'button', class: pinned ? 'pin-btn is-pinned' : 'pin-btn', testid: `goal-pin-${song.id}`,
+    'aria-pressed': pinned ? 'true' : 'false', 'aria-label': pinned ? en.goalUnpin(song.title) : en.goalPin(song.title),
+    disabled: !pinned && goals.length >= MAX_GOALS,
+  });
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z" fill="' + (pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  b.addEventListener('click', () => {
+    store.setGoals(pinned ? goals.filter((g) => g !== song.id) : [...goals, song.id]);
+    renderSongList(root, store);
+  });
+  return b;
+}
+
+/** Five dots, one per step of the goal ladder. Filled dots are steps reached. */
+function goalLadder(song: Song, store: Store): HTMLElement {
+  const m = milestones(store, song.id);
+  const n = stepsReached(m);
+  const dots = MILESTONES.map((k) => el('i', { class: m[k] ? 'dot on' : 'dot', title: en.milestoneNames[k] ?? k }));
+  return el('span', { class: 'goal-ladder', testid: `goal-ladder-${song.id}`, role: 'img', 'aria-label': en.goalLadderLabel(song.title, n) }, ...dots);
+}
+
+function nextStepLine(store: Store, songs: Song[]): HTMLElement | null {
+  const next = nextGoalStep(store);
+  const song = next && songs.find((s) => s.id === next.songId);
+  if (!next || !song) return null;
+  return el('p', { class: 'next-goal', testid: 'next-goal-step', text: en.nextGoalStep(en.milestoneNames[next.milestone] ?? next.milestone, song.title) });
+}
+
+function row(song: Song, store: Store, root: HTMLElement, editable = false): HTMLElement {
+  const goalsOn = isOn(store, 'goals');
+  const isGoal = goalsOn && store.getGoals().includes(song.id);
   const bestStars = Math.max(
     store.getProgress(song.id, 'practice')?.best.stars ?? 0,
     store.getProgress(song.id, 'playalong')?.best.stars ?? 0,
@@ -86,11 +122,13 @@ function row(song: Song, store: Store, editable = false): HTMLElement {
         el('span', { class: 'song-name', text: song.title }),
         el('span', { class: 'song-meta', text: `${num}/${den}   ${en.notes(song.notes.length)}` }),
         masteryBar(song, store),
+        isGoal && goalLadder(song, store),
       ),
       noteStrip(song),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
     ),
     editable && el('a', { class: 'btn ghost small', href: entryHref(song.id), testid: `edit-${song.id}`, text: en.entryEditTitle }),
+    goalsOn && pinBtn(song, store, root),
     shareBtn(song),
     isOn(store, 'phrases') && splitPhrases(song).length >= 2 &&
       el('a', { class: 'phrases-link', href: phrasesHref(song.id), testid: `phrases-${song.id}`, text: en.phrasesLink }),
@@ -101,8 +139,12 @@ export function renderSongList(root: HTMLElement, store: Store): void {
   const songs = store.listSongs();
   // "My songs" holds every saved song, including recordings adopted from the library.
   const builtIn = new Set(LIBRARY.map((s) => s.id));
-  const mine = songs.filter((s) => !builtIn.has(s.id));
-  const lib = songs.filter((s) => builtIn.has(s.id));
+  // Goal songs come first and only there, so each song shows once.
+  const goalIds = isOn(store, 'goals') ? store.getGoals() : [];
+  const goalSongs = goalIds.map((id) => songs.find((s) => s.id === id)).filter((s): s is Song => !!s);
+  const rest = songs.filter((s) => !goalIds.includes(s.id));
+  const mine = rest.filter((s) => !builtIn.has(s.id));
+  const lib = rest.filter((s) => builtIn.has(s.id));
   root.replaceChildren(
     el(
       'section',
@@ -116,11 +158,15 @@ export function renderSongList(root: HTMLElement, store: Store): void {
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
       isOn(store, 'weeklyGoal') && weekRing(store),
+      goalSongs.length > 0 && nextStepLine(store, songs),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
+      goalSongs.length > 0 && el('h2', { text: en.goalsHeading }),
+      goalSongs.length > 0 && el('ul', { class: 'songs goal-songs' }, ...goalSongs.map((s) => row(s, store, root, isOn(store, 'songEntry') && !builtIn.has(s.id)))),
+      goalSongs.length >= MAX_GOALS && el('p', { class: 'notice', text: en.goalsFull }),
       mine.length > 0 && el('h2', { text: en.mySongs }),
-      mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store, isOn(store, 'songEntry')))),
+      mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store, root, isOn(store, 'songEntry')))),
       el('h2', { text: en.library }),
-      el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store))),
+      el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store, root))),
       el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: en.micTest })),
     ),
   );

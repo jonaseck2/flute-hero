@@ -7,7 +7,7 @@ import type { Level } from '../game/levels';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
-  type Run, type Goal,
+  weekStart, type Run, type Goal,
 } from '../game/progress';
 
 export type ProgressEntry = { best: Result; last: Result; plays: number };
@@ -48,7 +48,15 @@ export interface Store {
   /** Clean Practice loop passes in a row over phrase `i`. */
   getPhraseStreak(songId: string, i: number): number;
   setPhraseStreak(songId: string, i: number, n: number): void;
+  /** Goal songs (up to 3, in pin order). Ids of songs that no longer exist are dropped. */
+  getGoals(): string[];
+  setGoals(ids: string[]): void;
+  /** Keeps the highest mastery of a song per week (weekStartIso is a Monday). */
+  recordWeekly(songId: string, weekStartIso: string, level: Level, mastery: number): void;
+  /** Best mastery per week with the level it was reached at, oldest first. */
+  getWeekly(songId: string): WeeklyEntry[];
 }
+export type WeeklyEntry = { week: string; level: Level; mastery: number };
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
@@ -83,10 +91,15 @@ type Data = {
   transposes: Record<string, number>;
   phrases: Record<string, boolean[]>;
   phraseStreaks: Record<string, number>;
+  goals: string[];
+  weekly: Record<string, WeeklyEntry[]>;
 };
 
 const MAX_TRANSPOSE = 12;
 const MAX_PHRASES = 200;
+export const MAX_GOALS = 3;
+const MAX_WEEKS = 52;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -102,6 +115,15 @@ const isStat = (s: unknown): s is NoteStat =>
 const isInstrumentId = (v: unknown): v is InstrumentId => typeof v === 'string' && Object.hasOwn(INSTRUMENTS, v);
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
+const isWeekly = (w: unknown): w is WeeklyEntry =>
+  isObj(w) && typeof w.week === 'string' && ISO_DATE.test(w.week) && typeof w.level === 'string' && LEVEL_IDS.includes(w.level) && isNum(w.mastery) && w.mastery >= 0;
+/** Strings in `known`, once each, at most MAX_GOALS. */
+function cleanGoals(ids: unknown[], known: Set<string>): string[] {
+  const out: string[] = [];
+  for (const id of ids) if (typeof id === 'string' && known.has(id) && !out.includes(id)) out.push(id);
+  return out.slice(0, MAX_GOALS);
+}
+
 /** Copy only known ids with boolean values; anything else keeps its default. */
 function mergeFeatures(into: Record<FeatureId, boolean>, from: unknown): void {
   if (!isObj(from)) return;
@@ -112,7 +134,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], weekly: {},
   };
 }
 
@@ -181,6 +203,15 @@ function load(storage: Storage | null): Data {
     if (isObj(d.phraseStreaks)) {
       for (const [k, v] of Object.entries(d.phraseStreaks)) if (isNum(v) && Number.isInteger(v) && v > 0) out.phraseStreaks[k] = Math.min(v, 2);
     }
+    if (Array.isArray(d.goals)) {
+      const known = new Set([...LIBRARY.map((x) => x.id), ...out.songs.map((x) => x.id)]);
+      out.goals = cleanGoals(d.goals, known);
+    }
+    if (isObj(d.weekly)) {
+      for (const [k, v] of Object.entries(d.weekly)) {
+        if (Array.isArray(v)) out.weekly[k] = v.filter(isWeekly).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-MAX_WEEKS).map((w) => ({ week: w.week, level: w.level, mastery: w.mastery }));
+      }
+    }
     return out;
   } catch {
     return emptyData();
@@ -201,6 +232,7 @@ export function createStore(storage: Storage | null): Store {
     deleteSong(id) {
       data.songs = data.songs.filter((x) => x.id !== id);
       delete data.transposes[id];
+      data.goals = data.goals.filter((g) => g !== id);
       flush();
     },
     getProgress: (songId, mode) => data.progress[`${songId}:${mode}`],
@@ -231,6 +263,7 @@ export function createStore(storage: Storage | null): Store {
       const next = nextMastery(prev, mastery);
       data.runs[k] = top;
       data.mastery[k] = next;
+      if (ISO_DATE.test(run.date)) store.recordWeekly(songId, weekStart(run.date), l, mastery);
       flush();
       return { rank, masteryRose: next - prev };
     },
@@ -299,6 +332,26 @@ export function createStore(storage: Storage | null): Store {
       else data.phraseStreaks[k] = Math.min(Math.floor(n), 2);
       flush();
     },
+    getGoals: () => [...data.goals],
+    setGoals(ids) {
+      data.goals = cleanGoals(ids, new Set(store.listSongs().map((x) => x.id)));
+      flush();
+    },
+    recordWeekly(songId, weekStartIso, level, mastery) {
+      if (!ISO_DATE.test(weekStartIso) || !isNum(mastery) || mastery < 0 || !LEVEL_IDS.includes(level)) return;
+      const list = [...(data.weekly[songId] ?? [])];
+      const at = list.findIndex((w) => w.week === weekStartIso);
+      if (at >= 0) {
+        if (mastery <= list[at]!.mastery) return;
+        list[at] = { week: weekStartIso, level, mastery };
+      } else {
+        list.push({ week: weekStartIso, level, mastery });
+        list.sort((a, b) => (a.week < b.week ? -1 : 1));
+      }
+      data.weekly[songId] = list.slice(-MAX_WEEKS);
+      flush();
+    },
+    getWeekly: (songId) => (data.weekly[songId] ?? []).map((w) => ({ ...w })),
   };
   function flush(): void {
     if (!storage) return;

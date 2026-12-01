@@ -23,6 +23,7 @@ import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
+import { goalChart } from './goalChart';
 import { playHref, loopHref, phrasesHref, type BarRange } from './router';
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
@@ -177,6 +178,7 @@ export function renderPlayScreen(
     { class: 'setup' },
     el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
     isOn(store, 'instruments') && el('div', { class: 'segmented three', role: 'group', 'aria-label': en.instrumentHeading }, ...instBtns),
+    isOn(store, 'goals') && goalChart(store, song.id),
     chipText && el('p', { class: 'transposed', testid: 'transposed', text: chipText }),
     drill
       ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })

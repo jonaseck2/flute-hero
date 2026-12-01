@@ -83,7 +83,7 @@ function modeMidi(runs: NoteStat[][], pick: (s: NoteStat) => boolean): number {
  *   Only when `opts.bpm` is undefined or <= CRISP_MAX_BPM: faster sixteenths are missed by the detector, so a miss says nothing about the player.
  * - dotted opportunities exclude notes without timing (dtMs null).
  */
-export function pickWeakness(runs: NoteStat[][], opts: { march?: boolean; bpm?: number } = {}): Weakness | null {
+export function pickWeakness(runs: NoteStat[][], opts: Omit<WeaknessOpts, 'preferSongIds'> = {}): Weakness | null {
   const march = opts.march ?? true;
   const cands: Weakness[] = []; // pushed in priority order, the march kinds first (they are more specific than note and tonguing)
   const all = runs.slice(-MAX_RUNS).flat();
@@ -132,5 +132,28 @@ export function pickWeakness(runs: NoteStat[][], opts: { march?: boolean; bpm?: 
   if (rh) cands.push({ kind: 'rhythm', noteBeats: Number(rh[0].slice(0, -1)), evidence: rh[1] });
   let best: Weakness | null = null;
   for (const c of cands) if (!best || c.evidence > best.evidence) best = c; // strict >: earlier priority wins ties
+  return best;
+}
+
+export type WeaknessOpts = { march?: boolean; bpm?: number; preferSongIds?: string[] };
+
+/**
+ * The weakness to drill across several songs (run stats per song id). The highest evidence wins. On equal
+ * evidence a song in `opts.preferSongIds` (a goal song) wins, then the first song in the object's order.
+ * `march` and `bpm` apply to every song, so pass them only when they hold for all of them.
+ */
+export function pickWeaknessAcross(
+  bySong: Record<string, NoteStat[][]>,
+  opts: WeaknessOpts = {},
+): { songId: string; weakness: Weakness } | null {
+  const prefer = new Set(opts.preferSongIds ?? []);
+  let best: { songId: string; weakness: Weakness } | null = null;
+  for (const [songId, runs] of Object.entries(bySong)) {
+    const weakness = pickWeakness(runs, opts);
+    if (!weakness) continue;
+    const better = !best || weakness.evidence > best.weakness.evidence ||
+      (weakness.evidence === best.weakness.evidence && prefer.has(songId) && !prefer.has(best.songId));
+    if (better) best = { songId, weakness };
+  }
   return best;
 }
