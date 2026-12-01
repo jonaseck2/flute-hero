@@ -1,27 +1,28 @@
-# Play Together Implementation Plan
+# Play Together and Second Harmony Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Two to six family members play one song on one phone. In Take turns they alternate phrases and each player sees their own column, grades and stars. In Team everyone plays the melody together for one team score. In Duet parts (behind a toggle, only if the synthetic test passes) each player plays their own part at the same time and gets their own stars.
+**Goal:** Two to six family members play one song on one phone. In Take turns they alternate phrases and each player sees their own column, grades and stars. In Team everyone plays the melody together for one team score. In Duet parts (behind a toggle, only if the synthetic test passes) each player plays their own part at the same time and gets their own stars. **Second harmony** (the parent's goal, merged into this plan 2026-12-01): one player plays a second voice while the app plays the melody, either learning a song's second part from the lanes or training the skill by ear on a four-step ladder that ends with free harmony and no lanes.
 
 **Scope:** In: player list in settings (colour, initial, recorder), the mode picker, the turn planner with count-in bars, per-player judging for Take turns, octave-tolerant Team judging, the column and badge layouts, the together screen and end screen, per-player run storage, closed-loop tests per mode, e2e per mode, the Duet spike (gap table for 2, 3 and 4 parts), the harmony generator, the Duet judge and UI behind `duetParts`, docs and skills. Out: network play or a second phone, profiles, a Practice (wait-for-me) variant of any together mode, tone rings and drill offers on the together screen, drums and the march click in together modes, Listen for duet parts, written second parts in the library, calibration of player templates (research section 4).
 
 **Verification:** `npm run gate` exits 0 (typecheck, unit, build, e2e). CI runs the same command plus `python3 scripts/check_context_budget.py`. Closed loop: `npx vitest run tests/loop/together.loop.test.ts` renders Take turns (2, 3 and 6 players, two or more timbres) and Team (summed unison, detuned and jittered) with the virtual player and asserts per-player grades. `npx vitest run tests/loop/duet.loop.test.ts` prints the Duet gap table (parts 2/3/4 × gap 0/−6/−12/−20 dB × quiet voice) and asserts that `DUET_MAX_PARTS` equals the highest part count that meets the spec bar. e2e: projects `together`, `team` and (if Duet ships) `duet` drive the real app through Chromium's fake microphone. Human checks later: listed in Task 9.
 
-**Prerequisites:** The progression plan ([plan](2026-12-01-progression.md)) is merged to `main`. It edits `src/ui/playScreen.ts`, `src/storage/store.ts` and the run-stats path. Check: `git log main --oneline | grep -i "progression feature, persona"` prints a line, and `ls src/game/runStats.ts tests/helpers/playOffline.ts` lists both. Branch the worktree from that `main`. Fife & drum is merged (`DrumMask` in `analyseFrame`), checked by `ls src/audio/drumMask.ts`.
+**Prerequisites:** Met on 2026-12-01: the progression plan ([plan](archive/2026-12-01-progression.md)) is merged to `main`. It edits `src/ui/playScreen.ts`, `src/storage/store.ts` and the run-stats path. Check: `git log main --oneline | grep -i "progression feature, persona"` prints a line, and `ls src/game/runStats.ts tests/helpers/playOffline.ts` lists both. Branch the worktree from that `main`. Fife & drum is merged (`DrumMask` in `analyseFrame`), checked by `ls src/audio/drumMask.ts`.
 
 **Architecture:** Pure session classes own all judging: `TurnsSession` routes each analysed frame to the active player's `NoteTracker` and `PlayAlong`, `TeamSession` wraps one tracker and one octave-folding `PlayAlong`, and `DuetSession` runs a score-informed `DuetJudge` on raw 4096-sample buffers. The together screen and the offline harness drive the same session classes, so the test and the app cannot diverge. The analysed instrument can change per frame (`InstrumentAt`), which lets one microphone serve a soprano and then an alto. The together runtime lives in its own screen module, and `playScreen.ts` only gains the picker.
 
 **Tech Stack:** Existing (Vite 8, TypeScript 7, Vitest 5, Playwright, Web Audio, Canvas). No new dependency.
 
-**Spec:** [docs/plans/2026-12-01-multiplayer-design.md](2026-12-01-multiplayer-design.md). Directive: [.claude/rules/closed-loop.md](../../.claude/rules/closed-loop.md). Background: [polyphonic detection research](../research/2026-11-30-polyphonic-detection-research.md) sections 4–6, the `recorder-audio` and `design-decisions` skills.
+**Spec:** [docs/plans/2026-12-01-multiplayer-design.md](2026-12-01-multiplayer-design.md) and [second-harmony design](2026-12-01-second-harmony-design.md) (one feature: a song with 2+ parts, each part played by a person or by the app). Directive: [.claude/rules/closed-loop.md](../../.claude/rules/closed-loop.md). Background: [polyphonic detection research](../research/2026-11-30-polyphonic-detection-research.md) sections 4–6, the `recorder-audio` and `design-decisions` skills.
 
 ## Global Constraints
 
-- **Order.** This plan starts after progression merges. If `statsOfRun` (`src/game/runStats.ts`), `recordSkillRun` (store) and `playOffline` (`tests/helpers/playOffline.ts`) exist then, reuse them. Never write a second stats builder.
+- **Order.** Tasks 1–5 (Take turns, Team), then 6–8 (Duet), then 10–12 (second harmony). Tasks 10–12 do not depend on the Duet spike: the harmony generator (Task 7 Step 1 and `harmonyParts`) is built even when Task 6 sets `DUET_MAX_PARTS` to 0. Play along at the player's speed ([plan](2026-12-01-play-along-follow.md)) ships first; together modes and the second-harmony mode use a fixed tempo in v1.
+- **Was:** This plan starts after progression merges. If `statsOfRun` (`src/game/runStats.ts`), `recordSkillRun` (store) and `playOffline` (`tests/helpers/playOffline.ts`) exist then, reuse them. Never write a second stats builder.
 - Player limits per mode (spec Goal 1): Take turns 2–6. Team: any number. The stored list holds at most `MAX_PLAYERS = 6`, and more people can join a Team without an entry. Duet: 2 to `DUET_MAX_PARTS`, which the Task 6 gap table sets (2, 3 or 4, or 0 when 2 fails).
 - Layout (spec Goal 2): side-by-side columns while each is ≥ 90 px. Narrower than that (4 or more players at 360 px), Take turns shows one column in the active player's colour with a badge strip, and the next player's badge pulses during the count-in.
-- Feature ids: `playTogether` default **on**, `duetParts` default **off** until Tasks 6 and 7 pass. Off → no picker, no players sheet, no trace.
+- Feature ids: `playTogether` default **on**, `duetParts` default **off** until Tasks 6 and 7 pass, `secondHarmony` default **on** in headphones mode, speaker mode only if Task 10 passes. Off → no picker, no players sheet, no trace.
 - Together modes are Play along only (timed). Drums and the march click are off. A count-in click plays before each handover.
 - Each player gets their own grades, stars and combo. No screen compares players: no "who won", no score side by side, no rank. Team shows one score labelled "Team".
 - A correct note is never marked wrong because another player covered it. Under doubt the note counts as hit. A miss from silence stays a miss.
@@ -35,7 +36,8 @@
 2. **A late note at a handover belongs to its owner.** Player 1's last note 380 ms late resolves as player 1's Close. Player 2 gets no wrong mark from it. Task 2.
 3. **Unison beating.** Two sopranos 10 cents apart with ±20 ms jitter beat at about 5 Hz. The dip rule must not turn the beats into wrong marks. Task 3.
 4. **Solo stays solo.** With `playTogether` off, the setup screen equals today's. A guest's run never changes player 1's solo leaderboard, mastery, weekly chart, goals or note stats. Tasks 1, 4 and 5.
-5. **Mixed recorders.** A soprano and an alto take turns. The microphone switches to the alto's YIN range and written offset for the alto's phrases, and both players' notes are found. Task 2.
+5. **The app's own melody is not the player.** In second harmony with the speaker, the melody alone (player silent) scores 0 notes and the follow-up silence is a miss, not a hit. Task 10.
+6. **Mixed recorders.** A soprano and an alto take turns. The microphone switches to the alto's YIN range and written offset for the alto's phrases, and both players' notes are found. Task 2.
 
 ---
 
@@ -151,7 +153,7 @@
 - [ ] Step 2: write `tests/loop/duet.loop.test.ts`. Players and timbres: 2 parts soprano + alto; 3 parts soprano, soprano, alto; 4 parts soprano, soprano, alto, tenor. Each part rendered with `renderPerformance` (`harmonics` from `TIMBRES`, `jitterMs` 20, `centsOffset` uniform ±10 by seed) and mixed with `mixParts`. Material: 2 parts → every interval 0–19 semitones, each held 1 beat at 90 bpm, both directions, and a scripted crossing. 3 and 4 parts → triads and seventh chords in root position and inversions, plus 40 seeded random chords within the instruments' ranges. Gaps: one part at 0, −6, −12 or −20 dB against the others at 0 dB, rotating which part is quiet. A second pass adds scripted wrong notes (semitone and whole tone, 10 per part).
 - [ ] Step 3: the test prints one row per (parts, gap, quiet part): notes, collision notes, non-collision hit %, correct notes judged `'wrong'`, missed, wrong-note flag % (wrong pass), onset error p50/p95 ms, µs per frame mean/p95. `passes(n)` is true when, for every gap down to −12 dB and every quiet part, non-collision hits are ≥ 95 % and correct notes judged `'wrong'` are 0 (the spec bar). The test asserts `DUET_MAX_PARTS` equals the largest n in 2, 3, 4 such that `passes(k)` holds for every k ≤ n, or 0.
 - [ ] Step 4: tune thresholds against the table. Record each tried value and its rows in a comment in `duetConfig.ts`. Never change the bar. Prove the test reaches the judge: stub `isCollision` to return false (copy first), confirm collision rows change to `'wrong'` or missed, restore from the copy.
-- [ ] Step 5: set `DUET_MAX_PARTS` from the table. **If it is 0, stop here:** Tasks 7 and 8 are not built, `duetParts` stays off and the Duet button never shows. Record the table and the fallback (research B3: call-and-response, which Take turns already is) in Task 9, then mark Tasks 7 and 8 `- [x] not built: spike failed (table in recorder-audio)`.
+- [ ] Step 5: set `DUET_MAX_PARTS` from the table. **If it is 0, stop here for Duet:** Task 8 is not built, `duetParts` stays off and the Duet button never shows. Task 7 still builds `harmonyParts` (Step 1 only), because Tasks 10–12 need it. Record the table and the fallback (research B3: call-and-response, which Take turns already is) in Task 9, then mark Task 8 and Task 7's `DuetSession` steps `- [x] not built: spike failed (table in recorder-audio)`.
 - [ ] Step 6: `npm run gate` — exit 0. Commit `test: duet judge and synthetic gap table for 2, 3 and 4 parts`.
 
 ### Task 7: Harmony generator, `DuetSession` and the song closed loop
@@ -159,7 +161,7 @@
 **Files:** Create `src/duet/harmony.ts`, `src/duet/session.ts`, `tests/duet/harmony.test.ts`, `tests/loop/duet.songs.loop.test.ts`; Modify `tests/helpers/playTogetherOffline.ts`.
 
 **Interfaces:**
-- `harmonyParts(song: Song, parts: number): Song[]` — `parts` 2 to `DUET_MAX_PARTS`. Index 0 is the melody unchanged. Part 2 is diatonic a third below, part 3 a sixth below, both in the melody's rhythm. Part 4 is the builder's choice. Constraint: at every scored note onset, no two parts form a unison, octave or twelfth (written pitch, any pair). All notes in 60–86 and `isValidSong` passes.
+- `harmonyParts(song: Song, parts: number): Song[]` — `parts` 2 to `max(2, DUET_MAX_PARTS)`: second harmony needs 2 parts even when Duet fails. Index 0 is the melody unchanged. Part 2 is diatonic a third below (a sixth below where the third would leave the recorder's range, second-harmony design), part 3 a sixth below, both in the melody's rhythm. Part 4 is the builder's choice. Constraint: at every scored note onset, no two parts form a unison, octave or twelfth (written pitch, any pair). All notes in 60–86 and `isValidSong` passes.
 - `class DuetSession { constructor(parts: Song[], insts: Instrument[], tempo: number, opts: PlayAlongOptions, t0: number); push(buf: Float32Array, sampleRate: number, t: number): { part: number; j: GradedJudgement }[]; tick(t: number): { part: number; missed: number[] }[]; done(t: number): boolean; summaries(): RunSummary[] }` — each part fitted with `fitOctaves` to its player's instrument, sounding = written − `writtenOffset`. Verdicts become judgements with `gradeTiming`, `POINTS`, one `Combo` per part, `masteryOf`, `Tally`. A collision-credited note takes the onset time of the nearest mix onset within ±250 ms, else the note time.
 - `playDuetOffline(parts, insts, audio, sampleRate, level): RunSummary[]`.
 
@@ -182,7 +184,45 @@
 - [ ] Step 5: browser check at 360×740 with 2 and `DUET_MAX_PARTS` players. Screenshot.
 - [ ] Step 6: Commit `feat: duet parts on the together screen`.
 
-### Task 9: Docs, skills, roadmap and the human checks
+### Task 10: Second harmony — the app plays the melody, speaker gap table
+
+**Files:** Create `src/harmony/melodyVoice.ts`, `src/harmony/harmonyConfig.ts`, `tests/loop/harmony.speaker.loop.test.ts`; Modify `src/audio/analyse.ts` (an optional `exclude` pitch), `tests/helpers/offline.ts`.
+
+**Interfaces:**
+- `playMelody(song: Song, tempo: number, writtenOffset: number, opts: { level: number; timbre: 'triangle-soft' }): { stop(): void; t0: number }`: the melody in a non-recorder timbre (soft triangle with a fast decay), through the same output path as `playSong`.
+- `analyseFrame(..., exclude?: { midi: number; cents: 50 })`: frames whose detected pitch lies within ±50 cents of the sounding melody note are reported as silent for the player's tracker. The YIN search is narrowed to ±3 semitones around the expected harmony note.
+- `harmonyConfig.ts`: `SPEAKER_MELODY_DB` (the loudest level that passes, or `null` → headphones only), `SPEAKER_DELAYS_MS = [0, 40, 80]`.
+
+- [ ] Step 1: failing loop test. The virtual player renders part 2 from `harmonyParts(song, 2)` for 4 library songs. The melody is rendered in the `melodyVoice` timbre at −20, −10, −6 and 0 dB against the player, with delays 0, 40 and 80 ms. The mix runs through the real `analyseFrame` → `NoteTracker` → `PlayAlong` path. The test prints missed, extra and wrong per cell, and asserts that `SPEAKER_MELODY_DB` equals the loudest level with 0 missed and 0 wrong at every delay. Guard: the melody alone (player silent) scores 0 hits.
+- [ ] Step 2: FAIL. Step 3: implement. Step 4: tune against the table, and record the values tried in `harmonyConfig.ts`. Prove the test reaches the exclusion: remove `exclude` (copy first), confirm the melody-alone row scores hits, restore from the copy.
+- [ ] Step 5: `npm run gate` — exit 0. Commit `test: second harmony speaker gap table`.
+
+### Task 11: Second harmony mode — learn a song's second part
+
+**Files:** Create `src/ui/harmonySetup.ts`; Modify `src/ui/playScreen.ts` (a "Second part" choice beside the modes, Play along only), `src/features.ts` (+ test), `src/storage/store.ts` (harmony runs under `${songId}:${level}:harmony`, never in `runs`), `src/i18n/en.ts`, `e2e/make-wav.ts`, `playwright.config.ts`, `e2e/harmony.spec.ts`.
+
+**Interfaces:**
+- The lanes show part 2. The staff shows both parts, with the melody dimmed. Listen plays both parts.
+- Output: "Phone speaker" is offered only when `SPEAKER_MELODY_DB` is not null. "Headphones" is always offered and is the default. With headphones the melody plays at full level and `exclude` stays on.
+- The player's grades, stars and combo are those of part 2. Solo runs, mastery and skill evidence are not touched.
+
+- [ ] Step 1: e2e project `harmony`: `make-wav.ts` writes `<id>-harmony.wav`, part 2 played by the virtual player with no melody, because the app's melody comes from the page. Easy → `stars` ≥ 2. Project `clean`: with `secondHarmony` off, `mode-harmony` is absent.
+- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove the e2e reaches part 2: point the lanes at part 1 (copy first), confirm stars fall below 2, restore.
+- [ ] Step 5: browser check at 360×740: lanes, both staves, the output choice. Screenshot. Commit `feat: second harmony mode`.
+
+### Task 12: The ear ladder H1–H4 and free-harmony scoring
+
+**Files:** Create `src/harmony/freeScore.ts`, `src/harmony/ladder.ts`, `src/ui/harmonyLadder.ts`, `tests/harmony/freeScore.test.ts`, `tests/loop/harmony.free.loop.test.ts`; Modify `src/progress/skills.ts` (nodes H1–H4 in the ear branch), `src/i18n/en.ts`.
+
+**Interfaces:**
+- Ladder: **H1** *Hear it*, melody and harmony both play and the player plays the harmony with lanes. **H2** *Drone*, the melody plays over a held note and the player holds a third or sixth below. **H3** *Parallel thirds*, the lanes show only each phrase's first note. **H4** *Free harmony*, no lanes. Each step unlocks from evidence: ≥ 85 % over the last 20 notes, on 2 dates. This is the same rule as the progression skills.
+- `freeScore(melodyMidi: number, playedMidi: number, chordTones: number[]): 'hit' | 'clash' | 'none'`. Hit means a third, sixth, fifth or octave below the sounding melody note, or a chord tone of the phrase's implied chord (`impliedChord(phrase)`: the builder picks a triad that covers the most melody notes on strong beats). Clash means a semitone or tritone against the melody. A clash is never shown as Wrong. It only does not score (anti-goal: a consonant note is never marked wrong).
+
+- [ ] Step 1: failing tests. Each accepted interval scores `hit`. A semitone gives `clash`. The melody alone gives 0 hits. Closed loop: the virtual player renders a free harmony (thirds below with 20 % sixths, seeded) to 3 songs → ≥ 90 % hits, 0 notes graded Wrong. A rendered all-semitone part → < 10 % hits.
+- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the loop numbers.
+- [ ] Step 5: Commit `feat: second harmony ear ladder`.
+
+### Task 9: Docs, skills, roadmap and the human checks (run last, after Task 12)
 
 **Files:** Modify `README.md`, `docs/ROADMAP.md`, `.claude/skills/recorder-audio/SKILL.md`, `.claude/skills/design-decisions/SKILL.md`, `docs/runbooks/poly-test.md` (if the D1/D2 takes change).
 
@@ -191,4 +231,5 @@
 - [ ] Step 3: `design-decisions`: every ruling in this plan's report as decision, why, cost if wrong (player 1 = phone owner; guests write no stats; together runs in their own slice; octave-only fit; song repeats when players exceed phrases; count-in rule; collision onset rule; Duet 4 parts keep columns; no calibration in v1). Rejected: two phones synced (from the spec), a shared leaderboard.
 - [ ] Step 4: `npm run gate` and `python3 scripts/check_context_budget.py` — both exit 0.
 - [ ] Step 5: Commit `docs: play together`.
-- [ ] Step 6: MANUAL (kids), into the follow-up tracker under "With the kids": two children, two sopranos, one phone on the table, Take turns and Team on one song each; the alto with a soprano in Take turns; Duet on each phone if it shipped; the poly-test takes D1 and D2 (`docs/runbooks/poly-test.md`). Record phone model, stars per player, and any note marked wrong that was played correctly. Covered without a human: Tasks 2, 3, 6 and 7 closed loops.
+- [ ] Step 6: MANUAL (parent), into the tracker: play a generated second part to one known song, first with the phone speaker (if offered) and then with headphones, and climb H1–H2 on a familiar song. Covered without a human: Tasks 10 and 12 closed loops.
+- [ ] Step 7: MANUAL (kids), into the follow-up tracker under "With the kids": two children, two sopranos, one phone on the table, Take turns and Team on one song each; the alto with a soprano in Take turns; Duet on each phone if it shipped; the poly-test takes D1 and D2 (`docs/runbooks/poly-test.md`). Record phone model, stars per player, and any note marked wrong that was played correctly. Covered without a human: Tasks 2, 3, 6 and 7 closed loops. Then run `close-out` in the same session as the merge (project-ops), archiving this plan with both design specs.

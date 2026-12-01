@@ -14,11 +14,10 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- Play along at the player's speed. Kids' first session (2026-12-01): Practice was the favourite because it waits for them. In Play along, songs they know felt too slow even on Hard, and new songs too fast on Easy. No plan yet.
+- [Play along at the player's speed](plans/2026-12-01-play-along-follow.md) — the song follows the child's tempo, 50–150 %. From the kids' first session (2026-12-01). Next to build.
 - [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
-- [Play together](plans/2026-12-01-play-together.md) — one phone, many players: Take turns, Team, Duet parts (after a synthetic spike). Spec [here](plans/2026-12-01-multiplayer-design.md). Plan written, not started.
-- Second harmony — the app plays the melody, you play the second voice; ear ladder H1–H4. Spec [here](plans/2026-12-01-second-harmony-design.md), part of Play together. No plan yet; a synthetic speaker-gap test comes first.
+- [Play together and second harmony](plans/2026-12-01-play-together.md) — one phone, many players (Take turns, Team, Duet after a synthetic spike), and second harmony: the app plays the melody, you play the second voice, ear ladder H1–H4. Specs: [multiplayer](plans/2026-12-01-multiplayer-design.md), [second harmony](plans/2026-12-01-second-harmony-design.md). After Play along at the player's speed.
 
 ## Later
 

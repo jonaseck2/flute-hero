@@ -10,7 +10,7 @@ played by a person or by the app. Solo second harmony = the app plays the melody
 part. Two players = one plays the melody, the other the second part, the app plays nothing (Duet).
 The parts, the harmony generator, the lanes and the per-part scoring are shared; only detection differs:
 a part the app plays is a known signal (easier, this design), two human parts need the Duet judge
-(play-together plan, Task 6 spike). Build order: the app-plays-melody case first, because it is the
+(play-together plan, Task 6 spike). Implementation: Tasks 10–12 of the play-together plan (merged 2026-12-01). Build order: the app-plays-melody case first, because it is the
 same detection problem as the band and ships without the Duet spike; the two-human case follows once
 that spike passes. The play-together plan (docs/plans/2026-12-01-play-together.md) carries the
 implementation; its Duet tasks gain a 'part played by the app' option.
