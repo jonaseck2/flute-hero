@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
 import { renderPerformance } from '../tests/helpers/virtualPlayer';
 import { drill } from './drill-fixture';
+import { INSTRUMENTS, fitSong } from '../src/song/instruments';
 
 const RATE = 48000;
 
@@ -44,6 +45,11 @@ const drillBuf = renderPerformance(drill.song!, { sampleRate: RATE });
 const both = new Int16Array(pcm.length + drillBuf.length);
 both.set(pcm);
 drillBuf.forEach((v, i) => { both[pcm.length + i] = Math.round(Math.max(-1, Math.min(1, v)) * 32767); });
+// Tenor and alto sounding pitch. The alto plays the song as the app fits it (a +12 shift for this song).
+const pcm16 = (buf: ArrayLike<number>): Int16Array => Int16Array.from(buf, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767));
+writeFileSync(`test-results/fixtures/${testSong.id}-tenor.wav`, wav(pcm16(renderPerformance(testSong, { sampleRate: RATE, instrument: 'tenor' }))));
+const altoSong = fitSong(testSong, INSTRUMENTS.alto).song;
+writeFileSync(`test-results/fixtures/${testSong.id}-alto.wav`, wav(pcm16(renderPerformance(altoSong, { sampleRate: RATE, instrument: 'alto' }))));
 writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds }));
 console.log(`wrote ${testSong.id}.wav, ${seconds.toFixed(1)} s`);

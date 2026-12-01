@@ -11,12 +11,12 @@ _Actively building. Link the active plan._
 - [Flute Hero v1](plans/2026-11-30-flute-hero.md) — recorder practice game, spec [here](plans/2026-11-30-flute-hero-design.md). Live; awaiting the kids' phone test before close-out.
 - [Learning levels](plans/2026-11-30-learning-levels.md) — Easy/Medium/Hard ladder, positive grades, personal leaderboard, staff, baroque fingering legend, weekly goal, English UI. Spec [here](plans/2026-11-30-learning-levels-design.md). Merged and live; awaiting the kids' phone test before close-out.
 - [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md). Merged and live 2026-12-01; awaiting the kids' real-recorder check.
+- [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). Implementation complete on branch feat/instruments; awaiting merge and the kids' real alto and tenor check before close-out.
 
 ## Next
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). After drills and tone.
 - [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). After instruments.
 - [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). After goals.
 - [Path & Explorer progression](plans/2026-12-01-progression.md) — skill map, guided stations, placement check, challenge cards, ear mode. Spec [here](plans/2026-12-01-progression-design.md). After goals.
