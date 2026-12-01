@@ -23,7 +23,7 @@ export const MIN_EVIDENCE = 3;
 export const MAX_RUNS = 10;
 /** A key also needs this share of its opportunities (e.g. 3 of 100 plays of a note is not a weakness). */
 export const MIN_RATE = 0.1;
-const DT_LIMIT = 120;
+export const DT_LIMIT = 120;
 /** The short note after a dotted note is off by more than this. */
 const DOTTED_LIMIT = 60;
 const DOTTED = 0.75;

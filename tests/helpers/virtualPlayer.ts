@@ -10,6 +10,8 @@ export interface PerformanceOpts {
   jitterMs?: number;
   /** Every note starts this much late. */
   lateMs?: number;
+  /** Note index → ms this single note starts late (negative: early). The previous note, if adjacent, ends with it. */
+  shiftMs?: Record<number, number>;
   /** Whole performance sharp (positive) or flat. */
   centsOffset?: number;
   /** Peak of a 5 Hz sinusoidal pitch wobble, in cents. */
@@ -53,11 +55,11 @@ const hz = (written: number, writtenOffset: number): number => 440 * 2 ** ((writ
 type Plan = PlannedNote & { sameNext: boolean; adjacent: boolean; mergedPrev: boolean };
 
 function plan(song: Song, opts: PerformanceOpts): Plan[] {
-  const { tempo = 1, jitterMs = 0, lateMs = 0, wrongAt = {}, mergeRepeats = false, seed = 1 } = opts;
+  const { tempo = 1, jitterMs = 0, lateMs = 0, shiftMs = {}, wrongAt = {}, mergeRepeats = false, seed = 1 } = opts;
   const rand = mulberry32(seed);
   const spb = 60 / (song.bpm * tempo);
   const sorted = [...song.notes].sort((a, b) => a.beat - b.beat);
-  const shift = sorted.map(() => (lateMs + (jitterMs ? (rand() * 2 - 1) * jitterMs : 0)) / 1000);
+  const shift = sorted.map((_, i) => (lateMs + (shiftMs[i] ?? 0) + (jitterMs ? (rand() * 2 - 1) * jitterMs : 0)) / 1000);
   const out: Plan[] = [];
   sorted.forEach((n, i) => {
     const next = sorted[i + 1];

@@ -8,6 +8,8 @@ import type { Level } from '../game/levels';
 import { DRUM_VOLUME_CAP } from '../audio/drumConfig';
 import { MILESTONES } from '../game/goals';
 import { DAYS_KEPT, RECENT_N, type SkillId } from '../progress/config';
+import { isSkillId } from '../progress/skills';
+import { occurrences, addOccurrences, type RunMeta } from '../progress/evidence';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -66,6 +68,11 @@ export interface Store {
   getProgression(): Progression;
   /** `fn` mutates a copy; the result is cleaned and saved. */
   updateProgression(fn: (p: Progression) => void): void;
+  /**
+   * Adds the occurrences of one run to the skill evidence. Writes nothing when `progression` is off or
+   * the instrument in use is not the soprano (the map follows soprano fingering).
+   */
+  recordSkillRun(song: Song, stats: NoteStat[], meta: RunMeta): void;
 }
 export type WeeklyEntry = { week: string; level: Level; mastery: number };
 function isValidGoal(g: unknown): g is Goal {
@@ -80,7 +87,7 @@ const isPersona = (v: unknown): v is Persona => typeof v === 'string' && (PERSON
 export type Ev = { recent: string; n: number; days: string[]; masteredAt?: string };
 export type Credit = 'song' | 'backfill' | 'placement';
 export type Progression = {
-  evidence: Record<SkillId, Ev>;
+  evidence: Partial<Record<SkillId, Ev>>;
   credited: Partial<Record<SkillId, Credit>>;
   stamps: Record<number, string>;
   ignored: SkillId[];
@@ -98,10 +105,10 @@ const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 function cleanProgression(v: unknown): Progression {
   const out = emptyProgression();
   if (!isObj(v)) return out;
-  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) out.evidence[k] = { ...e, days: [...e.days] };
-  if (isObj(v.credited)) for (const [k, c] of Object.entries(v.credited)) if (c === 'song' || c === 'backfill' || c === 'placement') out.credited[k] = c;
+  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) (out.evidence as Record<string, Ev>)[k] = { ...e, days: [...e.days] };
+  if (isObj(v.credited)) for (const [k, c] of Object.entries(v.credited)) if (c === 'song' || c === 'backfill' || c === 'placement') (out.credited as Record<string, Credit>)[k] = c;
   if (isObj(v.stamps)) for (const [k, d] of Object.entries(v.stamps)) if (/^\d+$/.test(k) && typeof d === 'string' && ISO_DATE.test(d)) out.stamps[Number(k)] = d;
-  if (Array.isArray(v.ignored)) out.ignored = [...new Set(v.ignored.filter((x): x is string => typeof x === 'string'))];
+  if (Array.isArray(v.ignored)) out.ignored = [...new Set(v.ignored.filter(isSkillId))];
   out.welcomed = v.welcomed === true;
   out.backfilled = v.backfilled === true;
   out.placed = v.placed === true;
@@ -438,6 +445,16 @@ export function createStore(storage: Storage | null): Store {
       fn(next);
       data.progression = cleanProgression(next);
       flush();
+    },
+    recordSkillRun(song, stats, meta) {
+      const { features, instrument } = data.settings;
+      if (!features.progression || (features.instruments && instrument !== 'soprano')) return;
+      const byId = new Map<SkillId, boolean[]>();
+      for (const o of occurrences(song, stats, meta)) byId.set(o.id, [...(byId.get(o.id) ?? []), o.hit]);
+      if (byId.size === 0) return;
+      store.updateProgression((p) => {
+        for (const [id, hits] of byId) p.evidence[id] = addOccurrences(p.evidence[id], hits, meta.date, id);
+      });
     },
   };
   function flush(): void {

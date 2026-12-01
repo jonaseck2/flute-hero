@@ -677,7 +677,13 @@ export function renderPlayScreen(
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
-    if (toneLog) store.addRunStats(song.id, toneLog.stats(mode));
+    if (toneLog) {
+      const stats = toneLog.stats(mode);
+      store.addRunStats(song.id, stats);
+      // Stats are in the stored song's pitch. A bar loop has fewer notes than the song and records nothing.
+      // `listened` follows with the Listen flag (progression plan, Task 3).
+      store.recordSkillRun(storedSong, stats, { mode, level, tempo, stars: result.stars, listened: false, date: localIsoDate(new Date()) });
+    }
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
     if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });

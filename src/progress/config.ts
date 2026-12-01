@@ -1,5 +1,4 @@
-/** Skill-map ids. Task 2 defines the nodes; the store only needs the key type. */
-export type SkillId = string;
+export type { SkillId } from './skills';
 
 /** Mastery of a node: share of hits over the last RECENT_N occurrences, with a floor on both counts. */
 export const RECENT_N = 20;
