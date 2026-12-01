@@ -12,7 +12,9 @@ export const RATE_MAX = 1.5;
 /** Share of the phase error (onset − expected) removed at a matched onset. */
 export const PHASE_GAIN = 0.7;
 /** A pitch match counts when the onset lies this many beats before / after the expected note. */
-export const MATCH_EARLY_BEATS = 1.5;
+/** 3, not 1.5 (2026-12-01): a 100 % player against a 70 % start ran > 1.5 beats ahead and the clock
+ * stopped following at 64 % (e2e follow.spec). Matching also looks 3 notes ahead, not 1. */
+export const MATCH_EARLY_BEATS = 3;
 export const MATCH_LATE_BEATS = 1;
 /** A note the clock has passed by more than this many nominal song seconds is skipped. */
 export const SKIP_S = 0.6;

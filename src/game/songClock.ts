@@ -43,7 +43,7 @@ export class SongClock {
     if (!this.follow) return;
     this.tick(t);
     const b = this.beats(t);
-    for (let k = this.next; k <= this.next + 1 && k < this.notes.length; k++) {
+    for (let k = this.next; k <= this.next + 3 && k < this.notes.length; k++) {
       const n = this.notes[k]!;
       const off = b - n.beat;
       if (n.midi !== midi || off < -MATCH_EARLY_BEATS || off > MATCH_LATE_BEATS) continue;
