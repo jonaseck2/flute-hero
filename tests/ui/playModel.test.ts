@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loopSong, LoopCounter, levelLook, localIsoDate, practiceFeedback, PracticeClock, waitHint } from '../../src/ui/playModel';
+import { loopSong, LoopCounter, levelLook, localIsoDate, practiceFeedback, PracticeClock, waitHint, ListenFlag } from '../../src/ui/playModel';
 import type { Song } from '../../src/song/types';
 
 const song: Song = {
@@ -93,5 +93,18 @@ describe('waitHint', () => {
     expect(waitHint(3.9, 3.9, 'B')).toBe('Waiting for B — play it to go on');
     expect(waitHint(4, 4, 'B')).toBe("Can't hear you — check the microphone");
     expect(waitHint(0.5, 4, 'B')).toBe("Can't hear you — check the microphone");
+  });
+});
+
+describe('ListenFlag', () => {
+  it('is false until Listen is pressed, true after, false again after reset (screen closed)', () => {
+    const f = new ListenFlag();
+    expect(f.value).toBe(false);
+    f.press();
+    expect(f.value).toBe(true);
+    f.press();
+    expect(f.value).toBe(true);
+    f.reset();
+    expect(f.value).toBe(false);
   });
 });

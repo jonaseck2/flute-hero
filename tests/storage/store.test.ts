@@ -3,7 +3,7 @@ import { defaultFeatures } from '../../src/features';
 import { createStore, DRUM_VOLUME_DEFAULT } from '../../src/storage/store';
 import { DRUM_VOLUME_CAP } from '../../src/audio/drumConfig';
 import { LIBRARY } from '../../src/library/songs';
-import { currentInstrument } from '../../src/features';
+import { currentInstrument, isOn } from '../../src/features';
 import { SOPRANO, INSTRUMENTS } from '../../src/song/instruments';
 import type { Song, Result } from '../../src/song/types';
 
@@ -131,7 +131,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -185,7 +185,7 @@ describe('store', () => {
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
+      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -209,7 +209,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);
@@ -368,5 +368,90 @@ describe('drum settings', () => {
     const s = createStore(st).getSettings();
     expect(s.drumVolume).toBe(DRUM_VOLUME_DEFAULT);
     expect(s.headphones).toBe(false);
+  });
+});
+
+describe('persona and progression slice', () => {
+  const KEY = 'flute-hero.v1';
+  const stored = (v: string): Storage => { const st = fake(); st.setItem(KEY, v); return st; };
+  it('persona defaults to free and round-trips', () => {
+    expect(createStore(null).getSettings().persona).toBe('free');
+    const st = fake();
+    createStore(st).setSettings({ persona: 'explorer' });
+    expect(createStore(st).getSettings().persona).toBe('explorer');
+  });
+  it('an invalid persona is ignored on set and loads as free', () => {
+    const s = createStore(null);
+    s.setSettings({ persona: 'path' });
+    s.setSettings({ persona: 'boss' as never });
+    expect(s.getSettings().persona).toBe('path');
+    expect(createStore(stored('{"settings":{"staff":true,"latencyMs":0,"persona":"boss"}}')).getSettings().persona).toBe('free');
+  });
+  it('isOn progression is true by default', () => {
+    expect(isOn(createStore(null), 'progression')).toBe(true);
+  });
+  it('P1 hits round-trip; a malformed p1 drops that entry alone; a blob without p1 loads', () => {
+    const st = fake();
+    createStore(st).updateProgression((p) => {
+      p.evidence.P1 = { recent: '1', n: 1, days: ['2026-12-01'], p1: [{ date: '2026-12-01', songId: 'a' }] };
+    });
+    expect(createStore(st).getProgression().evidence.P1?.p1).toEqual([{ date: '2026-12-01', songId: 'a' }]);
+    const bad = '{"progression":{"evidence":{"P1":{"recent":"1","n":1,"days":[],"p1":[{"date":"x","songId":3}]},"N1":{"recent":"1","n":1,"days":[]}}}}';
+    const loaded = createStore(stored(bad)).getProgression();
+    expect(loaded.evidence.P1).toBeUndefined();
+    expect(loaded.evidence.N1?.n).toBe(1);
+  });
+  it('progression round-trips through updateProgression', () => {
+    const st = fake();
+    createStore(st).updateProgression((p) => {
+      p.evidence.N1 = { recent: '1101', n: 4, days: ['2026-12-01'] };
+      p.credited.N1 = 'song';
+      p.stamps[3] = '2026-12-01';
+      p.welcomed = true;
+    });
+    const p = createStore(st).getProgression();
+    expect(p.evidence.N1).toEqual({ recent: '1101', n: 4, days: ['2026-12-01'] });
+    expect(p.credited.N1).toBe('song');
+    expect(p.stamps[3]).toBe('2026-12-01');
+    expect(p.welcomed).toBe(true);
+    expect(p.backfilled).toBe(false);
+  });
+  it('a malformed progression slice loads as defaults', () => {
+    for (const bad of ['"x"', '[1]', '7', 'null', '{"evidence":5,"credited":[],"stamps":"a","welcomed":"yes"}']) {
+      const p = createStore(stored(`{"progression":${bad}}`)).getProgression();
+      expect(p).toEqual({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0 });
+    }
+  });
+  it('the ear rung persists, defaults to 0 and rejects bad values', () => {
+    const st = stored('{}');
+    const s1 = createStore(st);
+    expect(s1.getProgression().earRung).toBe(0);
+    s1.updateProgression((p) => { p.earRung = 5; });
+    expect(createStore(st).getProgression().earRung).toBe(5);
+    for (const bad of ['-1', '8', '2.5', '"3"', 'null']) {
+      expect(createStore(stored(`{"progression":{"earRung":${bad}}}`)).getProgression().earRung).toBe(0);
+    }
+  });
+  it('a malformed entry is dropped alone', () => {
+    const p = createStore(stored('{"progression":{"evidence":{"A":{"recent":"x","n":1,"days":[]},"B":{"recent":"1","n":1,"days":["2026-12-01"]}}}}')).getProgression();
+    expect(Object.keys(p.evidence)).toEqual(['B']);
+  });
+  it('prototype keys in the evidence map are ignored', () => {
+    const ev = '{"recent":"1","n":1,"days":["2026-12-01"]}';
+    const p = createStore(stored(`{"progression":{"evidence":{"__proto__":${ev},"constructor":${ev},"prototype":${ev},"B":${ev}}}}`)).getProgression();
+    expect(Object.keys(p.evidence)).toEqual(['B']);
+    expect(Object.getPrototypeOf(p.evidence)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).recent).toBeUndefined();
+  });
+  it('a v1 blob without the slice loads unchanged', () => {
+    const s = createStore(stored('{"songs":[],"settings":{"staff":false,"latencyMs":40}}'));
+    expect(s.getSettings().staff).toBe(false);
+    expect(s.getSettings().latencyMs).toBe(40);
+    expect(s.getProgression().welcomed).toBe(false);
+  });
+  it('getProgression returns a copy', () => {
+    const s = createStore(null);
+    s.getProgression().stamps[1] = '2026-12-01';
+    expect(s.getProgression().stamps).toEqual({});
   });
 });

@@ -4,6 +4,7 @@ import type { Store } from '../storage/store';
 import { isOn, currentInstrument } from '../features';
 import { totalShift } from '../song/transpose';
 import { pickWeakness } from '../game/weakness';
+import { songById } from '../progress/songById';
 import { makeDrill, type Drill } from '../game/drills';
 
 export type EndView = {
@@ -41,7 +42,7 @@ export function themeDrawDue(secondsByDate: Record<string, number>, goal: Goal, 
  * pitch, so the played (transposed and fitted) copy would apply the shift twice.
  */
 export function endDrill(store: Store, songId: string): Drill | null {
-  const song = store.listSongs().find((s) => s.id === songId);
+  const song = songById(store, songId);
   if (!song || !isOn(store, 'drills') || song.notes.length === 0) return null;
   const w = pickWeakness(store.getRunStats(song.id), { march: isOn(store, 'marchDrills') && !!song.tags?.includes('march'), bpm: song.bpm });
   return w ? makeDrill(w, song, totalShift(store, song, currentInstrument(store))) : null;

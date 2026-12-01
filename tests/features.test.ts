@@ -16,7 +16,8 @@ function fake(init?: string): Storage {
   };
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
-  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'easyVersion'];
+  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'progression',
+  'easyVersion'];
 
 describe('features', () => {
   it('registers the sixteen ids, all on by default except fifeDrum, each with label and help', () => {

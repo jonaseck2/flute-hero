@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // Own Playwright project ('goal'): its fake microphone plays the test song after a silent lead-in that

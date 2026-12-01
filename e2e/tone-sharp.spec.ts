@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // Runs in the 'sharp' Playwright project: the fake microphone plays the song 40 cents sharp.

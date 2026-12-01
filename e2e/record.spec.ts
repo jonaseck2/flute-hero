@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 test('record: the played song is recognised and saved under My songs', async ({ page }) => {

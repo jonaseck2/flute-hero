@@ -26,6 +26,7 @@ import { isOn, currentInstrument } from '../features';
 import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
+import { saveRunEvidence } from './runEvidence';
 import { starRow } from './stars';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
@@ -33,7 +34,7 @@ import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './r
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
-import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, type LevelLook } from './playModel';
+import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, ListenFlag, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 import { LEAD_BEATS, barLength } from '../song/constants';
@@ -59,6 +60,7 @@ export function renderPlayScreen(
   initialMode: Mode,
   bars?: BarRange,
   drill?: DrillRun,
+  listened = false,
 ): () => void {
   const inst = currentInstrument(store);
   // Key shift first (stored per song id, progress is shared across keys), then the instrument octave fit.
@@ -293,6 +295,11 @@ export function renderPlayScreen(
   let synth: { stop(): void } | null = null;
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
+  const listenFlag = new ListenFlag();
+  // Listen on this song before an Easy rebuild still counts: the rebuilt screen keeps the flag.
+  if (listened) listenFlag.press();
+  const markListened = () => listenBtn.setAttribute('data-listened', String(listenFlag.value));
+  markListened();
   let tracker: NoteTracker | null = null;
   let toneLog: RunToneLog | null = null;
   let steps: TempoSteps | null = null;
@@ -366,8 +373,9 @@ export function renderPlayScreen(
     if (!drill) store.setLevel(song.id, l);
     // The notes differ between Easy and the other levels, so the screen is built again.
     if (easyFolds && (l === 'easy') !== (level === 'easy')) {
+      const heard = listenFlag.value;
       dispose();
-      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
+      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill, heard);
       return;
     }
     level = l;
@@ -511,6 +519,8 @@ export function renderPlayScreen(
     stopMic();
     resetNotes();
     phase = 'listening';
+    listenFlag.press();
+    markListened();
     listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
     const s = playSong(active, tempo, inst.writtenOffset);
@@ -611,7 +621,7 @@ export function renderPlayScreen(
     const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
     if (resolved) {
       const dtMs = along ? Math.round((e.t - t0 - latencyS - along.noteTime(j.index)) * 1000) : null;
-      toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry);
+      toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry, e.type === 'onset' && e.slur === true);
       const faster = steps?.onHit(j.index, j.firstTry) ?? null;
       if (faster !== null) {
         tempo = faster;
@@ -690,8 +700,14 @@ export function renderPlayScreen(
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
-    // Per-note stats are keyed by the stored song's note index. An Easy run with folded notes would misalign them, so it writes none.
-    if (toneLog && !easy) store.addRunStats(song.id, toneLog.stats());
+    // Evidence reads the song as played (key shift, fit, Easy fold), so `song`, never `fit.song` or `storedSong`.
+    // A bar loop has fewer notes than the song and records nothing. The end screen shows a stamp only on the Path.
+    const stamps = toneLog
+      ? saveRunEvidence(store, {
+        song, folded: !!easy, stats: toneLog.stats(mode), shift: statsShift(keyShift, fit.shift, !!drill),
+        meta: { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) },
+      })
+      : [];
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
     if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });
@@ -708,6 +724,7 @@ export function renderPlayScreen(
       tempo,
       store,
       tone,
+      stamps,
       onAgain: () => {
         dispose();
         cleanupRef.current = renderPlayScreen(root, store, storedSong, mode);
@@ -799,6 +816,7 @@ export function renderPlayScreen(
   function dispose(): void {
     if (disposed) return;
     disposed = true;
+    listenFlag.reset();
     cancelAnimationFrame(raf);
     ro.disconnect();
     stopAll();

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 test('alto shows the transposed chip, the legend, and completes Practice', async ({ page }) => {

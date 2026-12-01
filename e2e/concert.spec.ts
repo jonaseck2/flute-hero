@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 test('concert records, lists and plays back a recording', async ({ page }) => {
@@ -54,4 +54,15 @@ test('leaving the route mid-concert leaves no live mic track', async ({ page }) 
   const states = await page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState));
   expect(states.length).toBeGreaterThan(0);
   expect(states.every((s) => s === 'ended')).toBe(true);
+});
+
+test('the Concert link of an exercise and a card opens the concert screen, not "Song not found"', async ({ page }) => {
+  for (const id of ['ex-1-1', 'card-N8']) {
+    await page.goto(`/#/play/${id}`);
+    await page.getByTestId('concert-open').click();
+    await expect(page.getByTestId('concert-start')).toBeVisible();
+    await expect(page.getByText('This song is not in this browser.')).toHaveCount(0);
+  }
+  await page.goto('/#/drill/ex-1-1');
+  await expect(page.getByTestId('drill-none')).toBeVisible();
 });

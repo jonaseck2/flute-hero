@@ -14,6 +14,12 @@ describe('parseMelody', () => {
     expect(n[0]!.beats).toBeCloseTo(1 / 3);
     expect(n[2]!.beat).toBeCloseTo(2 / 3);
   });
+  it('reads the ~ prefix as a slur into the note', () => {
+    const n = parseMelody('G4:1 ~A4:1 B4:1 ~C5:2');
+    expect(n.map((x) => x.slur)).toEqual([undefined, true, undefined, true]);
+    expect(n.map((x) => x.midi)).toEqual([67, 69, 71, 72]);
+    expect(n.map((x) => x.beat)).toEqual([0, 1, 2, 3]);
+  });
   it('throws on bad tokens', () => {
     expect(() => parseMelody('X4:1')).toThrow('bad token: X4:1');
     expect(() => parseMelody('G4')).toThrow('bad token: G4');

@@ -10,6 +10,8 @@ export interface PerformanceOpts {
   jitterMs?: number;
   /** Every note starts this much late. */
   lateMs?: number;
+  /** Note index → ms this single note starts late (negative: early). The previous note, if adjacent, ends with it. */
+  shiftMs?: Record<number, number>;
   /** Whole performance sharp (positive) or flat. */
   centsOffset?: number;
   /** Peak of a 5 Hz sinusoidal pitch wobble, in cents. */
@@ -24,6 +26,10 @@ export interface PerformanceOpts {
   wrongAt?: Record<number, number>;
   /** Equal adjacent notes are slurred: no tongued dip, one continuous tone. */
   mergeRepeats?: boolean;
+  /** Every note is tongued: a 25 ms -10 dB dip (instead of the silent gap) before each note that follows another. */
+  tongueAll?: boolean;
+  /** These notes are slurred into from the previous note: no gap, no dip, no envelope ramp, one continuous tone. */
+  slurAt?: number[];
   /** Silent articulation gap between different adjacent notes, in ms (default 15). */
   gapMs?: number;
   /** Instrument that plays the written notes: sounding MIDI = written − writtenOffset (default soprano). */
@@ -50,14 +56,14 @@ const ATTACK_S = 0.05;
 /** Sounding Hz of a written note: sounding MIDI = written − writtenOffset (soprano: one octave above). */
 const hz = (written: number, writtenOffset: number): number => 440 * 2 ** ((written - writtenOffset - 69) / 12);
 
-type Plan = PlannedNote & { sameNext: boolean; adjacent: boolean; mergedPrev: boolean };
+type Plan = PlannedNote & { sameNext: boolean; adjacent: boolean; mergedPrev: boolean; slurNext: boolean };
 
 function plan(song: Song, opts: PerformanceOpts): Plan[] {
-  const { tempo = 1, jitterMs = 0, lateMs = 0, wrongAt = {}, mergeRepeats = false, seed = 1 } = opts;
+  const { tempo = 1, jitterMs = 0, lateMs = 0, shiftMs = {}, wrongAt = {}, mergeRepeats = false, slurAt = [], seed = 1 } = opts;
   const rand = mulberry32(seed);
   const spb = 60 / (song.bpm * tempo);
   const sorted = [...song.notes].sort((a, b) => a.beat - b.beat);
-  const shift = sorted.map(() => (lateMs + (jitterMs ? (rand() * 2 - 1) * jitterMs : 0)) / 1000);
+  const shift = sorted.map((_, i) => (lateMs + (shiftMs[i] ?? 0) + (jitterMs ? (rand() * 2 - 1) * jitterMs : 0)) / 1000);
   const out: Plan[] = [];
   sorted.forEach((n, i) => {
     const next = sorted[i + 1];
@@ -74,7 +80,8 @@ function plan(song: Song, opts: PerformanceOpts): Plan[] {
       end,
       adjacent,
       sameNext,
-      mergedPrev: mergeRepeats && prev !== undefined && prev.sameNext,
+      mergedPrev: (mergeRepeats && prev !== undefined && prev.sameNext) || (prev !== undefined && prev.adjacent && slurAt.includes(i)),
+      slurNext: adjacent && slurAt.includes(i + 1),
     });
   });
   return out;
@@ -90,7 +97,7 @@ export function plannedNotes(song: Song, opts: PerformanceOpts = {}): PlannedNot
  * tongued repeats as 25 ms dips at -10 dB, 15 ms gaps between different adjacent notes.
  */
 export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float32Array {
-  const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, attackNoise = 0, squeakAt = [], mergeRepeats = false, seed = 1 } = opts;
+  const { centsOffset = 0, wobbleCents = 0, breathNoise = 0, attackNoise = 0, squeakAt = [], mergeRepeats = false, tongueAll = false, seed = 1 } = opts;
   const rate = opts.sampleRate ?? 48000;
   const notes = plan(song, opts);
   const writtenOffset = INSTRUMENTS[opts.instrument ?? 'soprano'].writtenOffset;
@@ -109,7 +116,7 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
   notes.forEach((n, idx) => {
     const start = Math.round(n.start * rate);
     const end = Math.round(n.end * rate);
-    const slurOut = mergeRepeats && n.sameNext;
+    const slurOut = (mergeRepeats && n.sameNext) || n.slurNext;
     if (!n.mergedPrev) phase = 0;
     const f0 = hz(n.midi, writtenOffset) * 2 ** (centsOffset / 1200);
     for (let k = Math.max(0, start); k < end && k < total; k++) {
@@ -124,7 +131,11 @@ export function renderPerformance(song: Song, opts: PerformanceOpts = {}): Float
       if (!n.mergedPrev) e = Math.min(e, (k - start) / ramp);
       if (!slurOut) e = Math.min(e, (end - k) / ramp);
       if (n.sameNext && !slurOut && k >= end - dipN) e *= dipGain;
-      else if (n.adjacent && !n.sameNext && k >= end - gapN) e = 0;
+      else if (n.adjacent && !n.sameNext && !slurOut) {
+        if (tongueAll) {
+          if (k >= end - dipN) e *= dipGain;
+        } else if (k >= end - gapN) e = 0;
+      }
       buf[k] = (AMP / NORM) * a * e;
       env[k] = e;
       if (t < ATTACK_S && !n.mergedPrev) att[k] = 1;

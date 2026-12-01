@@ -1,0 +1,43 @@
+import { NoteTracker } from '../../src/audio/tracker';
+import { PlayAlong } from '../../src/game/playalong';
+import { Practice } from '../../src/game/practice';
+import { LEVELS, type Level } from '../../src/game/levels';
+import { RunToneLog } from '../../src/ui/toneModel';
+import type { NoteStat } from '../../src/game/weakness';
+import type { Mode, Result, Song } from '../../src/song/types';
+import { SOPRANO } from '../../src/song/instruments';
+import { LEAD_S } from './virtualPlayer';
+import { runOffline } from './offline';
+
+/**
+ * A whole run, offline, through the code path playScreen uses: runOffline -> NoteTracker -> Practice or
+ * PlayAlong -> RunToneLog (the one evidence path). Render `audio` at LEVELS[level].tempo for Play-along. Test helper only.
+ */
+export function playOffline(song: Song, audio: Float32Array, sampleRate: number, mode: Mode, level: Level):
+  { result: Result; stars: number; stats: NoteStat[] } {
+  const frames = runOffline(audio, sampleRate);
+  const tracker = new NoteTracker({ range: SOPRANO.range });
+  const engine = mode === 'practice' ? new Practice(song) : new PlayAlong(song, LEVELS[level].tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs: 0 });
+  const log = new RunToneLog(song.notes);
+  for (const f of frames) {
+    const events = tracker.push(f);
+    log.onEnded(tracker.endedFrames());
+    for (const e of events) {
+      if (e.type === 'release') log.onRelease();
+      const j = engine instanceof Practice ? engine.onEvent(e) : engine.onEvent(e, e.t - LEAD_S);
+      if (!j) {
+        if (e.type === 'onset') log.onWrong();
+        continue;
+      }
+      const resolved = j.kind === 'hit' || (engine instanceof PlayAlong && j.kind === 'close' && j.played === j.expected);
+      if (resolved) {
+        const dtMs = engine instanceof PlayAlong ? Math.round((e.t - LEAD_S - engine.noteTime(j.index)) * 1000) : null;
+        log.onHit(j.index, j.grade, dtMs, j.firstTry, e.type === 'onset' && e.slur === true);
+      } else log.onWrong();
+    }
+    if (engine instanceof PlayAlong) engine.tick(f.t - LEAD_S);
+  }
+  log.onEnded(tracker.heldFrames());
+  const result = engine.result();
+  return { result, stars: result.stars, stats: log.stats(mode) };
+}

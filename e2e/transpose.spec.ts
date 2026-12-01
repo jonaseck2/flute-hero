@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // The key control in "More": up and down change the stored shift, Best key is disabled at the best key,

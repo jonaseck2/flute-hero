@@ -1,8 +1,9 @@
 import type { ToneFrame } from '../audio/tracker';
 import type { Grade } from '../game/grading';
 import { isClean, toneOf, type ToneSample } from '../game/tone';
+import { statsOfRun, type RunJudgement } from '../game/runStats';
 import type { NoteStat } from '../game/weakness';
-import type { Note } from '../song/types';
+import type { Mode, Note } from '../song/types';
 
 /**
  * Semitones from the stored song to the notes played, for RunToneLog. A drill's shift is already the total.
@@ -18,24 +19,19 @@ export const statsShift = (keyShift: number, fitShift: number, isDrill: boolean)
  */
 export class RunToneLog {
   private owner: number | null = null;
-  private grades: (Grade | null)[];
-  private dts: (number | null)[];
-  private firsts: boolean[];
+  private judged: RunJudgement[] = [];
   private tone: (ToneSample | null)[];
 
   /** `shift` is the fit transposition of `notes`; stats are stored in original (stored-song) pitch. */
   constructor(private notes: Note[], private shift = 0) {
-    this.grades = notes.map(() => null);
-    this.dts = notes.map(() => null);
-    this.firsts = notes.map(() => true);
     this.tone = notes.map(() => null);
   }
 
-  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry = true): void {
+  /** `slur`: the onset that hit the note was detected slurred (TrackEvent.slur). */
+  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry: boolean, slur = false): void {
     this.owner = index;
-    this.grades[index] = grade;
-    this.dts[index] = dtMs;
-    this.firsts[index] = firstTry;
+    const midi = this.notes[index]!.midi;
+    this.judged.push({ kind: 'hit', index, expected: midi, played: midi, firstTry, grade, points: 0, multiplier: 1, dtMs, slur });
   }
 
   onWrong(): void {
@@ -61,21 +57,9 @@ export class RunToneLog {
     return this.tone.filter((s): s is ToneSample => s !== null);
   }
 
-  stats(): NoteStat[] {
-    return this.notes.map((n, i) => {
-      const s = this.tone[i];
-      return {
-        midi: n.midi - this.shift,
-        prevMidi: i > 0 ? this.notes[i - 1]!.midi - this.shift : null,
-        grade: this.grades[i]!,
-        cents: s ? s.cents : 0,
-        wobble: s ? s.wobble : 0,
-        clean: s ? isClean(s) : false,
-        dtMs: this.dts[i]!,
-        beats: n.beats,
-        firstTry: this.firsts[i]!,
-      };
-    });
+  /** Note stats of the run, built by statsOfRun in the stored song's pitch. */
+  stats(mode: Mode): NoteStat[] {
+    return statsOfRun({ notes: this.notes }, this.judged, this.tone, mode, this.shift);
   }
 }
 

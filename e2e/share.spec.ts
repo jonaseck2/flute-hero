@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { encodeSong } from '../src/share/codec';
 import { LIBRARY } from '../src/library/songs';
 

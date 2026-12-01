@@ -7,6 +7,11 @@ import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
 import { DRUM_VOLUME_CAP } from '../audio/drumConfig';
 import { MILESTONES } from '../game/goals';
+import { DAYS_KEPT, RECENT_N, type SkillId } from '../progress/config';
+import { isSkillId } from '../progress/skills';
+import { occurrences, addOccurrences, type RunMeta } from '../progress/evidence';
+import { creditRun, stampDone } from '../progress/stations';
+import { ECHO_RUNG_COUNT } from '../progress/echo';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -61,13 +66,68 @@ export interface Store {
   recordWeekly(songId: string, weekStartIso: string, level: Level, mastery: number): void;
   /** Best mastery per week with the level it was reached at, oldest first. */
   getWeekly(songId: string): WeeklyEntry[];
+  /** A copy of the progression slice. */
+  getProgression(): Progression;
+  /** `fn` mutates a copy; the result is cleaned and saved. */
+  updateProgression(fn: (p: Progression) => void): void;
+  /**
+   * Adds the occurrences of one run to the skill evidence. Writes nothing when `progression` is off or
+   * the instrument in use is not the soprano (the map follows soprano fingering).
+   */
+  recordSkillRun(song: Song, stats: NoteStat[], meta: RunMeta): void;
 }
 export type WeeklyEntry = { week: string; level: Level; mastery: number };
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; drumVolume: number; headphones: boolean; features: Record<FeatureId, boolean> };
+export type Persona = 'path' | 'explorer' | 'free';
+const PERSONAS: Persona[] = ['path', 'explorer', 'free'];
+const isPersona = (v: unknown): v is Persona => typeof v === 'string' && (PERSONAS as string[]).includes(v);
+
+/** Evidence of one skill: `recent` = last RECENT_N occurrences as '1' (hit) / '0', `days` = last DAYS_KEPT distinct ISO dates. */
+/** `p1` (P1 only): the 3-star runs as {date, songId}; old blobs have none. */
+export type Ev = { recent: string; n: number; days: string[]; masteredAt?: string; p1?: { date: string; songId: string }[] };
+export type Credit = 'song' | 'backfill' | 'placement';
+export type Progression = {
+  evidence: Partial<Record<SkillId, Ev>>;
+  credited: Partial<Record<SkillId, Credit>>;
+  stamps: Record<number, string>;
+  ignored: SkillId[];
+  welcomed: boolean;
+  backfilled: boolean;
+  placed: boolean;
+  /** Ear rung (0-based) the player stands on; resumes the next visit. */
+  earRung: number;
+};
+const emptyProgression = (): Progression => ({ evidence: {}, credited: {}, stamps: {}, ignored: [], welcomed: false, backfilled: false, placed: false, earRung: 0 });
+const isEv = (e: unknown): e is Ev =>
+  isObj(e) && typeof e.recent === 'string' && /^[01]*$/.test(e.recent) && e.recent.length <= RECENT_N && isNum(e.n) && e.n >= 0 &&
+  Array.isArray(e.days) && e.days.length <= DAYS_KEPT && e.days.every((d) => typeof d === 'string' && ISO_DATE.test(d)) &&
+  (e.masteredAt === undefined || (typeof e.masteredAt === 'string' && ISO_DATE.test(e.masteredAt))) &&
+  (e.p1 === undefined || (Array.isArray(e.p1) && e.p1.length <= 20 && e.p1.every((h) => isObj(h) && typeof h.songId === 'string' && typeof h.date === 'string' && ISO_DATE.test(h.date))));
+/** A malformed slice loads as defaults; a malformed entry inside a good slice is dropped alone. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function cleanProgression(v: unknown): Progression {
+  const out = emptyProgression();
+  if (!isObj(v)) return out;
+  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) (out.evidence as Record<string, Ev>)[k] = { ...e, days: [...e.days], ...(e.p1 ? { p1: e.p1.map((h) => ({ ...h })) } : {}) };
+  if (isObj(v.credited)) for (const [k, c] of Object.entries(v.credited)) if (c === 'song' || c === 'backfill' || c === 'placement') (out.credited as Record<string, Credit>)[k] = c;
+  if (isObj(v.stamps)) for (const [k, d] of Object.entries(v.stamps)) if (/^\d+$/.test(k) && typeof d === 'string' && ISO_DATE.test(d)) out.stamps[Number(k)] = d;
+  if (Array.isArray(v.ignored)) out.ignored = [...new Set(v.ignored.filter(isSkillId))];
+  out.welcomed = v.welcomed === true;
+  out.backfilled = v.backfilled === true;
+  out.placed = v.placed === true;
+  if (typeof v.earRung === 'number' && Number.isInteger(v.earRung) && v.earRung >= 0 && v.earRung <= ECHO_RUNG_COUNT - 1) out.earRung = v.earRung;
+  return out;
+}
+const copyProgression = (p: Progression): Progression => ({
+  evidence: Object.fromEntries(Object.entries(p.evidence).map(([k, e]) => [k, { ...e, days: [...e.days], ...(e.p1 ? { p1: e.p1.map((h) => ({ ...h })) } : {}) }])),
+  credited: { ...p.credited }, stamps: { ...p.stamps }, ignored: [...p.ignored],
+  welcomed: p.welcomed, backfilled: p.backfilled, placed: p.placed, earRung: p.earRung,
+});
+
+export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -89,7 +149,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; drumVolume: number; headphones: boolean; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -100,6 +160,7 @@ type Data = {
   goals: string[];
   goalMilestones: Record<string, string[]>;
   weekly: Record<string, WeeklyEntry[]>;
+  progression: Progression;
 };
 
 const MAX_PHRASES = 200;
@@ -143,7 +204,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
   };
 }
 
@@ -187,6 +248,7 @@ function load(storage: Storage | null): Data {
       if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
       if (isNum(d.settings.drumVolume)) out.settings.drumVolume = clampDrumVolume(d.settings.drumVolume);
       if (typeof d.settings.headphones === 'boolean') out.settings.headphones = d.settings.headphones;
+      if (isPersona(d.settings.persona)) out.settings.persona = d.settings.persona;
       mergeFeatures(out.settings.features, d.settings.features);
     }
     if (isObj(d.practiceSeconds)) {
@@ -228,6 +290,7 @@ function load(storage: Storage | null): Data {
         if (Array.isArray(v)) out.weekly[k] = v.filter(isWeekly).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-MAX_WEEKS).map((w) => ({ week: w.week, level: w.level, mastery: w.mastery }));
       }
     }
+    out.progression = cleanProgression(d.progression);
     return out;
   } catch {
     return emptyData();
@@ -301,6 +364,7 @@ export function createStore(storage: Storage | null): Store {
       if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
       if (p.drumVolume !== undefined && isNum(p.drumVolume)) data.settings.drumVolume = clampDrumVolume(p.drumVolume);
       if (typeof p.headphones === 'boolean') data.settings.headphones = p.headphones;
+      if (isPersona(p.persona)) data.settings.persona = p.persona;
       if (p.features) mergeFeatures(data.settings.features, p.features);
       if (p.goal && isValidGoal(p.goal)) data.goal = { ...p.goal };
       if (p.theme !== undefined && data.themes.unlocked.includes(p.theme)) data.themes.active = p.theme;
@@ -382,6 +446,25 @@ export function createStore(storage: Storage | null): Store {
       flush();
     },
     getWeekly: (songId) => (data.weekly[songId] ?? []).map((w) => ({ ...w })),
+    getProgression: () => copyProgression(data.progression),
+    updateProgression(fn) {
+      const next = copyProgression(data.progression);
+      fn(next);
+      data.progression = cleanProgression(next);
+      flush();
+    },
+    recordSkillRun(song, stats, meta) {
+      const { features, instrument } = data.settings;
+      if (!features.progression || (features.instruments && instrument !== 'soprano')) return;
+      const byId = new Map<SkillId, boolean[]>();
+      for (const o of occurrences(song, stats, meta)) byId.set(o.id, [...(byId.get(o.id) ?? []), o.hit]);
+      store.updateProgression((p) => {
+        for (const [id, hits] of byId) p.evidence[id] = addOccurrences(p.evidence[id], hits, meta.date, id, song.id);
+        // Song credit and stamps: a worse later run clears nothing (credit and stamps only grow).
+        creditRun(p, song, meta);
+        stampDone(p, meta.date);
+      });
+    },
   };
   function flush(): void {
     if (!storage) return;

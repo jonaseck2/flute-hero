@@ -5,6 +5,7 @@ import { loopHref } from './router';
 import { phrasePlan, phraseSpan, splitPhrases } from '../game/phrases';
 import { renderPlaceholder } from './songList';
 import { isOn } from '../features';
+import { songById } from '../progress/songById';
 
 /**
  * `#/phrases/<id>`: the song learned phrase by phrase, A, B, A+B, C, D, C+D and then the whole song.
@@ -12,7 +13,7 @@ import { isOn } from '../features';
  * changes nothing here. Returns cleanup.
  */
 export function renderPhraseScreen(root: HTMLElement, store: Store, songId: string): () => void {
-  const song = store.listSongs().find((s) => s.id === songId);
+  const song = songById(store, songId);
   if (!song || !isOn(store, 'phrases')) {
     renderPlaceholder(root, en.appName, en.songNotFound);
     return () => undefined;

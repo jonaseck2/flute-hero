@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // Own Playwright project ('drums'): the fake microphone plays the song (first note 4 beats after the click)

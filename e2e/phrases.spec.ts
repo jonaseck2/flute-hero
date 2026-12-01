@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // The two-clean-passes rule is covered offline in tests/loop/phrases.loop.test.ts. The looping fake

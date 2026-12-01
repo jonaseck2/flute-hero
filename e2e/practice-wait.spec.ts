@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { fixture } from './fixture';
 
 // Runs in the 'silent' project: the fake microphone plays 10 s of silence.

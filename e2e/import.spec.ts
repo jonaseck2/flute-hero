@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { LIBRARY } from '../src/library/songs';
 import { writeMidi, writeSmf } from '../tests/helpers/writeMidi';
 import { writeMusicXml } from '../tests/helpers/writeMusicXml';

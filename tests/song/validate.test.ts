@@ -14,6 +14,10 @@ describe('isValidSong', () => {
     expect(isValidSong(good)).toBe(true);
     for (const s of LIBRARY) expect(isValidSong(s), s.id).toBe(true);
   });
+  it('accepts a slur flag and rejects a non-boolean one', () => {
+    expect(isValidSong({ ...good, notes: [{ midi: 67, beat: 0, beats: 1 }, { midi: 69, beat: 1, beats: 1, slur: true }] })).toBe(true);
+    expect(isValidSong({ ...good, notes: [{ midi: 67, beat: 0, beats: 1, slur: 'yes' }] })).toBe(false);
+  });
   const bad: [string, unknown][] = [
     ['null', null],
     ['bpm 0', { ...good, bpm: 0 }],

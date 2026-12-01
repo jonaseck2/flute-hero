@@ -1,10 +1,18 @@
 import type { Mode } from '../song/types';
+import { STATION_COUNT } from '../progress/stations';
 
 export type BarRange = { fromBeat: number; toBeat: number };
 export type Route =
   | { name: 'list' }
   | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
+  | { name: 'ear' }
+  | { name: 'placement' }
+  | { name: 'explore' }
+  | { name: 'welcome' }
+  | { name: 'path' }
+  | { name: 'station'; n: number }
+  | { name: 'air'; midi: number }
   | { name: 'drill'; id: string }
   | { name: 'entry'; id?: string }
   | { name: 'phrases'; id: string }
@@ -23,6 +31,18 @@ export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h.startsWith('song=')) return { name: 'shared', data: h.slice(5) };
   if (h === '/record') return { name: 'record' };
+  if (h === '/ear') return { name: 'ear' };
+  if (h === '/placement') return { name: 'placement' };
+  if (h === '/explore') return { name: 'explore' };
+  if (h === '/welcome') return { name: 'welcome' };
+  if (h === '/path') return { name: 'path' };
+  const st = /^\/path\/(\d+)$/.exec(h);
+  if (st) {
+    const n = Number(st[1]);
+    return n >= 1 && n <= STATION_COUNT ? { name: 'station', n } : { name: 'path' };
+  }
+  const air = /^\/air\/(\d+)$/.exec(h);
+  if (air) return { name: 'air', midi: Number(air[1]) };
   if (h === '/entry') return { name: 'entry' };
   const e = /^\/entry\/([^?]+)$/.exec(h);
   if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
@@ -77,3 +97,24 @@ export function concertHref(id: string, play?: string): string {
   const base = `#/concert/${encodeURIComponent(id)}`;
   return play ? `${base}?play=${encodeURIComponent(play)}` : base;
 }
+
+/** Ear mode: echo items. */
+export const earHref = (): string => '#/ear';
+
+/** Explorer placement check. */
+export const placementHref = (): string => '#/placement';
+
+/** Explorer challenge cards. */
+export const exploreHref = (): string => '#/explore';
+
+/** First-launch choice of home screen. */
+export const welcomeHref = (): string => '#/welcome';
+
+/** The Path station list. */
+export const pathHref = (): string => '#/path';
+
+/** One station of the Path. */
+export const stationHref = (n: number): string => `#/path/${n}`;
+
+/** A long-tone needle drill on one note. */
+export const airHref = (midi: number): string => `#/air/${midi}`;

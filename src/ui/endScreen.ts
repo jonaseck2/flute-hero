@@ -25,6 +25,8 @@ export function renderEndScreen(
     store?: Store; rand?: () => number;
     /** Tone of the notes of this run; undefined when tone feedback is off. */
     tone?: ToneSample[];
+    /** Stations stamped by this run. */
+    stamps?: number[];
   },
 ): void {
   const { result } = o;
@@ -52,6 +54,7 @@ export function renderEndScreen(
         el('dl', { class: 'end-facts' }, el('div', {}, el('dt', { text: en.factStreak }), el('dd', { text: en.inARow(result.streak) }))),
       ...tonePanel(o.tone),
       ...extra,
+      ...stampPanel(o.stamps),
       o.store && drillOffer(o.store, o.song),
       el('div', { class: 'end-spacer' }),
       el('div', { class: 'end-actions' }, again, el('a', { class: 'btn ghost', href: '#/', text: en.toSongs })),
@@ -151,6 +154,12 @@ function alongPanel(o: {
     offer,
     loop,
   ];
+}
+
+/** "Station N stamp" for each station this run finished. */
+function stampPanel(stamps: number[] | undefined): HTMLElement[] {
+  return (stamps ?? []).map((n) =>
+    el('div', { class: 'end-stamp', testid: 'stamp-new' }, el('strong', { text: en.stampNew(n) }), el('span', { text: en.stampNewText })));
 }
 
 /** "Tone: N % clean" and one calm tip for the most common problem. Nothing without measured notes. */

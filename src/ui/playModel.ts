@@ -37,6 +37,14 @@ export function levelLook(level: Level, toggleOn: boolean, staffFeature = true):
   return { staff: toggleOn ? STAFF[level] : 0, blocks: BLOCKS[level] };
 }
 
+/** Whether Listen was pressed on this song screen. Each screen owns one, so closing the screen resets it. */
+export class ListenFlag {
+  private pressed = false;
+  get value(): boolean { return this.pressed; }
+  press(): void { this.pressed = true; }
+  reset(): void { this.pressed = false; }
+}
+
 export function localIsoDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
