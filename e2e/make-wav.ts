@@ -5,8 +5,14 @@ import { drill } from './drill-fixture';
 import { INSTRUMENTS, fitSong } from '../src/song/instruments';
 import { writeMidi } from '../tests/helpers/writeMidi';
 import { writeMusicXml } from '../tests/helpers/writeMusicXml';
+import { drumHits, mixHits, renderVoices, type Tier } from '../src/audio/drums';
+import { DRUM_GAIN } from '../src/audio/drumConfig';
+import { Combo } from '../src/game/grading';
+import { barLength } from '../src/song/constants';
 
 const RATE = 48000;
+/** Drum level in the drums fixture, in dB against the recorder's sustained RMS (accent peak over 10 ms windows). */
+export const DRUM_MIX_DB = -10;
 
 // Pinned by id: new library songs must not change the e2e fixture (it was the shortest song on 2026-12-01).
 export const TEST_SONG_ID = 'nu-tandas-tusen-juleljus';
@@ -63,6 +69,37 @@ padded.set(pcm, Math.round(padS * RATE));
 // Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
 writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
 writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));
+// The padded performance plus the field drums at DRUM_MIX_DB, for the 'drums' project (Play along with Fife & drum).
+{
+  const tiers = (bar: number): Tier => {
+    const sorted = [...testSong.notes].sort((a, b) => a.beat - b.beat);
+    const barStart = testSong.pickupBeats + bar * barLength(testSong.timeSig);
+    const combo = new Combo();
+    for (const n of sorted) if (n.beat < barStart - 1e-9) combo.hit('perfect');
+    return combo.multiplier;
+  };
+  const rms = (buf: ArrayLike<number>, w: number, start: number) => {
+    let sum = 0;
+    for (let j = 0; j < w; j++) sum += (buf[start + j] ?? 0) ** 2;
+    return Math.sqrt(sum / w);
+  };
+  const w = Math.round(RATE * 0.01);
+  const clean = Float32Array.from(padded, (v) => v / 32767);
+  const levels: number[] = [];
+  for (let i = 0; i + w <= clean.length; i += w) levels.push(rms(clean, w, i));
+  const top = Math.max(...levels);
+  const on = levels.filter((x) => x >= top / 2);
+  const sustained = on.reduce((a, b) => a + b, 0) / on.length;
+  const voices = renderVoices(RATE);
+  const probe = mixHits([{ t: 0.01, voice: 'accent', gain: DRUM_GAIN.accent }], voices, RATE, Math.round(RATE * 0.3));
+  let accentPeak = 0;
+  for (let i = 0; i + w <= probe.length; i += w >> 1) accentPeak = Math.max(accentPeak, rms(probe, w, i));
+  const scale = (sustained * 10 ** (DRUM_MIX_DB / 20)) / accentPeak;
+  const songStart = padS + LEAD_S;
+  const hits = drumHits(testSong, 1, tiers).map((h) => ({ ...h, t: h.t + songStart, gain: h.gain * scale }));
+  const drums = mixHits(hits, voices, RATE, clean.length);
+  writeFileSync(`test-results/fixtures/${testSong.id}-drums.wav`, wav(Int16Array.from(clean, (v, i) => Math.round(Math.max(-1, Math.min(1, v + drums[i]!)) * 32767))));
+}
 writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 // The pinned song as score files, for the import e2e (lattice-exact, so the note count is the song's).
 writeFileSync('test-results/fixtures/song.mid', writeMidi(testSong));

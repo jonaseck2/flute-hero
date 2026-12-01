@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { defaultFeatures } from '../../src/features';
-import { createStore } from '../../src/storage/store';
+import { createStore, DRUM_VOLUME_DEFAULT } from '../../src/storage/store';
+import { DRUM_VOLUME_CAP } from '../../src/audio/drumConfig';
 import { LIBRARY } from '../../src/library/songs';
 import { currentInstrument } from '../../src/features';
 import { SOPRANO, INSTRUMENTS } from '../../src/song/instruments';
@@ -130,7 +131,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -184,7 +185,7 @@ describe('store', () => {
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
+      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -208,7 +209,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);
@@ -335,5 +336,37 @@ describe('store: phrase progress', () => {
     c.markPhraseLearned('s', -1);
     c.markPhraseLearned('s', 1.5);
     expect(c.getPhraseProgress('s')).toEqual([]);
+  });
+});
+
+describe('drum settings', () => {
+  it('default to a volume under the cap and headphones off', () => {
+    const s = createStore(null).getSettings();
+    expect(s.drumVolume).toBe(DRUM_VOLUME_DEFAULT);
+    expect(DRUM_VOLUME_DEFAULT).toBeLessThanOrEqual(DRUM_VOLUME_CAP);
+    expect(s.headphones).toBe(false);
+  });
+  it('clamp drumVolume to 0..cap on set and on load, and persist headphones', () => {
+    const st = fake();
+    const a = createStore(st);
+    a.setSettings({ drumVolume: 99 });
+    expect(a.getSettings().drumVolume).toBe(DRUM_VOLUME_CAP);
+    a.setSettings({ drumVolume: -3 });
+    expect(a.getSettings().drumVolume).toBe(0);
+    a.setSettings({ drumVolume: DRUM_VOLUME_CAP / 2, headphones: true });
+    const b = createStore(st);
+    expect(b.getSettings().drumVolume).toBe(DRUM_VOLUME_CAP / 2);
+    expect(b.getSettings().headphones).toBe(true);
+    st.setItem('flute-hero.v1', JSON.stringify({ settings: { drumVolume: 50, headphones: 'yes' } }));
+    const c = createStore(st).getSettings();
+    expect(c.drumVolume).toBe(DRUM_VOLUME_CAP);
+    expect(c.headphones).toBe(false);
+  });
+  it('an old blob without the fields loads the defaults', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ settings: { staff: false } }));
+    const s = createStore(st).getSettings();
+    expect(s.drumVolume).toBe(DRUM_VOLUME_DEFAULT);
+    expect(s.headphones).toBe(false);
   });
 });

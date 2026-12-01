@@ -79,3 +79,8 @@ export function nextLatency(prevMs: number, dtsMs: number[]): number {
   const next = prevMs + (m - prevMs) / 2;
   return Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, next));
 }
+
+/** The latency setting after a run. A run with a drum mask leaves it unchanged: masked onsets are reported late, so their dts are biased. */
+export function latencyAfterRun(prevMs: number, dtsMs: number[], masked: boolean): number {
+  return masked ? prevMs : nextLatency(prevMs, dtsMs);
+}

@@ -132,7 +132,7 @@ describe('analyseFrame', () => {
       const r = yin(buf, RATE);
       expect(r).not.toBeNull();
       const w = freqToWritten(r!.freq);
-      expect(f).toEqual({ t: 1.5, db: levelDb(buf, RATE), midi: w.midi, cents: w.cents, clarity: r!.clarity });
+      expect(f).toEqual({ t: 1.5, db: levelDb(buf, RATE), midi: w.midi, cents: w.cents, clarity: r!.clarity, masked: false });
     }
   });
   it('gates silence below SILENCE_DB to midi null', () => {

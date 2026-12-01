@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  insertRun, counts, nextMastery, weekProgress, weekStart, drawTheme, nextLatency, DEFAULT_GOAL, THEMES, type Run,
+  insertRun, counts, nextMastery, weekProgress, weekStart, drawTheme, nextLatency, latencyAfterRun, DEFAULT_GOAL, THEMES, type Run,
 } from '../../src/game/progress';
 
 const run = (score: number): Run => ({ score, stars: 2, date: '2026-11-30', perfect: 1, great: 1, good: 1, tempo: 1 });
@@ -68,5 +68,14 @@ describe('nextLatency', () => {
     expect(nextLatency(0, [400, 400])).toBe(150);
     expect(nextLatency(0, [-400])).toBe(-150);
     expect(nextLatency(30, [])).toBe(30);
+  });
+});
+
+describe('latencyAfterRun', () => {
+  it('leaves latencyMs unchanged when the run had a drum mask', () => {
+    expect(latencyAfterRun(20, [80, 80, 80], true)).toBe(20);
+  });
+  it('updates it when the run had no mask', () => {
+    expect(latencyAfterRun(20, [80, 80, 80], false)).toBe(nextLatency(20, [80, 80, 80]));
   });
 });

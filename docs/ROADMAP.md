@@ -13,7 +13,7 @@ _Actively building. Link the active plan._
 - [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md). Merged and live 2026-12-01; awaiting the kids' real-recorder check.
 - [Instruments: tenor and alto](plans/2026-12-01-instruments.md) — spec [here](plans/2026-12-01-instruments-design.md). Merged and live 2026-12-01; awaiting the kids' real alto and tenor check before close-out.
 - [Your goals](plans/2026-12-01-goals.md) — song entry and MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert mode, Colonization marches. Spec [here](plans/2026-12-01-goals-design.md). Merged and live 2026-12-01; awaiting the parent's phone checks (enter and pin a song, `.mxl` import, concert share) and the kids' march-click try.
-- [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). Building in `feat/fife-drum` 2026-12-01.
+- [Fife & drum](plans/2026-12-01-fife-drum.md) — optional field drums that build with the combo; masked detection, closed-loop gap test. Spec [here](plans/2026-12-01-fife-drum-design.md). Merging 2026-12-01; awaiting the kids' phone test (drum-to-recorder ratio at the mic, extra or missed notes).
 
 ## Next
 

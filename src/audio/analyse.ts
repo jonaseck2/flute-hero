@@ -1,16 +1,18 @@
 import { yin } from './yin';
 import { freqToWritten, levelDb, SILENCE_DB } from './pitch';
 import type { Frame } from './tracker';
+import type { DrumMask } from './drumMask';
 import { SOPRANO, type Instrument } from '../song/instruments';
 
+/** `masked` is always set by analyseFrame (false without a mask). */
 export type AnalysedFrame = Frame & { clarity: number };
 
 /**
  * One analysis frame, shared by the microphone and the offline test harness: level over the last
  * 10 ms gates silence, YIN on the whole buffer gives pitch and clarity. Clarity is 0 when no pitch.
- * The instrument sets the YIN search range (`fmin`/`fmax`) and the written offset.
+ * `mask` marks frames inside a drum-hit window as masked. The instrument sets the YIN search range (`fmin`/`fmax`) and the written offset.
  */
-export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, inst: Instrument = SOPRANO): AnalysedFrame {
+export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, inst: Instrument = SOPRANO, mask?: DrumMask): AnalysedFrame {
   const db = levelDb(buf, sampleRate);
   let midi: number | null = null;
   let cents = 0;
@@ -22,5 +24,5 @@ export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, i
       clarity = r.clarity;
     }
   }
-  return { t, db, midi, cents, clarity };
+  return { t, db, midi, cents, clarity, masked: mask?.covers(t) ?? false };
 }
