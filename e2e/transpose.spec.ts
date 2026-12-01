@@ -34,3 +34,13 @@ test('the key row in More fits a 360 px screen', async ({ page }) => {
   await expect(page.getByTestId('transpose-best')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('a key change keeps "More" open, and the key controls are labelled buttons', async ({ page }) => {
+  await page.goto(`/#/play/${fixture.id}?mode=practice`);
+  await page.getByTestId('more').locator('summary').click();
+  await expect(page.getByTestId('transpose-up')).toHaveText('Higher');
+  await expect(page.getByTestId('transpose-down')).toHaveText('Lower');
+  await page.getByTestId('transpose-up').click();
+  await expect(page.getByTestId('transpose-out')).toHaveText('+1 semitone');
+  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
+});

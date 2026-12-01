@@ -73,6 +73,8 @@ export const en = {
   mastery: (pct: number) => `Mastered ${pct}%`,
   latency: (ms: number) => `Microphone delay: ${ms} ms. It adjusts after every Play along.`,
   keyHeading: 'Key',
+  keyLower: 'Lower',
+  keyHigher: 'Higher',
   keyDown: 'Lower the key by one semitone',
   keyUp: 'Raise the key by one semitone',
   keyBest: 'Best key',

@@ -507,3 +507,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end-stamp { display: grid; gap: 2px; justify-items: center; padding: 10px 16px; margin: 4px 16px; border-radius: 14px; border: 1px solid var(--amber); text-align: center; }
 .end-stamp strong { color: var(--amber); font-size: 18px; }
 .end-stamp span { font-size: 14px; color: var(--muted); }
+
+/* Key: two real buttons, so they never read as the "More" toggle's sign. */
+.key-btns { display: flex; gap: 8px; }
+.key-btn { min-width: 88px; min-height: 44px; }

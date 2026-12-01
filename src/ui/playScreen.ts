@@ -52,6 +52,9 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
  * Song screen: setup (level, mode, Listen, Start, "More" with tempo), then the lanes and staff while playing.
  * With `bars`, Practice loops that beat range until two clean passes. Returns cleanup.
  */
+/** Set by a key change: the screen rebuilds, and "More" (where the key buttons are) stays open. */
+let reopenMore = false;
+
 export function renderPlayScreen(
   root: HTMLElement,
   store: Store,
@@ -107,11 +110,12 @@ export function renderPlayScreen(
   const setKey = (k: number): void => {
     if (phase !== 'idle') return;
     store.setTranspose(storedSong.id, k);
+    reopenMore = true; // the rebuilt screen keeps "More" open, where the key buttons are
     dispose();
     cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
   };
   const keyBtn = (testid: string, label: string, text: string, to: () => number): HTMLButtonElement => {
-    const b = el('button', { type: 'button', class: 'seg', testid, 'aria-label': label, text });
+    const b = el('button', { type: 'button', class: 'btn ghost small key-btn', testid, 'aria-label': label, text });
     b.addEventListener('click', () => setKey(to()));
     return b;
   };
@@ -120,8 +124,8 @@ export function renderPlayScreen(
   const offered = keyFeature ? playableKeys(storedSong, inst) : [0];
   const below = offered.filter((k) => k < keyShift).pop();
   const above = offered.find((k) => k > keyShift);
-  const keyDown = keyBtn('transpose-down', en.keyDown, '\u2212', () => below ?? keyShift);
-  const keyUp = keyBtn('transpose-up', en.keyUp, '+', () => above ?? keyShift);
+  const keyDown = keyBtn('transpose-down', en.keyDown, en.keyLower, () => below ?? keyShift);
+  const keyUp = keyBtn('transpose-up', en.keyUp, en.keyHigher, () => above ?? keyShift);
   keyDown.disabled = below === undefined;
   keyUp.disabled = above === undefined;
   const keyBest = keyBtn('transpose-best', en.keyBestHint, en.keyBest, () => bestK ?? 0);
@@ -133,7 +137,7 @@ export function renderPlayScreen(
       'div',
       { class: 'tempo' },
       el('span', { text: en.keyHeading, style: 'font-weight:650' }),
-      el('div', { class: 'segmented' }, keyDown, keyUp),
+      el('div', { class: 'key-btns' }, keyDown, keyUp),
       el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
     ),
     keyBest,
@@ -181,6 +185,10 @@ export function renderPlayScreen(
     legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
   );
+  if (reopenMore) {
+    more.open = true;
+    reopenMore = false;
+  }
   const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
   const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'start', text: en.start });
   const micError = el('p', { class: 'mic-error', testid: 'mic-error', role: 'alert', hidden: true });
