@@ -58,7 +58,7 @@ review song from an earlier station (rotates by date), the skill exercises and a
 **Station done** when every node in its "Done when known" column is known. **Song credit:** a run at
 Medium or Hard with ≥ 2★, in either mode, credits every node the song requires. A song requires the
 note nodes of its pitches, R1–R7 from its lengths and positions, M1 for 3/4, M2 for 6/8 and R3 for a
-pickup. A song sits at the first station whose cumulative node set covers its requirements. A unit
+pickup. T1 is also credited by song, because station 1 has no other route. T4 is never credited by song. A song sits at the first station whose cumulative node set covers its requirements. A unit
 test asserts the research placement of all 24 library songs.
 
 **Backfill.** On the first Path launch, every song with a stored Medium or Hard run of ≥ 2★ credits its

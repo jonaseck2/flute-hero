@@ -139,11 +139,30 @@ describe('closed loop: the exercises of stations 1 and 3', () => {
     expect(run.stars).toBe(3);
     const store = createStore(null);
     store.recordSkillRun(e, run.stats, meta({ stars: run.stars }));
+    store.recordSkillRun(e, run.stats, meta({ stars: run.stars, date: '2026-12-02' }));
     const p = store.getProgression();
     expect(known(p, 'T4')).toBe(true);
     expect(known(p, 'N13')).toBe(true);
     expect(p.evidence.T4!.recent).toMatch(/1/);
   }, 60_000);
+  it('station 12: the slur exercise tongued on every note credits and masters no T4; slurred on 2 dates it masters it', () => {
+    const e = stationExercises(12)[1]!;
+    const slurAt = e.notes.flatMap((n, i) => (n.slur ? [i] : []));
+    const tongued = playOffline(e, renderPerformance(e, { sampleRate: RATE, tongueAll: true }), RATE, 'practice', 'medium');
+    const slurred = playOffline(e, renderPerformance(e, { sampleRate: RATE, tongueAll: true, slurAt }), RATE, 'practice', 'medium');
+    const store = createStore(null);
+    store.recordSkillRun(e, tongued.stats, meta({ stars: tongued.stars }));
+    store.recordSkillRun(e, tongued.stats, meta({ stars: tongued.stars, date: '2026-12-02' }));
+    const t = store.getProgression();
+    expect(t.credited.T4).toBeUndefined();
+    expect(t.evidence.T4?.masteredAt).toBeUndefined();
+    expect(known(t, 'T4')).toBe(false);
+    expect(t.stamps[12]).toBeUndefined();
+    store.recordSkillRun(e, slurred.stats, meta({ stars: slurred.stars }));
+    store.recordSkillRun(e, slurred.stats, meta({ stars: slurred.stars, date: '2026-12-02' }));
+    expect(store.getProgression().evidence.T4!.masteredAt).toBeDefined();
+    expect(known(store.getProgression(), 'T4')).toBe(true);
+  }, 120_000);
 });
 
 describe('creditRun and stations', () => {
@@ -176,6 +195,8 @@ describe('creditRun and stations', () => {
     expect(newStamps(before, p)).toEqual([1]);
     expect(currentStation(p)).toBe(2);
     for (const s of STATIONS) for (const e of stationExercises(s.n)) creditRun(p, e, meta());
+    p.credited.T4 = 'placement'; // T4 comes from slur evidence, not song credit
+    stampDone(p, DATE);
     expect(currentStation(p)).toBe(STATIONS.length + 1);
   });
 });
@@ -222,19 +243,62 @@ describe('backfill', () => {
     expect(store.getProgression().stamps).toEqual({});
   });
   it('a later 1-star run clears no credit, mastery or stamp', () => {
-    const store = createStore(fake(fixture()));
-    backfill(store);
-    const before = store.getProgression();
+    const store = createStore(null);
     const s = LIBRARY.find((x) => x.id === 'jingle-bells')!;
-    const bad = s.notes.map((n, i) => ({
-      midi: n.midi, prevMidi: i ? s.notes[i - 1]!.midi : null, grade: null, cents: 80, wobble: 40, clean: false, dtMs: null, beats: n.beats, firstTry: false, squeak: true,
-    }));
-    for (let k = 0; k < 5; k++) store.recordSkillRun(s, bad, meta({ stars: 1, mode: 'playalong', date: '2026-12-0' + (k + 2) }));
+    const stat = (n: { midi: number; beats: number }, i: number, good: boolean) => ({
+      midi: n.midi, prevMidi: i ? s.notes[i - 1]!.midi : null, grade: good ? 'good' : null, cents: good ? 0 : 80, wobble: good ? 0 : 40, clean: good, dtMs: null,
+      beats: n.beats, firstTry: good, squeak: !good,
+    });
+    const clean = s.notes.map((n, i) => stat(n, i, true)) as never;
+    const bad = s.notes.map((n, i) => stat(n, i, false)) as never;
+    for (const d of ['2026-12-01', '2026-12-02', '2026-12-02', '2026-12-02']) store.recordSkillRun(s, clean, meta({ stars: 3, mode: 'playalong', date: d }));
+    const before = store.getProgression();
+    const mastered = Object.entries(before.evidence).filter(([, ev]) => ev!.masteredAt);
+    expect(mastered.length).toBeGreaterThan(0);
+    expect(Object.keys(before.credited).length).toBeGreaterThan(0);
+    expect(Object.keys(before.stamps).length).toBeGreaterThan(0);
+    for (let k = 0; k < 5; k++) store.recordSkillRun(s, bad, meta({ stars: 1, mode: 'playalong', date: '2026-12-0' + (k + 3) }));
     const after = store.getProgression();
     expect(after.credited).toEqual(before.credited);
     expect(after.stamps).toEqual(before.stamps);
-    for (const [id, ev] of Object.entries(before.evidence)) if (ev!.masteredAt) expect(after.evidence[id as keyof typeof after.evidence]!.masteredAt).toBe(ev!.masteredAt);
+    for (const [id, ev] of mastered) expect(after.evidence[id as keyof typeof after.evidence]!.masteredAt).toBe(ev!.masteredAt);
     expect(after.evidence.N1!.n).toBeGreaterThan(before.evidence.N1!.n);
+  });
+  it('replays stored stats only while the evidence map is empty, and still credits by song', () => {
+    const empty = createStore(fake(fixture()));
+    backfill(empty);
+    const n0 = empty.getProgression().evidence.N1!.n;
+    const live = createStore(fake(fixture()));
+    const jingle = LIBRARY.find((x) => x.id === 'jingle-bells')!;
+    live.recordSkillRun(jingle, jingle.notes.map((n, i) => ({
+      midi: n.midi, prevMidi: i ? jingle.notes[i - 1]!.midi : null, grade: 'good', cents: 0, wobble: 0, clean: true, dtMs: null, beats: n.beats, firstTry: true, squeak: false,
+    })) as never, meta({ stars: 3, date: '2026-11-30' }));
+    const liveN = live.getProgression().evidence.N1!.n;
+    expect(liveN).toBeLessThan(n0);
+    backfill(live);
+    const p = live.getProgression();
+    expect(p.evidence.N1!.n).toBe(liveN);
+    expect(p.evidence.N1!.days).toEqual(['2026-11-30']);
+    expect(p.backfilled).toBe(true);
+    expect(p.credited.N1).toBe('song');
+    expect(Object.keys(p.stamps).length).toBeGreaterThan(0);
+    const fresh = createStore(fake(fixture()));
+    backfill(fresh);
+    expect(fresh.getProgression().credited.N1).toBe('backfill');
+  });
+  it('does nothing for a non-soprano instrument, leaves backfilled false, and runs once on soprano', () => {
+    const store = createStore(fake(fixture()));
+    store.setSettings({ instrument: 'alto', features: { instruments: true } });
+    backfill(store);
+    const p = store.getProgression();
+    expect(p.backfilled).toBe(false);
+    expect(p.credited).toEqual({});
+    expect(p.evidence).toEqual({});
+    expect(p.stamps).toEqual({});
+    store.setSettings({ instrument: 'soprano' });
+    backfill(store);
+    expect(store.getProgression().backfilled).toBe(true);
+    expect(store.getProgression().credited.N1).toBe('backfill');
   });
 });
 

@@ -45,11 +45,11 @@ function cumulative(n: number): Set<SkillId> {
 /** The note, rhythm and meter nodes a song needs (N*, R*, M*). Placement uses these. */
 export const requires = (song: Song): SkillId[] => requirements(song);
 
-/** What a good run credits: `requires`, plus T1 and T4 where the song has them (they sit in station 1 and 12's "done"). */
+/** What a good run credits: `requires`, plus T1 where the song has it (station 1 has no other route). T4 comes only from slur evidence. */
 export function creditNodes(song: Song): SkillId[] {
   const out = new Set<SkillId>(requires(song));
   song.notes.forEach((_, i) => {
-    for (const id of nodesOfNote(song, i)) if (id === 'T1' || id === 'T4') out.add(id);
+    for (const id of nodesOfNote(song, i)) if (id === 'T1') out.add(id);
   });
   return [...out];
 }
@@ -178,13 +178,14 @@ export const newStamps = (before: Progression, after: Progression): number[] =>
 
 /**
  * Once per store (`backfilled`): song credit for every song with a stored Medium or Hard run of at least 2 stars,
- * then every stored NoteStat run replayed through the evidence (dated today, which counts as one date). Does nothing
- * while `progression` is off. Stored runs carry no mode, so a run with any Play-along note replays as Play-along.
+ * then every stored NoteStat run replayed through the evidence (dated today, which counts as one date), but only while
+ * the evidence map is empty. Does nothing while `progression` is off or the instrument is not soprano. Stored runs carry no mode, so a run with any Play-along note replays as Play-along.
  */
 export function backfill(store: Store): void {
   if (!store.getSettings().features.progression || store.getProgression().backfilled) return;
   const today = localIsoDate(new Date());
   const inst = currentInstrument(store);
+  if (inst.id !== 'soprano') return;
   const songs = store.listSongs();
   store.updateProgression((p) => {
     for (const song of songs) {
@@ -194,7 +195,8 @@ export function backfill(store: Store): void {
       }
     }
   });
-  for (const stored of songs) {
+  const hasEvidence = Object.values(store.getProgression().evidence).some((e) => e && e.n > 0);
+  if (!hasEvidence) for (const stored of songs) {
     const fit = fitSong(effectiveSong(store, stored), inst);
     for (const stats of store.getRunStats(stored.id)) {
       const mode = stats.some((s) => s.dtMs !== null) ? 'playalong' : 'practice';
