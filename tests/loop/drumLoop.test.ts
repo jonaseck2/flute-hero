@@ -149,6 +149,7 @@ describe(`drums in the loop, DRUM_MASK_MS ${DRUM_MASK_MS}`, () => {
       it(`${level} dB, ${delay} ms, mask on: 0 missed, 0 extra`, () => {
         const r = results.get(`${level}/${delay}/true`)!;
         expect({ missed: r.missed, extra: r.extra }).toEqual({ missed: 0, extra: 0 });
+        expect(r.share).toBeGreaterThan(0);
       });
     }
   }

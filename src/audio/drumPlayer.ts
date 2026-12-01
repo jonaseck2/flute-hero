@@ -7,24 +7,36 @@ import type { DrumMask } from './drumMask';
 const TIMER_MS = 25;
 const HORIZON_S = 0.15;
 
-type OutputTs = { contextTime: number; performanceTime: number };
+type OutputTs = {
+  contextTime: number;
+  /** ms on the performance clock. */
+  performanceTime: number;
+  /** Seconds still to add to a mapped time: 0 for a real output timestamp, the reported output latency for the fallback. */
+  latency: number;
+};
 
 /**
- * A context time `c` (seconds) as seconds on the performance clock, the clock of the mic frames. `ts` is the output
- * timestamp (performanceTime in ms) taken when the hit was scheduled. `outputLatency` is the delay from the context's
- * output to the speaker, so the sound reaches the microphone that much after `c`.
+ * A context time `c` (seconds) as seconds on the performance clock, the clock of the mic frames.
+ * Web Audio spec: `getOutputTimestamp()` pairs `contextTime` with the `performanceTime` at which that sample is
+ * presented at the output, so the output latency is already inside it and must not be added again. Only the fallback
+ * pairing (currentTime with performance.now()) lacks it, and `ts.latency` then carries outputLatency + baseLatency.
+ * The real offset is checked on a phone. The mic's own input latency is not compensated.
  */
-export function perfTimeOf(c: number, ts: OutputTs, outputLatency: number): number {
-  return ts.performanceTime / 1000 + (c - ts.contextTime) + outputLatency;
+export function perfTimeOf(c: number, ts: OutputTs): number {
+  return ts.performanceTime / 1000 + (c - ts.contextTime) + ts.latency;
 }
 
 /** The output timestamp, or the pairing of the current time on both clocks when the browser has none yet. */
 function outputTs(ctx: AudioContext): OutputTs {
   const ts = ctx.getOutputTimestamp?.();
   if (ts && ts.performanceTime !== undefined && ts.performanceTime > 0 && ts.contextTime !== undefined) {
-    return { contextTime: ts.contextTime, performanceTime: ts.performanceTime };
+    return { contextTime: ts.contextTime, performanceTime: ts.performanceTime, latency: 0 };
   }
-  return { contextTime: ctx.currentTime, performanceTime: performance.now() };
+  return {
+    contextTime: ctx.currentTime,
+    performanceTime: performance.now(),
+    latency: (ctx.outputLatency ?? 0) + (ctx.baseLatency ?? 0),
+  };
 }
 
 function voiceBuffers(ctx: AudioContext): Record<DrumVoice, AudioBuffer> {
@@ -74,7 +86,6 @@ export function startDrums(o: DrumsOptions): { stop(): void } {
   const len = barLength(o.song.timeSig);
   const end = o.song.notes.reduce((m, n) => Math.max(m, n.beat + n.beats), 0);
   const bars = Math.max(0, Math.ceil((end - o.song.pickupBeats) / len - 1e-9));
-  const latency = ctx.outputLatency ?? 0;
   const sources: AudioBufferSourceNode[] = [];
   let next = 0;
   let stopped = false;
@@ -95,7 +106,7 @@ export function startDrums(o: DrumsOptions): { stop(): void } {
         const c = toCtx(perf);
         if (c < ctx.currentTime) continue;
         sources.push(play(ctx, voices[p.voice], c, p.gain * o.volume));
-        o.mask?.add(perfTimeOf(c, ts, latency));
+        o.mask?.add(perfTimeOf(c, ts));
       }
     }
     if (next >= bars) clearInterval(timer);
@@ -126,7 +137,7 @@ export function playRimClick(volume: number, mask: DrumMask | null): void {
   const ts = outputTs(rim.ctx);
   const c = rim.ctx.currentTime;
   play(rim.ctx, rim.buf, c, DRUM_GAIN.rim * volume);
-  mask?.add(perfTimeOf(c, ts, rim.ctx.outputLatency ?? 0));
+  mask?.add(perfTimeOf(c, ts));
 }
 
 export function stopRimClicks(): void {
