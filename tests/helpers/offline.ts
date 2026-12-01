@@ -24,3 +24,10 @@ export function trackOffline(frames: AnalysedFrame[], range?: [number, number]):
   const tracker = new NoteTracker({ range });
   return frames.flatMap((f) => tracker.push(f));
 }
+
+/** Slides a `window`-sample buffer over the audio. `t` is the time of the newest sample (audio seconds). */
+export function slideBuffers(audio: Float32Array, sampleRate: number, window: number, hop: number): { buf: Float32Array; t: number }[] {
+  const out: { buf: Float32Array; t: number }[] = [];
+  for (let end = window; end <= audio.length; end += hop) out.push({ buf: audio.subarray(end - window, end), t: end / sampleRate });
+  return out;
+}

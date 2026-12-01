@@ -8,6 +8,7 @@
 // - Anti-goal: a note is WRONG only if salience stays low, someone is playing, and no collision applies.
 //   Collisions (unison, octave, twelfth, seconds below 400 Hz) and band-masked notes count as hit.
 // - Onset: narrowband 1024-sample envelope at the expected f0, steepest rise within ±150 ms.
+import { isCollision } from '../duet/collision';
 import { findTemplate, goertzelAmp, hannResponse, highpass, levelBlocks, percentile } from './dsp';
 import { chirpSignal, midiToHz, type Part, type Sidecar } from './takes';
 
@@ -78,12 +79,6 @@ export type VerifyReport = {
 
 const db = (a: number) => 20 * Math.log10(a + 1e-12);
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-
-function isCollision(a: number, b: number): boolean {
-  const iv = Math.abs(a - b);
-  if (iv === 0 || iv === 12 || iv === 19 || iv === 24) return true;
-  return (iv === 1 || iv === 2) && midiToHz(Math.min(a, b)) < 400;
-}
 
 export function verify(x: Float32Array, sr: number, sc: Sidecar): VerifyReport {
   const t0 = now();

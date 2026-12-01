@@ -4,12 +4,10 @@ import { el } from './dom';
 import type { Song } from '../song/types';
 import type { Level } from '../game/levels';
 import { isOn } from '../features';
+import { DUET_MAX_PARTS } from '../duet/duetConfig';
 import { maxPlayers, type Together } from './togetherLayout';
 import { openPlayersSheet } from './playersSheet';
 import { renderTogetherScreen } from './togetherScreen';
-
-/** Highest Duet part count that meets the spec bar. Task 6 sets it from the gap table. 0 = no Duet. */
-export const DUET_MAX_PARTS = 0;
 
 /** The mode lives only for the screen (not persisted, not in the route). A re-render can keep it once. */
 let current: Together = 'solo';
