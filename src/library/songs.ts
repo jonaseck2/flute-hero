@@ -529,7 +529,7 @@ const marseillaise = song({
 const britishGrenadiers = song({
   id: 'british-grenadiers',
   tags: ['march'],
-  title: 'The British Grenadiers',
+  title: 'The British Grenadiers (fife)',
   bpm: 100,
   timeSig: [2, 4],
   keySig: 2,
@@ -630,7 +630,33 @@ const joyToTheWorld = song({
 export type LibrarySource = { url: string; edition: string; page: string; transcribed: string; note?: string };
 
 /** Where each sourced song comes from. `transcribed` is the ISO date of the transcription. */
+// The song version in G, the one on the kids' school sheet. Source: Chappell, Popular Music of the
+// Olden Time (1859) p. 152, "as played by the band of the Grenadier Guards", melody = top note of each
+// chord, cut time read as 4/4. Cross-checked against folktunefinder ABC X:2017 (bars 9-12 agree; its
+// decorated bars 13-15 are not used) and the kids' sheet (bars 1-8 and 9-11 agree).
+const grenA = 'G4:1 D4:1 G4:1 A4:1 | B4:2 A4:1 B4:0.5 C5:0.5 | D5:1 G4:1 B4:0.5 A4:0.5 G4:0.5 F#4:0.5';
+const grenB = 'D5:1.5 E5:0.5 D5:1 C5:1 | B4:1.5 C5:0.5 D5:1 D5:1 | E5:1 E5:1 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | G4:2 F#4:1 D4:0.5 D4:0.5';
+const britishGrenadiersSong = song({
+  id: 'british-grenadiers-song',
+  tags: ['march'],
+  title: 'The British Grenadiers (song)',
+  bpm: 100,
+  timeSig: [4, 4],
+  keySig: 1,
+  pickupBeats: 1,
+  melody: `D4:1 | ${grenA} | G4:3 D4:1 | ${grenA} | G4:3 B4:0.5 C5:0.5 |
+    ${grenB} | ${grenA} | G4:3 B4:0.5 C5:0.5 |
+    ${grenB} | ${grenA} | G4:3`,
+});
+
 export const LIBRARY_SOURCES: Record<string, LibrarySource> = {
+  'british-grenadiers-song': {
+    url: 'https://www.traditionalmusic.co.uk/popular-music-olden-times-1/popular-music-of-olden-times1%20-%200252.htm',
+    edition: 'William Chappell, Popular Music of the Olden Time, London 1859 (page scan); cross-checked against folktunefinder ABC X:2017',
+    page: 'p. 152',
+    transcribed: '2026-12-01',
+    note: 'Key as printed (G). Verse once, chorus twice ("Repeat the last part in Chorus"). Melody is the top note of each chord.',
+  },
   'nu-tandas-tusen-juleljus': {
     url: 'https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus_(Korsblomman_1899).jpg',
     edition: 'Emmy Köhler, "Julsång", first print in Korsblomman 1899 (scan, public domain); pitches checked against the CC0 MIDI setting by Peter Gerloff, https://commons.wikimedia.org/wiki/File:Nu_t%C3%A4ndas_tusen_juleljus.mid',
@@ -764,6 +790,7 @@ export const LIBRARY: Song[] = [
   godSaveTheKing,
   marseillaise,
   britishGrenadiers,
+  britishGrenadiersSong,
   auClair,
   amazingGrace,
   ohSusanna,

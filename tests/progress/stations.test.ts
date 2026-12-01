@@ -24,7 +24,7 @@ const RESEARCH: Record<number, string[]> = {
   11: ['kling-klang'],
 };
 // Added after the research: public-domain marches and anthems. Placed by stationOf, printed, checked only for a valid station.
-const NEWER = ['york-fusiliers', 'road-to-boston', 'success-to-the-campaign', 'morellis-lesson', 'the-general-toast', 'god-save-the-king', 'la-marseillaise', 'british-grenadiers'];
+const NEWER = ['york-fusiliers', 'road-to-boston', 'success-to-the-campaign', 'morellis-lesson', 'the-general-toast', 'god-save-the-king', 'la-marseillaise', 'british-grenadiers', 'british-grenadiers-song'];
 // Public-domain tunes added for the Path (progression plan, Task 5), at the station stationOf gives them.
 const PATH: Record<number, string[]> = {
   1: ['au-clair-de-la-lune'],
