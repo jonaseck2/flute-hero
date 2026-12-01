@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loopSong, LoopCounter, levelLook, localIsoDate, practiceFeedback, PracticeClock } from '../../src/ui/playModel';
+import { loopSong, LoopCounter, levelLook, localIsoDate, practiceFeedback, PracticeClock, waitHint } from '../../src/ui/playModel';
 import type { Song } from '../../src/song/types';
 
 const song: Song = {
@@ -78,5 +78,20 @@ describe('PracticeClock', () => {
     expect(c.take(500, false)).toBe(0);
     c.start(500);
     expect(c.take(502, true)).toBe(2);
+  });
+});
+
+describe('waitHint', () => {
+  it('is null while the note is under 2.0 s old', () => {
+    expect(waitHint(0, 0, 'B')).toBeNull();
+    expect(waitHint(1.99, 1.99, 'B')).toBeNull();
+  });
+  it('names the note from 2.0 s', () => {
+    expect(waitHint(2, 0.1, 'B')).toBe('Waiting for B — play it to go on');
+  });
+  it('asks about the microphone from 4 s of silence, even on a young note', () => {
+    expect(waitHint(3.9, 3.9, 'B')).toBe('Waiting for B — play it to go on');
+    expect(waitHint(4, 4, 'B')).toBe("Can't hear you — check the microphone");
+    expect(waitHint(0.5, 4, 'B')).toBe("Can't hear you — check the microphone");
   });
 });

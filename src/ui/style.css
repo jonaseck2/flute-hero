@@ -129,6 +129,10 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
   font-size: 26px; font-weight: 700; color: var(--text); pointer-events: none;
   text-shadow: 0 2px 12px rgba(15, 19, 48, 0.9);
 }
+.wait-hint {
+  margin: 0; padding: 0 16px 8px; max-width: 360px; font-size: 17px; color: var(--muted); text-align: left;
+}
+.wait-hint:empty { display: none; }
 .running .topbar { padding-bottom: 2px; }
 .running .best { display: none; }
 
