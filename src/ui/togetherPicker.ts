@@ -20,8 +20,8 @@ function begin(): Together {
 }
 
 /** Start hands over to the together screen, which cleans itself up when the router replaces it. */
-export function startTogether(root: HTMLElement, store: Store, song: Song, together: Exclude<Together, 'solo'>, level: Level, tempo: number): void {
-  renderTogetherScreen(root, store, song, together, level, tempo);
+export function startTogether(root: HTMLElement, store: Store, song: Song, together: Exclude<Together, 'solo'>, level: Level, tempo: number, fitShift = 0): void {
+  renderTogetherScreen(root, store, song, together, level, tempo, fitShift);
 }
 
 export type TogetherPicker = { node: HTMLElement; mode(): Together };

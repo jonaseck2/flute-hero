@@ -623,7 +623,7 @@ export function renderPlayScreen(
   startBtn.addEventListener('click', async () => {
     if (phase !== 'idle') return;
     const together = togetherPicker?.mode() ?? 'solo';
-    if (together !== 'solo') return startTogether(root, store, fit.song, together, level, tempo);
+    if (together !== 'solo') return startTogether(root, store, fit.song, together, level, tempo, fit.shift);
     phase = 'starting';
     startBtn.disabled = true;
     micError.hidden = true;

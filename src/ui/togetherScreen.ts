@@ -40,6 +40,8 @@ const newDraw = (n: number): DrawState => ({
  */
 export function renderTogetherScreen(
   root: HTMLElement, store: Store, song: Song, together: Exclude<Together, 'solo'>, level: Level, tempo: number,
+  /** The solo fit's shift already in `song` (playScreen's fit.shift); stats subtract it too. */
+  songFitShift = 0,
 ): () => void {
   const isTurns = together === 'turns';
   const all = store.getPlayers();
@@ -122,7 +124,9 @@ export function renderTogetherScreen(
   /** Where a judgement of `player`'s note `index` is drawn. */
   const slot = (player: number, index: number): { c: Col; i: number } =>
     columns ? { c: cols[player]!, i: index } : { c: cols[0]!, i: isTurns ? turns!.indicesOf(player)[index]! : index };
-  const comboOf = (player: number): Combo => combos[columns ? player : 0]!;
+  // One combo per player even in the badge layout (one shared column): a guest's miss never resets player 1's combo.
+  while (combos.length < players.length) combos.push(new Combo());
+  const comboOf = (player: number): Combo => combos[Math.min(player, combos.length - 1)]!;
   const showCombo = (player: number): void => { comboOuts[columns ? player : 0]!.textContent = `×${comboOf(player).multiplier}`; };
 
   function onJudgement(player: number, j: GradedJudgement): void {
@@ -204,7 +208,7 @@ export function renderTogetherScreen(
       // Only player 1's phrases write run stats and skill evidence. A guest never touches solo data.
       const ps = playerSong(plan!, 0, insts[0]!);
       if (ps.indices.length > 0) {
-        const fitShift = ps.song.notes[0]!.midi - plan!.song.notes[ps.indices[0]!]!.midi;
+        const fitShift = songFitShift + ps.song.notes[0]!.midi - plan!.song.notes[ps.indices[0]!]!.midi;
         const shift = statsShift(userShift(store, song), fitShift, false);
         const stats = statsOfRun(ps.song, judged0, ps.song.notes.map(() => null), 'playalong', shift)
           .map((s, i) => (i > 0 && ps.indices[i] !== ps.indices[i - 1]! + 1 ? { ...s, prevMidi: null } : s));
