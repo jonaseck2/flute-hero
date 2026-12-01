@@ -19,7 +19,8 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **Driving WSL from Claude's Git Bash:** prefix `MSYS_NO_PATHCONV=1`, or `/mnt/c/...` gets rewritten. `$VAR` inside
   `wsl -- bash -c '...'` is expanded too early (empty). Put the commands in a script under the session scratchpad
   and run `wsl -d Ubuntu -- bash /mnt/c/Users/JONASA~1/.../script.sh`. Read/Write/Edit work on
-  `\\wsl.localhost\Ubuntu\home\devcontainers\...`.
+  `\\wsl.localhost\Ubuntu\home\devcontainers\...`. ⚠️ An inline `rm -rf $P/x` becomes `rm -rf /x` this way
+  (happened, harmlessly). Any command with a variable goes in a script that checks it is set (`set -u`).
 - `gh auth login` device flow hangs (it launches snap Firefox). `gh auth login --with-token` worked.
 - Git identity in WSL is the owner's own (set by the owner). Don't borrow it with `git -c` from another clone, and
   don't read credentials out of a helper; both were refused.
