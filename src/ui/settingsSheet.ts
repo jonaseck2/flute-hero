@@ -75,7 +75,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
       el('span', {}, el('span', { text: en.drumHeadphones }), el('small', { class: 'help', text: ` ${en.drumHeadphonesNote}` }))),
   ];
 
-  const featureRows = FEATURES.flatMap((f) => {
+  const featureRows = FEATURES.filter((f) => !f.parked).flatMap((f) => {
     const box = el('input', { type: 'checkbox', testid: `feature-${f.id}`, id: `feature-${f.id}`, checked: s.features[f.id] });
     box.addEventListener('change', () => {
       store.setSettings({ features: { [f.id]: box.checked } });

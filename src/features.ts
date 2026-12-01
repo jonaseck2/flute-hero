@@ -6,7 +6,8 @@ export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 
   | 'songEntry' | 'goals' | 'phrases' | 'transpose' | 'marchDrills' | 'concert' | 'fifeDrum'
   | 'progression' | 'easyVersion';
 
-export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean }[] = [
+/** parked: built but withdrawn. Always off, no settings row, whatever an old install stored. */
+export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean; parked?: true }[] = [
   { id: 'staff', ...en.features.staff, default: true },
   { id: 'legend', ...en.features.legend, default: true },
   { id: 'tone', ...en.features.tone, default: true },
@@ -23,8 +24,11 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'concert', ...en.features.concert, default: true },
   { id: 'fifeDrum', ...en.features.fifeDrum, default: false },
   { id: 'progression', ...en.features.progression, default: true },
-  { id: 'easyVersion', ...en.features.easyVersion, default: true },
+  // Parked 2026-12-01: folding dropped main notes and made The British Grenadiers unrecognisable.
+  { id: 'easyVersion', ...en.features.easyVersion, default: false, parked: true },
 ];
+
+const PARKED = new Set(FEATURES.filter((f) => f.parked).map((f) => f.id));
 
 export const FEATURE_IDS: FeatureId[] = FEATURES.map((f) => f.id);
 
@@ -33,6 +37,7 @@ export const defaultFeatures = (): Record<FeatureId, boolean> =>
 
 /** A feature switched off must not render at all. */
 export function isOn(store: Store, id: FeatureId): boolean {
+  if (PARKED.has(id)) return false;
   return store.getSettings().features[id];
 }
 
