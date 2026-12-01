@@ -193,9 +193,9 @@
 - `analyseFrame(..., exclude?: { midi: number; cents: 50 })`: frames whose detected pitch lies within ±50 cents of the sounding melody note are reported as silent for the player's tracker. The YIN search is narrowed to ±3 semitones around the expected harmony note.
 - `harmonyConfig.ts`: `SPEAKER_MELODY_DB` (the loudest level that passes, or `null` → headphones only), `SPEAKER_DELAYS_MS = [0, 40, 80]`.
 
-- [ ] Step 1: failing loop test. The virtual player renders part 2 from `harmonyParts(song, 2)` for 4 library songs. The melody is rendered in the `melodyVoice` timbre at −20, −10, −6 and 0 dB against the player, with delays 0, 40 and 80 ms. The mix runs through the real `analyseFrame` → `NoteTracker` → `PlayAlong` path. The test prints missed, extra and wrong per cell, and asserts that `SPEAKER_MELODY_DB` equals the loudest level with 0 missed and 0 wrong at every delay. Guard: the melody alone (player silent) scores 0 hits.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: tune against the table, and record the values tried in `harmonyConfig.ts`. Prove the test reaches the exclusion: remove `exclude` (copy first), confirm the melody-alone row scores hits, restore from the copy.
-- [ ] Step 5: `npm run gate` — exit 0. Commit `test: second harmony speaker gap table`.
+- [x] Step 1: failing loop test. The virtual player renders part 2 from `harmonyParts(song, 2)` for 4 library songs. The melody is rendered in the `melodyVoice` timbre at −20, −10, −6 and 0 dB against the player, with delays 0, 40 and 80 ms. The mix runs through the real `analyseFrame` → `NoteTracker` → `PlayAlong` path. The test prints missed, extra and wrong per cell, and asserts that `SPEAKER_MELODY_DB` equals the loudest level with 0 missed and 0 wrong at every delay. Guard: the melody alone (player silent) scores 0 hits.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: tune against the table, and record the values tried in `harmonyConfig.ts`. Prove the test reaches the exclusion: remove `exclude` (copy first), confirm the melody-alone row scores hits, restore from the copy.
+- [x] Step 5: `npm run gate` — exit 0. Commit `test: second harmony speaker gap table`.
 
 ### Task 11: Second harmony mode — learn a song's second part
 
