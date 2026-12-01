@@ -16,7 +16,8 @@ export class RunToneLog {
   private firsts: boolean[];
   private tone: (ToneSample | null)[];
 
-  constructor(private notes: Note[]) {
+  /** `shift` is the fit transposition of `notes`; stats are stored in original (stored-song) pitch. */
+  constructor(private notes: Note[], private shift = 0) {
     this.grades = notes.map(() => null);
     this.dts = notes.map(() => null);
     this.firsts = notes.map(() => true);
@@ -57,8 +58,8 @@ export class RunToneLog {
     return this.notes.map((n, i) => {
       const s = this.tone[i];
       return {
-        midi: n.midi,
-        prevMidi: i > 0 ? this.notes[i - 1]!.midi : null,
+        midi: n.midi - this.shift,
+        prevMidi: i > 0 ? this.notes[i - 1]!.midi - this.shift : null,
         grade: this.grades[i]!,
         cents: s ? s.cents : 0,
         wobble: s ? s.wobble : 0,

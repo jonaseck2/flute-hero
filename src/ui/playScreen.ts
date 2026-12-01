@@ -403,7 +403,7 @@ export function renderPlayScreen(
     phase = 'listening';
     listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
-    const s = playSong(active, tempo);
+    const s = playSong(active, tempo, inst.writtenOffset);
     synth = s;
     t0 = now() + SYNTH_LEAD_S;
     void s.done.then(() => {
@@ -431,7 +431,7 @@ export function renderPlayScreen(
     resetNotes();
     const tr = new NoteTracker({ range: inst.range });
     tracker = tr;
-    toneLog = new RunToneLog(active.notes);
+    toneLog = new RunToneLog(active.notes, fit.shift);
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
     combo = new Combo();
     score = 0;

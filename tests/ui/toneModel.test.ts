@@ -130,3 +130,14 @@ describe('RunToneLog firstTry', () => {
     expect(log.stats().map((s) => s.firstTry)).toEqual([false, true]);
   });
 });
+
+describe('RunToneLog stats pitch', () => {
+  it('stores stats in original pitch by subtracting the fit shift', () => {
+    const s = new RunToneLog(notes, 12).stats();
+    expect(s.map((x) => x.midi)).toEqual([55, 54, 54]);
+    expect(s.map((x) => x.prevMidi)).toEqual([null, 55, 54]);
+  });
+  it('shift defaults to 0', () => {
+    expect(new RunToneLog(notes).stats()[0]!.midi).toBe(67);
+  });
+});
