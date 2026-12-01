@@ -51,3 +51,7 @@ Each row: decision, why, cost if wrong. All were "my call, 2026-12-01, revisit" 
 - **Tasks 1 and 2 ran in parallel and share `DRUM_MASK_MS`** (ruling). Why: disjoint files, and the controller reconciles one constant. Cost: one merge.
 - **`getOutputTimestamp` already includes output latency** (ruling), so the mask time adds none to it. The fallback adds `outputLatency + baseLatency`. Cost if wrong: mask offset by one output latency. The phone test settles it.
 - **Cap 0.125 and default volume 0.6 x cap.** Why: 0.125 is the -10 dB pass level at 0 dB speaker loss. Cost if wrong: drums too quiet on a phone speaker, or too loud if speaker loss is below 0 dB. The kids test it.
+
+## Rejected: sheet scanning (2026-12-01)
+
+A local scanner for photos of school sheets was measured on 19 songs from the family's photos (docs/research/2026-12-01-sheet-scan-spike.md): 63 % pitch and 53 % length accuracy, 27 of 42 notes to fix per page; tapping the top suggestion did not help (63 % → 63 %). Typing in the editor, or recording the song on the recorder, is less work. oemer (236 MB, no result), homr (AGPL) and the research models (no browser build) were ruled out. Revisit when a second spike reaches 90 % pitch accuracy on clear single-staff photos (ideas: bar-sum rhythm, camera that waits for a sharp level staff). Code kept on branch `spike/sheet-scan`. The photos are copyrighted and never enter the repo.
