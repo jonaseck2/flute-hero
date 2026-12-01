@@ -58,12 +58,10 @@ test('(d) transpose +2, then Best key: back to as written', async ({ page }) => 
   const more = page.getByTestId('more');
   const open = async () => { if ((await more.getAttribute('open')) === null) await more.locator('summary').click(); };
   await open();
-  await page.getByTestId('transpose-up').click();
+  await page.getByTestId('key-2').click();
   await open();
-  await page.getByTestId('transpose-up').click();
   await expect(page.getByTestId('transpose-out')).toHaveText('+2 semitones');
-  await open();
-  await page.getByTestId('transpose-best').click();
+  await page.getByTestId('key-0').click();
   await open();
   await expect(page.getByTestId('transpose-out')).toHaveText('As written');
 });
@@ -139,7 +137,7 @@ test('(f) with the six goal features off none of their controls render', async (
   await expect(page.getByTestId('concert-start')).toHaveCount(0);
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
   await page.getByTestId('more').locator('summary').click();
-  await expect(page.getByTestId('transpose-up')).toHaveCount(0);
+  await expect(page.getByTestId('transpose-out')).toHaveCount(0);
   await page.goto('/#/play/york-fusiliers');
   await page.getByTestId('mode-playalong').click();
   await expect(page.getByTestId('march-click')).toHaveCount(0);

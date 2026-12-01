@@ -30,7 +30,7 @@ export class PlayAlong {
   private lastOnset: number | null = null;
   constructor(private song: Song, tempoFactor: number, opts?: PlayAlongOptions) {
     this.opts = opts ?? { perfectMs: 100, latencyMs: 0 };
-    this.factor = Math.min(1.2, Math.max(0.5, tempoFactor));
+    this.factor = Math.min(1.5, Math.max(0.5, tempoFactor));
     const n = song.notes.length;
     this.resolved = new Array(n).fill(false);
     this.missed = new Array(n).fill(false);

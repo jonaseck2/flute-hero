@@ -2,45 +2,38 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './base';
 import { fixture } from './fixture';
 
-// The key control in "More": up and down change the stored shift, Best key is disabled at the best key,
-// and the shift is stored under the song id so progress is shared across keys.
+// The key list in "More": one button per playable key with its range and half-thumb count. A pick stores the
+// shift under the song id (progress is shared across keys) and keeps "More" open.
 const openMore = async (page: Page) => {
   const more = page.getByTestId('more');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').click();
 };
 
-test('key control moves the song and stores the shift by song id', async ({ page }) => {
+test('tapping a key entry sets the shift, stores it by song id and keeps More open', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
   await openMore(page);
   await expect(page.getByTestId('transpose-out')).toHaveText('As written');
-  await expect(page.getByTestId('transpose-best')).toBeDisabled();
-  await page.getByTestId('transpose-up').click();
-  await openMore(page);
-  await page.getByTestId('transpose-up').click();
+  await expect(page.getByTestId('key-0')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('key-0')).toContainText('Best key');
+  await expect(page.getByTestId('key-2')).toContainText('half-thumb note');
+  await page.getByTestId('key-2').click();
+  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
   await expect(page.getByTestId('transpose-out')).toHaveText('+2 semitones');
-  await expect(page.getByTestId('transpose-best')).toBeEnabled();
+  await expect(page.getByTestId('key-2')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('key-0')).toHaveAttribute('aria-pressed', 'false');
   const stored = await page.evaluate((id) => JSON.parse(localStorage.getItem('flute-hero.v1')!).transposes[id], fixture.id);
   expect(stored).toBe(2);
-  await openMore(page);
-  await page.getByTestId('transpose-best').click();
-  await openMore(page);
+  await page.getByTestId('key-0').click();
   await expect(page.getByTestId('transpose-out')).toHaveText('As written');
+  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
 });
 
-test('the key row in More fits a 360 px screen', async ({ page }) => {
+test('the key list in More fits a 360 px screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
   await openMore(page);
-  await expect(page.getByTestId('transpose-best')).toBeVisible();
+  await expect(page.getByTestId('key-0')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-});
-
-test('a key change keeps "More" open, and the key controls are labelled buttons', async ({ page }) => {
-  await page.goto(`/#/play/${fixture.id}?mode=practice`);
-  await page.getByTestId('more').locator('summary').click();
-  await expect(page.getByTestId('transpose-up')).toHaveText('Higher');
-  await expect(page.getByTestId('transpose-down')).toHaveText('Lower');
-  await page.getByTestId('transpose-up').click();
-  await expect(page.getByTestId('transpose-out')).toHaveText('+1 semitone');
-  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
+  const box = await page.getByTestId('key-0').boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
 });

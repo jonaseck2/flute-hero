@@ -53,6 +53,9 @@ export interface Store {
   /** Key shift in semitones the user chose for a song (-12..12, 0 when unset). Progress is shared across keys. */
   getTranspose(songId: string): number;
   setTranspose(songId: string, k: number): void;
+  /** Average tempo factor (0.5-1.5) of the last Play along run on a song at a level, or null. Start tempo of the next Follow run. */
+  getPace(songId: string, l: Level): number | null;
+  setPace(songId: string, l: Level, factor: number): void;
   /** One flag per phrase of the song (see splitPhrases). Shared across keys. */
   getPhraseProgress(songId: string): boolean[];
   /** A learned phrase stays learned. */
@@ -166,6 +169,7 @@ type Data = {
   lastThemeUnlockWeek: string | null;
   noteStats: Record<string, NoteStat[][]>;
   transposes: Record<string, number>;
+  pace: Record<string, number>;
   phrases: Record<string, boolean[]>;
   phraseStreaks: Record<string, number>;
   goals: string[];
@@ -243,7 +247,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, pace: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
     players: [defaultMe()], togetherRuns: {},
   };
 }
@@ -308,6 +312,9 @@ function load(storage: Storage | null): Data {
     if (isObj(d.transposes)) {
       for (const [k, v] of Object.entries(d.transposes)) if (isNum(v) && Number.isInteger(v) && v !== 0 && Math.abs(v) <= MAX_TRANSPOSE) out.transposes[k] = v;
     }
+    if (isObj(d.pace)) {
+      for (const [k, v] of Object.entries(d.pace)) if (isNum(v) && v >= 0.5 && v <= 1.5) out.pace[k] = v;
+    }
     if (isObj(d.phrases)) {
       for (const [k, v] of Object.entries(d.phrases)) {
         if (Array.isArray(v) && v.length <= MAX_PHRASES) out.phrases[k] = v.map((x) => x === true);
@@ -358,6 +365,7 @@ export function createStore(storage: Storage | null): Store {
     deleteSong(id) {
       data.songs = data.songs.filter((x) => x.id !== id);
       delete data.transposes[id];
+      for (const k of Object.keys(data.pace)) if (k.startsWith(`${id}:`)) delete data.pace[k];
       data.goals = data.goals.filter((g) => g !== id);
       delete data.goalMilestones[id];
       delete data.phrases[id];
@@ -446,6 +454,12 @@ export function createStore(storage: Storage | null): Store {
       const v = Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, k));
       if (v === 0) delete data.transposes[songId];
       else data.transposes[songId] = v;
+      flush();
+    },
+    getPace: (songId, l) => data.pace[`${songId}:${l}`] ?? null,
+    setPace(songId, l, factor) {
+      if (!isNum(factor) || factor < 0.5 || factor > 1.5) return;
+      data.pace[`${songId}:${l}`] = factor;
       flush();
     },
     getPhraseProgress: (songId) => [...(data.phrases[songId] ?? [])],

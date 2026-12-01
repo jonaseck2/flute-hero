@@ -17,7 +17,7 @@ function fake(init?: string): Storage {
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
   'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'progression',
-  'easyVersion', 'playTogether', 'duetParts', 'secondHarmony'];
+  'easyVersion', 'playTogether', 'duetParts', 'secondHarmony', 'followTempo'];
 const OFF = new Set<FeatureId>(['fifeDrum', 'easyVersion', 'duetParts']);
 
 describe('features', () => {

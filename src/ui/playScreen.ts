@@ -9,6 +9,8 @@ import { drumsAudible } from '../audio/drumConfig';
 import { Practice } from '../game/practice';
 import { SILENCE_DB } from '../audio/pitch';
 import { PlayAlong } from '../game/playalong';
+import { SongClock } from '../game/songClock';
+import { RATE_MAX, RATE_MIN, runTempo } from '../game/followConfig';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { easyVersion } from '../game/easyVersion';
@@ -18,6 +20,7 @@ import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
 import { bestKey, effectiveSong, playableKeys, rangeOf, totalShift, userShift } from '../song/transpose';
+import { keyFacts } from '../song/keyFacts';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
@@ -116,22 +119,20 @@ export function renderPlayScreen(
     dispose();
     cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
   };
-  const keyBtn = (testid: string, label: string, text: string, to: () => number): HTMLButtonElement => {
-    const b = el('button', { type: 'button', class: 'btn ghost small key-btn', testid, 'aria-label': label, text });
-    b.addEventListener('click', () => setKey(to()));
-    return b;
-  };
   const bestK = keyFeature ? bestKey(storedSong, rangeOf(inst)) : null;
-  // Only keys whose fitted song lies inside the instrument range are offered; the buttons step between them.
+  // Only keys whose fitted song lies inside the instrument range are offered, one button each.
   const offered = keyFeature ? playableKeys(storedSong, inst) : [0];
-  const below = offered.filter((k) => k < keyShift).pop();
-  const above = offered.find((k) => k > keyShift);
-  const keyDown = keyBtn('transpose-down', en.keyDown, en.keyLower, () => below ?? keyShift);
-  const keyUp = keyBtn('transpose-up', en.keyUp, en.keyHigher, () => above ?? keyShift);
-  keyDown.disabled = below === undefined;
-  keyUp.disabled = above === undefined;
-  const keyBest = keyBtn('transpose-best', en.keyBestHint, en.keyBest, () => bestK ?? 0);
-  keyBest.disabled = bestK === null || bestK === keyShift;
+  const keyEntries = offered.map((k) => {
+    const f = keyFacts(storedSong, k, inst);
+    const b = el(
+      'button',
+      { type: 'button', class: 'key-pick', testid: `key-${k}`, 'aria-pressed': String(k === keyShift) },
+      el('span', { class: 'key-pick-text', text: en.keyPick(f.name, f.range, f.halfThumb) }),
+      k === bestK && el('span', { class: 'key-tag', text: en.keyBest, title: en.keyBestHint }),
+    );
+    b.addEventListener('click', () => setKey(k));
+    return b;
+  });
   const keyBox = keyFeature && el(
     'div',
     { role: 'group', 'aria-label': en.keyHeading },
@@ -139,10 +140,9 @@ export function renderPlayScreen(
       'div',
       { class: 'tempo' },
       el('span', { text: en.keyHeading, style: 'font-weight:650' }),
-      el('div', { class: 'key-btns' }, keyDown, keyUp),
       el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
     ),
-    keyBest,
+    el('div', { class: 'key-list' }, ...keyEntries),
   );
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
@@ -162,8 +162,24 @@ export function renderPlayScreen(
     store.setSettings({ marchClick: clickOn });
     clickBtn.setAttribute('aria-pressed', String(clickOn));
     clickState.textContent = clickOn ? en.marchClickOn : en.marchClickOff;
+    showFollow();
   });
   const clickRow = el('div', { class: 'march-click-row', hidden: true }, clickBtn, el('p', { class: 'more-note', text: en.marchClickInfo }));
+  // Follow me: Play along only. Drums and the march click are fixed in time, so they switch it off.
+  const followFeature = isOn(store, 'followTempo') && !drill && !loop;
+  let followOn = true;
+  const followBox = el('input', { type: 'checkbox', id: 'follow-tempo', testid: 'follow-tempo', checked: true });
+  followBox.checked = true;
+  const followNote = el('p', { class: 'more-note' });
+  const followRow = el('div', { class: 'follow-row', hidden: true }, el('label', { for: 'follow-tempo' }, followBox, el('span', { text: en.followMe })), followNote);
+  const fixedTime = (): boolean => (clickFeature && clickOn) || drumsAudible(isOn(store, 'fifeDrum'), store.getSettings().drumVolume, store.getSettings().headphones);
+  const showFollow = (): void => {
+    const fixed = fixedTime();
+    followBox.disabled = fixed;
+    followBox.checked = followOn && !fixed;
+    followNote.textContent = fixed ? en.followOffDrums : en.followMeInfo;
+  };
+  followBox.addEventListener('change', () => { followOn = followBox.checked; showFollow(); showTempo(); });
   // Play together: the picker is absent with the feature off, for drills and for loops.
   const modeRow = !loop && !drill ? el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong) : null;
   const togetherPicker = !loop && !drill
@@ -174,6 +190,7 @@ export function renderPlayScreen(
           if (modeRow) modeRow.hidden = !solo;
           modeInfo.hidden = !solo;
           clickRow.hidden = !solo || mode !== 'playalong';
+          followRow.hidden = !solo || mode !== 'playalong';
         },
         () => {
           if (phase !== 'idle' || store.getSettings().instrument === inst.id) return;
@@ -185,13 +202,20 @@ export function renderPlayScreen(
     : null;
   const best = el('p', { class: 'best' });
   const tempoOut = el('output', { class: 'tempo-out' });
-  const tempoIn = el('input', { type: 'range', min: 50, max: 120, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
+  const tempoIn = el('input', { type: 'range', min: RATE_MIN * 100, max: RATE_MAX * 100, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
   tempoOut.id = 'tempo-out';
+  /** The stored pace shows on the slider while it is untouched and Follow will start there. */
+  const shownTempo = (): number => {
+    const pace = mode === 'playalong' && followFeature && followOn && !fixedTime() && !tempoTouched ? store.getPace(song.id, level) : null;
+    return pace ?? tempo;
+  };
   const showTempo = (): void => {
-    tempoIn.value = String(Math.round(tempo * 100));
+    tempoIn.value = String(Math.round(shownTempo() * 100));
     tempoOut.textContent = `${tempoIn.value}%`;
   };
+  let tempoTouched = false;
   tempoIn.addEventListener('input', () => {
+    tempoTouched = true;
     tempo = Number(tempoIn.value) / 100;
     tempoOut.textContent = `${tempoIn.value}%`;
   });
@@ -229,6 +253,7 @@ export function renderPlayScreen(
           : modeRow,
     !loop && !drill && modeInfo,
     clickFeature && clickRow,
+    followFeature && followRow,
     more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
@@ -328,6 +353,10 @@ export function renderPlayScreen(
   let synth: { stop(): void } | null = null;
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
+  let songClock: SongClock | null = null;
+  let followActive = false;
+  let paceSum = 0;
+  let paceN = 0;
   const listenFlag = new ListenFlag();
   // Listen on this song before an Easy rebuild still counts: the rebuilt screen keeps the flag.
   if (listened) listenFlag.press();
@@ -413,6 +442,7 @@ export function renderPlayScreen(
     }
     level = l;
     tempo = LEVELS[l].tempo;
+    tempoTouched = false;
     showTempo();
     levelBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(LEVEL_ORDER[i] === l)));
     applyLook();
@@ -427,7 +457,11 @@ export function renderPlayScreen(
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
-    clickRow.hidden = m !== 'playalong' || (togetherPicker?.mode() ?? 'solo') !== 'solo';
+    const solo = (togetherPicker?.mode() ?? 'solo') === 'solo';
+    clickRow.hidden = m !== 'playalong' || !solo;
+    followRow.hidden = m !== 'playalong' || !solo;
+    showFollow();
+    showTempo();
     updateBest();
   }
   setLevel(level);
@@ -549,6 +583,9 @@ export function renderPlayScreen(
     phase = 'idle';
     practice = null;
     along = null;
+    followActive = false;
+    paceSum = 0;
+    paceN = 0;
     loopCount.reset();
     resetNotes();
     ds.pos = firstBeat - 1;
@@ -620,8 +657,16 @@ export function renderPlayScreen(
     } else {
       const latencyMs = store.getSettings().latencyMs;
       latencyS = latencyMs / 1000;
-      along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs });
-      t0 = now() + LEAD_BEATS / bps() - firstBeat / bps();
+      // The microphone delay is a wall-clock delay: it is removed from the wall time before the clock turns it into song time.
+      along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs: 0 });
+      // Follow starts at the last average tempo on this song and level (the slider, once touched, overrides it).
+      followActive = followFeature && followOn && !fixedTime();
+      const startRate = followActive ? (tempoTouched ? tempo : store.getPace(song.id, level) ?? tempo) : tempo;
+      songClock = new SongClock(active, tempo, startRate, followActive);
+      paceSum = 0;
+      paceN = 0;
+      stage.dataset.tempo = String(Math.round(songClock.rate() * 100));
+      t0 = now() + ((LEAD_BEATS - firstBeat) * 60) / (active.bpm * songClock.rate());
       if (clickFeature && clickOn) startClick();
       if (drumsOn) drums = startDrums({ song: active, tempo, startPerfS: t0, tier: () => combo.multiplier, volume: st.drumVolume, mask: drumMask });
       showScore();
@@ -662,8 +707,18 @@ export function renderPlayScreen(
 
   function onEvent(e: TrackEvent): void {
     let j: GradedJudgement | null = null;
+    let st = 0;
     if (practice) j = practice.onEvent(e);
-    else if (along) j = along.onEvent(e, e.t - t0);
+    else if (along && songClock) {
+      // Judge before pulling: the clock moves toward the note only after the onset is graded.
+      st = songClock.songTime(e.t - t0 - latencyS);
+      j = along.onEvent(e, st);
+      if (e.type === 'onset') {
+        songClock.onOnset(e.midi, e.t - t0 - latencyS);
+        paceSum += songClock.rate();
+        paceN++;
+      }
+    }
     if (e.type === 'release') toneLog?.onRelease();
     if (!j) {
       if (e.type === 'onset') toneLog?.onWrong();
@@ -673,7 +728,7 @@ export function renderPlayScreen(
     // A hit, or (Play along) the right pitch 250–400 ms off, resolves the note.
     const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
     if (resolved) {
-      const dtMs = along ? Math.round((e.t - t0 - latencyS - along.noteTime(j.index)) * 1000) : null;
+      const dtMs = along ? Math.round((st - along.noteTime(j.index)) * 1000) : null;
       toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry, e.type === 'onset' && e.slur === true);
       const faster = steps?.onHit(j.index, j.firstTry) ?? null;
       if (faster !== null) {
@@ -751,19 +806,24 @@ export function renderPlayScreen(
       return;
     }
     const result = engine.result();
-    const summary = along?.summary();
+    const rawSummary = along?.summary();
+    // PlayAlong judged latency-corrected time. Learning needs the dts before that correction.
+    const summary = rawSummary && { ...rawSummary, dts: rawSummary.dts.map((d) => d + latencyS * 1000) };
+    const followed = mode === 'playalong' && followActive;
+    const runT = runTempo(tempo, followed, paceSum, paceN);
     stopAll();
     // Evidence reads the song as played (key shift, fit, Easy fold), so `song`, never `fit.song` or `storedSong`.
     // A bar loop has fewer notes than the song and records nothing. The end screen shows a stamp only on the Path.
     const stamps = toneLog
       ? saveRunEvidence(store, {
         song, folded: !!easy, stats: toneLog.stats(mode), shift: statsShift(keyShift, fit.shift, !!drill),
-        meta: { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) },
+        meta: { mode, level, tempo: runT, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) },
       })
       : [];
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
-    if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });
+    if (followed && paceN > 0 && !drill && !loop) store.setPace(song.id, level, paceSum / paceN);
+    if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked || followed) });
     phase = 'idle';
     cancelAnimationFrame(raf);
     ro.disconnect();
@@ -774,7 +834,7 @@ export function renderPlayScreen(
       improvedBy,
       summary,
       level,
-      tempo,
+      tempo: runT,
       store,
       tone,
       stamps,
@@ -802,9 +862,13 @@ export function renderPlayScreen(
         waitIdx = practice.index;
         waitSince = t;
       }
-    } else if (phase === 'running' && along) {
-      const st = t - t0;
-      ds.pos = st * bps();
+    } else if (phase === 'running' && along && songClock) {
+      const wt = t - t0;
+      songClock.tick(wt);
+      const st = songClock.songTime(wt - latencyS);
+      ds.pos = songClock.beats(wt);
+      const tempoPct = String(Math.round(songClock.rate() * 100));
+      if (stage.dataset.tempo !== tempoPct) stage.dataset.tempo = tempoPct;
       const missed = along.tick(st - 0.1);
       for (const i of missed) {
         ds.status[i] = 'missed';
@@ -814,7 +878,7 @@ export function renderPlayScreen(
       if (missed.length) showScore();
       let next = -1;
       for (let i = 0; i < n; i++) {
-        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - latencyS - 0.35) {
+        if (ds.status[i] === 'pending' && along.noteTime(i) >= st - 0.35) {
           next = i;
           break;
         }

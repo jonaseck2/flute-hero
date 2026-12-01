@@ -30,7 +30,22 @@
 
 ## Tasks
 
-- [ ] **Task 1: `SongClock` and the follow rule.** `src/game/songClock.ts`: `class SongClock { constructor(nominalFactor: number, startFactor: number, follow: boolean); songTime(t: number): number; beats(t: number): number; onJudged(expectedSongTime: number, playedSongTime: number, beatsSinceLast: number): void; rate(): number }`. Constants go in `src/game/followConfig.ts`. Unit tests check: a constant early player raises the rate; a jittered on-tempo player keeps the rate within ±3 %; the step and rate caps hold; wrong notes and misses never move the rate.
-- [ ] **Task 2: closed loop.** `tests/loop/follow.loop.test.ts` as in Verification. `playOffline` gains an optional clock, so the harness and the screen use the same `SongClock`. Tune `followConfig.ts` against the printed table, and record the values tried in a comment.
-- [ ] **Task 3: the screen.** `playScreen.ts`: Play along reads song time and `ds.pos` from the clock. The tempo slider and the `PlayAlong` clamp go to 50–150. "Follow me" goes in "More", and the stage carries `data-tempo` (the current rate in %). Add the `followTempo` feature (default on), the `pace` store slice (additive, a malformed value loads as empty), and en.ts strings. Drums and march click force Follow off.
-- [ ] **Task 4: e2e, docs and close-out.** `e2e/follow.spec.ts`. In the `design-decisions` skill, the rulings above. In the `recorder-audio` skill, the loop table. Tracker: a human check that the kids play a known song faster than Hard and a new song slower than Easy. `npm run gate`, then run `close-out` in the same session as the merge (project-ops).
+- [x] **Task 1: `SongClock` and the follow rule.** `src/game/songClock.ts`: `class SongClock { constructor(nominalFactor: number, startFactor: number, follow: boolean); songTime(t: number): number; beats(t: number): number; onJudged(expectedSongTime: number, playedSongTime: number, beatsSinceLast: number): void; rate(): number }`. Constants go in `src/game/followConfig.ts`. Unit tests check: a constant early player raises the rate; a jittered on-tempo player keeps the rate within ±3 %; the step and rate caps hold; wrong notes and misses never move the rate.
+- [x] **Task 2: closed loop.** `tests/loop/follow.loop.test.ts` as in Verification. `playOffline` gains an optional clock, so the harness and the screen use the same `SongClock`. Tune `followConfig.ts` against the printed table, and record the values tried in a comment.
+- [x] **Task 3: the screen.** `playScreen.ts`: Play along reads song time and `ds.pos` from the clock. The tempo slider and the `PlayAlong` clamp go to 50–150. "Follow me" goes in "More", and the stage carries `data-tempo` (the current rate in %). Add the `followTempo` feature (default on), the `pace` store slice (additive, a malformed value loads as empty), and en.ts strings. Drums and march click force Follow off.
+- [x] **Task 5: key picker (parent, 2026-12-01).** In "More", the key control becomes a list of the playable keys (`playableKeys(storedSong, inst)`), one button per key. The selected key is the shift you get. Each button reads its key name and three facts computed from the fitted song: the range (lowest–highest written note, e.g. "F♯4–C6"), how many notes need the thumb half-hole (count notes whose `fingeringFor(midi, inst).thumb` is the half state), and the top note. Example: "G major · F♯4–C6 · 60 half-thumb notes". "Best key" stays as a tag on the best entry, not a separate button. The list replaces Lower/Higher. A change keeps "More" open (already on main). Unit test: the facts for Anthem-like input (a song spanning B3–F5 in C) in G = F♯4–C6, and in D = C♯4–G5, with half-thumb counts that match the fingering table. e2e: tapping a key entry sets `transpose-out` and keeps "More" open; the list fits 360 px.
+- [x] **Task 4: e2e, docs and close-out.** `e2e/follow.spec.ts`. In the `design-decisions` skill, the rulings above. In the `recorder-audio` skill, the loop table. Tracker: a human check that the kids play a known song faster than Hard and a new song slower than Easy. `npm run gate`, then run `close-out` in the same session as the merge (project-ops).
+
+
+## Close-out (2026-12-01)
+
+All tasks done. `E2E_PORT=4176 npm run gate` on `feat/play-along-follow` (main merged in), exit 0:
+
+```
+ Test Files  81 passed (81)
+      Tests  1202 passed | 2 skipped (1204)
+  64 passed (2.9m)
+```
+
+Closed loop and e2e numbers: `.claude/skills/recorder-audio/reference/follow-tempo.md`. Human check
+(kids play a known song faster than Hard and a new one slower than Easy) is in the tracker.

@@ -66,7 +66,7 @@ describe('PlayAlong', () => {
     expect(new PlayAlong(mk([60, 62]), 1).noteTime(1)).toBeCloseTo(1);
     expect(new PlayAlong(mk([60, 62]), 0.5).noteTime(1)).toBeCloseTo(2);
     expect(new PlayAlong(mk([60, 62]), 0.1).noteTime(1)).toBeCloseTo(2);
-    expect(new PlayAlong(mk([60, 62]), 9).noteTime(1)).toBeCloseTo(1 / 1.2);
+    expect(new PlayAlong(mk([60, 62]), 9).noteTime(1)).toBeCloseTo(1 / 1.5);
   });
   it('hit inside window, no event at 0.45 s late', () => {
     const a = new PlayAlong(mk([60, 62]), 1);

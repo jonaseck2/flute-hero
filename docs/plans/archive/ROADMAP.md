@@ -5,6 +5,7 @@ records — what shipped, and the verification evidence that it worked. Newest f
 
 <!-- close-out appends: - YYYY-MM-DD [<feature>](<file>.md) — one-line outcome -->
 
+- 2026-12-01 [Play along at the player's speed](2026-12-01-play-along-follow.md) — song follows the child 50–150 %, key picker with range and half-thumb counts
 - 2026-12-01 [The British Grenadiers (song) and a large dimmed fingering chart](2026-12-01-grenadiers-song-big-fingering.md) — The British Grenadiers (song) and a large dimmed fingering chart
 - 2026-12-01 [Path & Explorer](2026-12-01-progression.md) — skill map, stations, placement, challenge cards, ear mode
 - 2026-12-01 [Fife & drum](2026-12-01-fife-drum.md) — optional field drums with masked detection
