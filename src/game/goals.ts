@@ -8,12 +8,8 @@ export type Milestone = (typeof MILESTONES)[number];
 
 const STAR_MILESTONE: Record<Level, Milestone> = { easy: 'easy3', medium: 'medium3', hard: 'hard3' };
 
-/**
- * Which steps of the ladder a song has reached. A level step needs a stored run of 3 stars at that level
- * (a run below the level's tempo never counts, so Hard needs tempo 1). Phrase steps read the learned flags,
- * which never clear, and a 3-star run stays among the top runs, so a reached step stays reached.
- */
-export function milestones(store: Store, songId: string): Record<Milestone, boolean> {
+/** The steps the stored state shows right now. It can lose a step (an edited song gets more phrases, runs get pushed out). */
+function derive(store: Store, songId: string): Record<Milestone, boolean> {
   const out: Record<Milestone, boolean> = { phrase1: false, allPhrases: false, easy3: false, medium3: false, hard3: false };
   const learned = store.getPhraseProgress(songId);
   const song = store.listSongs().find((s) => s.id === songId);
@@ -23,6 +19,20 @@ export function milestones(store: Store, songId: string): Record<Milestone, bool
   for (const level of Object.keys(STAR_MILESTONE) as Level[]) {
     out[STAR_MILESTONE[level]] = store.getRuns(songId, level).some((r) => r.stars === 3 && r.tempo >= LEVELS[level].tempo - 1e-9);
   }
+  return out;
+}
+
+/**
+ * Which steps of the ladder a song has reached: the stored set joined with what the stored state shows now.
+ * A step first seen here is stored on this read (the song list reads it for each goal song every time it renders),
+ * so a reached step never reverts, whatever happens to the song or the top runs later.
+ */
+export function milestones(store: Store, songId: string): Record<Milestone, boolean> {
+  const d = derive(store, songId);
+  store.addMilestones(songId, MILESTONES.filter((k) => d[k]));
+  const kept = new Set(store.getMilestones(songId));
+  const out = { ...d };
+  for (const k of MILESTONES) out[k] = d[k] || kept.has(k);
   return out;
 }
 

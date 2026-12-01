@@ -135,7 +135,8 @@ export function pickWeakness(runs: NoteStat[][], opts: Omit<WeaknessOpts, 'prefe
   return best;
 }
 
-export type WeaknessOpts = { march?: boolean; bpm?: number; preferSongIds?: string[] };
+/** `perSong` gives one song's own march/bpm, overriding the shared ones (the drill screen picks with the song's own). */
+export type WeaknessOpts = { march?: boolean; bpm?: number; preferSongIds?: string[]; perSong?: (songId: string) => { march?: boolean; bpm?: number } };
 
 /**
  * The weakness to drill across several songs (run stats per song id). The highest evidence wins. On equal
@@ -149,7 +150,7 @@ export function pickWeaknessAcross(
   const prefer = new Set(opts.preferSongIds ?? []);
   let best: { songId: string; weakness: Weakness } | null = null;
   for (const [songId, runs] of Object.entries(bySong)) {
-    const weakness = pickWeakness(runs, opts);
+    const weakness = pickWeakness(runs, { ...opts, ...opts.perSong?.(songId) });
     if (!weakness) continue;
     const better = !best || weakness.evidence > best.weakness.evidence ||
       (weakness.evidence === best.weakness.evidence && prefer.has(songId) && !prefer.has(best.songId));

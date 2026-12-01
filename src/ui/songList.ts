@@ -3,13 +3,14 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
-import { playHref, entryHref, phrasesHref } from './router';
+import { playHref, entryHref, phrasesHref, drillHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
 import { weekProgress } from '../game/progress';
 import { bestMastery, weekRingView } from './listModel';
 import { isOn } from '../features';
+import { quickDrillSong } from '../game/quickDrill';
 import { openSettingsSheet } from './settingsSheet';
 import { localIsoDate } from './playModel';
 import { splitPhrases } from '../game/phrases';
@@ -102,6 +103,11 @@ function nextStepLine(store: Store, songs: Song[]): HTMLElement | null {
   return el('p', { class: 'next-goal', testid: 'next-goal-step', text: en.nextGoalStep(en.milestoneNames[next.milestone] ?? next.milestone, song.title) });
 }
 
+function quickDrillLink(store: Store): HTMLElement | null {
+  const id = quickDrillSong(store);
+  return id === null ? null : el('a', { class: 'btn ghost small quick-drill', testid: 'quick-drill', href: drillHref(id), text: en.quickDrill });
+}
+
 function row(song: Song, store: Store, root: HTMLElement, editable = false): HTMLElement {
   const goalsOn = isOn(store, 'goals');
   const isGoal = goalsOn && store.getGoals().includes(song.id);
@@ -159,6 +165,7 @@ export function renderSongList(root: HTMLElement, store: Store): void {
       ),
       isOn(store, 'weeklyGoal') && weekRing(store),
       goalSongs.length > 0 && nextStepLine(store, songs),
+      quickDrillLink(store),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
       goalSongs.length > 0 && el('h2', { text: en.goalsHeading }),
       goalSongs.length > 0 && el('ul', { class: 'songs goal-songs' }, ...goalSongs.map((s) => row(s, store, root, isOn(store, 'songEntry') && !builtIn.has(s.id)))),

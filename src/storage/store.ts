@@ -4,6 +4,7 @@ import { isValidSong } from '../song/validate';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
+import { MILESTONES } from '../game/goals';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -51,6 +52,9 @@ export interface Store {
   /** Goal songs (up to 3, in pin order). Ids of songs that no longer exist are dropped. */
   getGoals(): string[];
   setGoals(ids: string[]): void;
+  /** Goal milestones a song has reached. The set only grows (an edit or a pushed-out run never takes one back). */
+  getMilestones(songId: string): string[];
+  addMilestones(songId: string, ms: string[]): void;
   /** Keeps the highest mastery of a song per week (weekStartIso is a Monday). */
   recordWeekly(songId: string, weekStartIso: string, level: Level, mastery: number): void;
   /** Best mastery per week with the level it was reached at, oldest first. */
@@ -92,6 +96,7 @@ type Data = {
   phrases: Record<string, boolean[]>;
   phraseStreaks: Record<string, number>;
   goals: string[];
+  goalMilestones: Record<string, string[]>;
   weekly: Record<string, WeeklyEntry[]>;
 };
 
@@ -134,7 +139,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], weekly: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {},
   };
 }
 
@@ -207,6 +212,11 @@ function load(storage: Storage | null): Data {
       const known = new Set([...LIBRARY.map((x) => x.id), ...out.songs.map((x) => x.id)]);
       out.goals = cleanGoals(d.goals, known);
     }
+    if (isObj(d.goalMilestones)) {
+      for (const [k, v] of Object.entries(d.goalMilestones)) {
+        if (Array.isArray(v)) out.goalMilestones[k] = MILESTONES.filter((m) => v.includes(m));
+      }
+    }
     if (isObj(d.weekly)) {
       for (const [k, v] of Object.entries(d.weekly)) {
         if (Array.isArray(v)) out.weekly[k] = v.filter(isWeekly).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-MAX_WEEKS).map((w) => ({ week: w.week, level: w.level, mastery: w.mastery }));
@@ -233,6 +243,7 @@ export function createStore(storage: Storage | null): Store {
       data.songs = data.songs.filter((x) => x.id !== id);
       delete data.transposes[id];
       data.goals = data.goals.filter((g) => g !== id);
+      delete data.goalMilestones[id];
       flush();
     },
     getProgress: (songId, mode) => data.progress[`${songId}:${mode}`],
@@ -335,6 +346,14 @@ export function createStore(storage: Storage | null): Store {
     getGoals: () => [...data.goals],
     setGoals(ids) {
       data.goals = cleanGoals(ids, new Set(store.listSongs().map((x) => x.id)));
+      flush();
+    },
+    getMilestones: (songId) => [...(data.goalMilestones[songId] ?? [])],
+    addMilestones(songId, ms) {
+      const have = data.goalMilestones[songId] ?? [];
+      const next = MILESTONES.filter((m) => have.includes(m) || ms.includes(m));
+      if (next.length === have.length) return;
+      data.goalMilestones[songId] = [...next];
       flush();
     },
     recordWeekly(songId, weekStartIso, level, mastery) {
