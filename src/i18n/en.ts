@@ -132,6 +132,9 @@ export const en = {
     fifeDrum: { label: 'Fife & drum', help: 'Field drums in Play along. They grow with your combo and step down on a miss.' },
     progression: { label: 'Path and Explorer', help: 'A guided Path of stations, or an Explorer view of skills, built from what you play. Off: the song list only.' },
     easyVersion: { label: 'Easy version', help: 'On Easy, very short notes between the main beats fold away. Medium and Hard keep every note.' },
+    playTogether: { label: 'Play together', help: 'Two to six players share one song on one phone, taking turns or playing as a team. Off: solo play only.' },
+    duetParts: { label: 'Duet parts', help: 'Each player plays their own part of a song at the same time. Off: no Duet option.' },
+    secondHarmony: { label: 'Second harmony', help: 'Play a second voice while the app plays the melody, or train it by ear. Off: no harmony mode.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {

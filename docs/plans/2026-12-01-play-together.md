@@ -53,10 +53,10 @@
 - Store slice `togetherRuns: Record<string, Run[]>`, key `${songId}:${level}:${playerId}`, playerId `'team'` for Team. `recordTogetherRun(songId: string, level: Level, playerId: string, run: Run): { rank: number | null }` reuses `insertRun` and `TOP_N`. `getTogetherRuns(songId, level, playerId): Run[]`. It never touches `runs`, `mastery` or `weekly`.
 - `fitOctaves(song: Song, inst: Instrument): { song: Song; shift: number }` in `instruments.ts`: `fitSong` restricted to the instrument's shifts that are multiples of 12, so every player stays in the song's key.
 
-- [ ] Step 1: failing tests: both feature ids registered with the defaults above; `getPlayers()` on an empty store is the default; `setPlayers` with 8 entries keeps 6; `setPlayers` without `'me'` first restores it first; changing `settings.instrument` changes `getPlayers()[0].instrument`; a malformed `players` value (string, entries with an unknown instrument or hue 0) loads as the default; `recordTogetherRun` for `'p-abc123'` leaves `getRuns`, `getMastery` and `getWeekly` of the song unchanged; a v1 blob without the new slices loads unchanged; `fitOctaves` on a song with notes 60–64 for alto returns shift 12, never 7 or −5.
-- [ ] Step 2: run `npx vitest run tests/features.test.ts tests/storage` — FAIL.
-- [ ] Step 3: implement. Step 4: `npm run gate` — exit 0.
-- [ ] Step 5: Commit `feat: player list, together features and per-player run storage`.
+- [x] Step 1: failing tests: both feature ids registered with the defaults above; `getPlayers()` on an empty store is the default; `setPlayers` with 8 entries keeps 6; `setPlayers` without `'me'` first restores it first; changing `settings.instrument` changes `getPlayers()[0].instrument`; a malformed `players` value (string, entries with an unknown instrument or hue 0) loads as the default; `recordTogetherRun` for `'p-abc123'` leaves `getRuns`, `getMastery` and `getWeekly` of the song unchanged; a v1 blob without the new slices loads unchanged; `fitOctaves` on a song with notes 60–64 for alto returns shift 12, never 7 or −5.
+- [x] Step 2: run `npx vitest run tests/features.test.ts tests/storage` — FAIL.
+- [x] Step 3: implement. Step 4: `npm run gate` — exit 0.
+- [x] Step 5: Commit `feat: player list, together features and per-player run storage`.
 
 ### Task 2: Turn planner, `TurnsSession` and its closed loop
 

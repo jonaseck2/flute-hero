@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { defaultFeatures } from '../../src/features';
-import { createStore, DRUM_VOLUME_DEFAULT } from '../../src/storage/store';
+import { createStore, DRUM_VOLUME_DEFAULT, MAX_PLAYERS, PLAYER_HUES } from '../../src/storage/store';
 import { DRUM_VOLUME_CAP } from '../../src/audio/drumConfig';
 import { LIBRARY } from '../../src/library/songs';
 import { currentInstrument, isOn } from '../../src/features';
@@ -453,5 +453,93 @@ describe('persona and progression slice', () => {
     const s = createStore(null);
     s.getProgression().stamps[1] = '2026-12-01';
     expect(s.getProgression().stamps).toEqual({});
+  });
+});
+
+describe('players and together runs', () => {
+  const run = (score: number) => ({ score, stars: 2 as const, date: '2026-12-01', perfect: 1, great: 1, good: 1, tempo: 1 });
+  const guest = (id: string, instrument: 'soprano' | 'alto' | 'tenor' = 'soprano') => ({ id, initial: 'B', hue: PLAYER_HUES[1]!, instrument });
+
+  it('player hues lie within 35-299', () => {
+    expect(PLAYER_HUES.length).toBe(MAX_PLAYERS);
+    for (const h of PLAYER_HUES) { expect(h).toBeGreaterThanOrEqual(35); expect(h).toBeLessThanOrEqual(299); }
+  });
+  it('an empty store has the single default player', () => {
+    const s = createStore(null);
+    expect(s.getPlayers()).toEqual([{ id: 'me', initial: 'A', hue: PLAYER_HUES[0], instrument: 'soprano' }]);
+  });
+  it('setPlayers keeps at most 6 entries', () => {
+    const s = createStore(null);
+    s.setPlayers([s.getPlayers()[0]!, ...Array.from({ length: 7 }, (_, i) => guest(`p-${i}`))]);
+    expect(s.getPlayers().length).toBe(MAX_PLAYERS);
+  });
+  it('setPlayers without me first restores it first', () => {
+    const s = createStore(null);
+    s.setPlayers([guest('p-abc123'), guest('p-def456')]);
+    const ids = s.getPlayers().map((p) => p.id);
+    expect(ids[0]).toBe('me');
+    expect(ids).toContain('p-abc123');
+  });
+  it('player 1 follows settings.instrument', () => {
+    const s = createStore(null);
+    s.setSettings({ instrument: 'alto' });
+    expect(s.getPlayers()[0]!.instrument).toBe('alto');
+  });
+  it('reports every instrument as soprano when the instruments feature is off', () => {
+    const s = createStore(null);
+    s.setPlayers([s.getPlayers()[0]!, guest('p-abc123', 'alto')]);
+    s.setSettings({ instrument: 'alto', features: { instruments: false } });
+    expect(s.getPlayers().every((p) => p.instrument === 'soprano')).toBe(true);
+  });
+  it('malformed players load as the default', () => {
+    const bads: unknown[] = ['x', 7, [{ id: 'me', initial: 'A', hue: 100, instrument: 'kazoo' }],
+      [{ id: 'me', initial: 'A', hue: 0, instrument: 'soprano' }]];
+    for (const bad of bads) {
+      const st = fake();
+      st.setItem('flute-hero.v1', JSON.stringify({ players: bad }));
+      expect(createStore(st).getPlayers()).toEqual([{ id: 'me', initial: 'A', hue: PLAYER_HUES[0], instrument: 'soprano' }]);
+    }
+  });
+  it('players persist across a reload', () => {
+    const st = fake();
+    const s = createStore(st);
+    s.setPlayers([s.getPlayers()[0]!, guest('p-abc123', 'alto')]);
+    expect(createStore(st).getPlayers().map((p) => p.id)).toEqual(['me', 'p-abc123']);
+  });
+  it('a guest together run leaves solo runs, mastery and weekly unchanged', () => {
+    const s = createStore(null);
+    const r = s.recordTogetherRun('grenadiers', 'easy', 'p-abc123', run(500));
+    expect(r.rank).toBe(1);
+    expect(s.getTogetherRuns('grenadiers', 'easy', 'p-abc123').length).toBe(1);
+    expect(s.getTogetherRuns('grenadiers', 'easy', 'p-other')).toEqual([]);
+    expect(s.getRuns('grenadiers', 'easy')).toEqual([]);
+    expect(s.getMastery('grenadiers', 'easy')).toBe(0);
+    expect(s.getWeekly('grenadiers')).toEqual([]);
+  });
+  it('together runs keep the top N, sorted, and persist', () => {
+    const st = fake();
+    const s = createStore(st);
+    for (let i = 0; i < 12; i++) s.recordTogetherRun('a', 'easy', 'team', run(i * 10));
+    const top = s.getTogetherRuns('a', 'easy', 'team');
+    expect(top.length).toBeLessThanOrEqual(10);
+    expect(top[0]!.score).toBe(110);
+    expect(createStore(st).getTogetherRuns('a', 'easy', 'team')).toEqual(top);
+  });
+  it('a malformed togetherRuns slice loads as empty, a good entry survives', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ togetherRuns: { 'a:easy:team': [run(5), { score: 'x' }], 'b:easy:team': 'no' } }));
+    const s = createStore(st);
+    expect(s.getTogetherRuns('a', 'easy', 'team').length).toBe(1);
+    expect(s.getTogetherRuns('b', 'easy', 'team')).toEqual([]);
+    st.setItem('flute-hero.v1', JSON.stringify({ togetherRuns: 5 }));
+    expect(createStore(st).getTogetherRuns('a', 'easy', 'team')).toEqual([]);
+  });
+  it('a v1 blob without the new slices loads unchanged', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ songs: [song('mine', 5)] }));
+    const s = createStore(st);
+    expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
+    expect(s.getPlayers().length).toBe(1);
+    expect(s.getTogetherRuns('mine', 'easy', 'team')).toEqual([]);
   });
 });

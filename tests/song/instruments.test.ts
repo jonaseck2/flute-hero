@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/library/songs';
 import { BAROQUE, ALTO } from '../../src/song/fingering';
-import { applyShift, fitSong, foldIntoStoreRange, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
+import { applyShift, fitOctaves, fitSong, foldIntoStoreRange, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
 import { makeDrill, type WeaknessInput } from '../../src/game/drills';
 import { isValidSong } from '../../src/song/validate';
 import type { Song } from '../../src/song/types';
@@ -109,5 +109,22 @@ describe('foldIntoStoreRange', () => {
   it('leaves an in-range song untouched', () => {
     const s = song([60, 72, 86]);
     expect(foldIntoStoreRange(s)).toBe(s);
+  });
+});
+
+describe('fitOctaves', () => {
+  it('moves an alto only by whole octaves, never by 7 or -5', () => {
+    const r = fitOctaves(song([60, 61, 62, 63, 64]), INSTRUMENTS.alto);
+    expect(r.shift).toBe(12);
+    expect(r.song.notes.map((n) => n.midi)).toEqual([72, 73, 74, 75, 76]);
+  });
+  it('keeps the key: shift is a multiple of 12 and keySig is unchanged', () => {
+    const r = fitOctaves(song([60, 62], 2), INSTRUMENTS.alto);
+    expect(r.shift % 12).toBe(0);
+    expect(r.song.keySig).toBe(2);
+  });
+  it('where fitSong picks 7, fitOctaves stays in the key at 0', () => {
+    expect(fitSong(song([58, 84]), INSTRUMENTS.alto).shift).toBe(7);
+    expect(fitOctaves(song([58, 84]), INSTRUMENTS.alto).shift).toBe(0);
   });
 });

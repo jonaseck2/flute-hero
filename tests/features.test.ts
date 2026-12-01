@@ -17,18 +17,19 @@ function fake(init?: string): Storage {
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
   'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'progression',
-  'easyVersion'];
+  'easyVersion', 'playTogether', 'duetParts', 'secondHarmony'];
+const OFF = new Set<FeatureId>(['fifeDrum', 'easyVersion', 'duetParts']);
 
 describe('features', () => {
-  it('registers the ids, all on by default except fifeDrum and the parked easyVersion, each with label and help', () => {
+  it('registers the ids, all on by default except fifeDrum, duetParts and the parked easyVersion, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
-      expect(f.default).toBe(f.id !== 'fifeDrum' && f.id !== 'easyVersion');
+      expect(f.default).toBe(!OFF.has(f.id));
       expect(f.label.length).toBeGreaterThan(0);
       expect(f.help.length).toBeGreaterThan(0);
     }
     const s = createStore(null);
-    for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum' && id !== 'easyVersion');
+    for (const id of IDS) expect(isOn(s, id)).toBe(!OFF.has(id));
   });
 
   it('a parked feature stays off even when an old install stored it on', () => {
@@ -60,7 +61,7 @@ describe('features', () => {
   it('malformed features on load fall back to defaults', () => {
     for (const bad of ['"x"', '[1]', '7', 'null', '{"staff":"no","tone":0,"zzz":false}']) {
       const s = createStore(fake(`{"settings":{"staff":true,"latencyMs":0,"features":${bad}}}`));
-      for (const id of IDS) expect(isOn(s, id)).toBe(id !== 'fifeDrum' && id !== 'easyVersion');
+      for (const id of IDS) expect(isOn(s, id)).toBe(!OFF.has(id));
     }
     const s = createStore(fake('{"settings":{"staff":true,"latencyMs":0,"features":{"tone":false,"drills":"x"}}}'));
     expect(isOn(s, 'tone')).toBe(false);

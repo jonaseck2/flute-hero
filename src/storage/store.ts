@@ -18,6 +18,10 @@ import {
   weekStart, type Run, type Goal,
 } from '../game/progress';
 
+export type Player = { id: string; initial: string; hue: number; instrument: InstrumentId };
+export const MAX_PLAYERS = 6;
+/** Six hues in 35-299, never red. */
+export const PLAYER_HUES: number[] = [210, 150, 40, 280, 180, 70];
 export type ProgressEntry = { best: Result; last: Result; plays: number };
 export interface Store {
   persistent: boolean;
@@ -75,6 +79,13 @@ export interface Store {
    * the instrument in use is not the soprano (the map follows soprano fingering).
    */
   recordSkillRun(song: Song, stats: NoteStat[], meta: RunMeta): void;
+  /** 1 to MAX_PLAYERS players. `players[0].id` is 'me' and its instrument is `settings.instrument`. */
+  getPlayers(): Player[];
+  /** Keeps 'me' first, caps at MAX_PLAYERS, drops invalid entries. */
+  setPlayers(players: Player[]): void;
+  /** Together runs per song, level and player ('team' for Team). Never touches solo runs, mastery or weekly. */
+  recordTogetherRun(songId: string, l: Level, playerId: string, run: Run): { rank: number | null };
+  getTogetherRuns(songId: string, l: Level, playerId: string): Run[];
 }
 export type WeeklyEntry = { week: string; level: Level; mastery: number };
 function isValidGoal(g: unknown): g is Goal {
@@ -161,6 +172,9 @@ type Data = {
   goalMilestones: Record<string, string[]>;
   weekly: Record<string, WeeklyEntry[]>;
   progression: Progression;
+  /** Guests and player 1's colour and initial. Player 1's instrument is settings.instrument. */
+  players: Player[];
+  togetherRuns: Record<string, Run[]>;
 };
 
 const MAX_PHRASES = 200;
@@ -200,11 +214,28 @@ function mergeFeatures(into: Record<FeatureId, boolean>, from: unknown): void {
   for (const id of FEATURE_IDS) if (typeof from[id] === 'boolean') into[id] = from[id] as boolean;
 }
 
+const defaultMe = (): Player => ({ id: 'me', initial: 'A', hue: PLAYER_HUES[0]!, instrument: 'soprano' });
+const isPlayer = (p: unknown): p is Player =>
+  isObj(p) && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 16 && !UNSAFE_KEYS.has(p.id) &&
+  typeof p.initial === 'string' && [...p.initial].length >= 1 && [...p.initial].length <= 2 &&
+  isNum(p.hue) && p.hue >= 35 && p.hue <= 299 && isInstrumentId(p.instrument);
+/** A malformed list loads as the default. Any bad entry spoils the whole list. 'me' is first and unique, ids are unique, at most MAX_PLAYERS. */
+function cleanPlayers(v: unknown): Player[] {
+  if (!Array.isArray(v) || !v.every(isPlayer)) return [defaultMe()];
+  const list = v as Player[];
+  const me = list.find((p) => p.id === 'me') ?? defaultMe();
+  const seen = new Set<string>(['me']);
+  const rest: Player[] = [];
+  for (const p of list) if (!seen.has(p.id)) { seen.add(p.id); rest.push({ ...p }); }
+  return [{ ...me }, ...rest].slice(0, MAX_PLAYERS);
+}
+
 function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
     settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
+    players: [defaultMe()], togetherRuns: {},
   };
 }
 
@@ -291,6 +322,12 @@ function load(storage: Storage | null): Data {
       }
     }
     out.progression = cleanProgression(d.progression);
+    out.players = cleanPlayers(d.players);
+    if (isObj(d.togetherRuns)) {
+      for (const [k, v] of Object.entries(d.togetherRuns)) {
+        if (!UNSAFE_KEYS.has(k) && Array.isArray(v)) out.togetherRuns[k] = v.filter(isRun).sort((a, b) => b.score - a.score).slice(0, TOP_N);
+      }
+    }
     return out;
   } catch {
     return emptyData();
@@ -453,6 +490,23 @@ export function createStore(storage: Storage | null): Store {
       data.progression = cleanProgression(next);
       flush();
     },
+    getPlayers() {
+      const { instrument, features } = data.settings;
+      const soprano = !features.instruments;
+      return data.players.map((p, i) => ({ ...p, instrument: soprano ? 'soprano' : i === 0 ? instrument : p.instrument }));
+    },
+    setPlayers(players) {
+      data.players = cleanPlayers(Array.isArray(players) ? players : null);
+      flush();
+    },
+    recordTogetherRun(songId, l, playerId, run) {
+      const k = `${songId}:${l}:${playerId}`;
+      const { top, rank } = insertRun(data.togetherRuns[k] ?? [], run);
+      data.togetherRuns[k] = top;
+      flush();
+      return { rank };
+    },
+    getTogetherRuns: (songId, l, playerId) => [...(data.togetherRuns[`${songId}:${l}:${playerId}`] ?? [])],
     recordSkillRun(song, stats, meta) {
       const { features, instrument } = data.settings;
       if (!features.progression || (features.instruments && instrument !== 'soprano')) return;

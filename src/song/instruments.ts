@@ -51,6 +51,11 @@ export function fitSong(song: Song, inst: Instrument): { song: Song; shift: numb
   return { song: applyShift(song, best), shift: best };
 }
 
+/** `fitSong` limited to whole-octave shifts, so every player stays in the song's key. */
+export function fitOctaves(song: Song, inst: Instrument): { song: Song; shift: number } {
+  return fitSong(song, { ...inst, shifts: inst.shifts.filter((s) => s % 12 === 0) });
+}
+
 /** Transposes by a given shift, the key signature moving with it by 7 sharps per semitone. Pure. */
 export function applyShift(song: Song, shift: number): Song {
   if (shift === 0) return song;
