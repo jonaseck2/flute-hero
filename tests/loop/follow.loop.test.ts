@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { LIBRARY } from '../../src/library/songs';
+import type { Song } from '../../src/song/types';
+import { LEVELS } from '../../src/game/levels';
+import { SongClock } from '../../src/game/songClock';
+import { renderPerformance, type PerformanceOpts } from '../helpers/virtualPlayer';
+import { playOffline } from '../helpers/playOffline';
+
+// Play along follows the player's speed (2026-12-01): a child plays a known song faster than Hard's
+// 100 % and a new song slower than Easy's 70 %. The virtual player plays through the real
+// RunToneLog / PlayAlong path with a SongClock in the loop, always starting from the Easy tempo.
+const IDS = ['jingle-bells', 'oh-susanna', 'skye-boat-song'];
+const START = LEVELS.easy.tempo;
+const NOTES = 40;
+
+/** The clock with (time, rate) recorded after every onset. */
+class TracedClock extends SongClock {
+  trace: [number, number][] = [];
+  override onOnset(midi: number, t: number): void {
+    super.onOnset(midi, t);
+    this.trace.push([t, this.rate()]);
+  }
+}
+
+const CASES: { name: string; opts: PerformanceOpts; player: (t: number) => number; after: number }[] = [
+  { name: 'slow 0.55', opts: { tempo: 0.55, jitterMs: 25, tongueAll: true, seed: 1 }, player: () => 0.55, after: 8 },
+  { name: 'fast 1.3', opts: { tempo: 1.3, jitterMs: 25, tongueAll: true, seed: 2 }, player: () => 1.3, after: 8 },
+  { name: 'fast 1.45', opts: { tempo: 1.45, jitterMs: 25, tongueAll: true, seed: 3 }, player: () => 1.45, after: 12 },
+  { name: 'drift 1.0', opts: { tempo: 1, driftPct: 5, driftPeriodS: 12, jitterMs: 25, tongueAll: true, seed: 4 }, player: (t) => 1 / (1 + 0.05 * Math.sin((2 * Math.PI * t) / 12)), after: 8 },
+];
+
+function run(song: Song, c: (typeof CASES)[number], follow: boolean) {
+  const take: Song = { ...song, notes: song.notes.slice(0, NOTES) };
+  const audio = renderPerformance(take, { ...c.opts, sampleRate: 48000 });
+  const clock = new TracedClock(take, START, START, follow);
+  const out = playOffline(take, audio, 48000, 'playalong', 'easy', clock);
+  const tail = clock.trace.slice(c.after);
+  const errs = tail.map(([t, r]) => r / c.player(t) - 1);
+  const mean = errs.reduce((a, b) => a + b, 0) / errs.length;
+  return { ...out, mean: Math.abs(mean), max: Math.max(...errs.map(Math.abs)), rate: clock.rate() };
+}
+
+describe('closed loop: the song clock follows the virtual player', () => {
+  for (const id of IDS) {
+    for (const c of CASES) {
+      it(`${id}, ${c.name}`, () => {
+        const song = LIBRARY.find((s) => s.id === id) as Song;
+        const r = run(song, c, true);
+        console.log(`${id.padEnd(20)} ${c.name.padEnd(10)} rate error after note ${String(c.after).padStart(2)}: mean ${(r.mean * 100).toFixed(1).padStart(4)} % max ${(r.max * 100).toFixed(1).padStart(4)} %  final ${r.rate.toFixed(2)}  stars ${r.stars}  wrong ${r.wrong}  firstTry ${r.result.firstTry}/${r.result.total}`);
+        expect(r.mean, 'mean clock rate vs player').toBeLessThanOrEqual(0.05);
+        expect(r.max, 'worst clock rate vs player').toBeLessThanOrEqual(0.1);
+        expect(r.stars).toBeGreaterThanOrEqual(2);
+        expect(r.wrong).toBe(0);
+      });
+    }
+  }
+  it('guard: with Follow off the fast 1.3 case falls below 2 stars', () => {
+    const song = LIBRARY.find((s) => s.id === IDS[0]) as Song;
+    const r = run(song, CASES[1]!, false);
+    console.log(`guard follow off, ${IDS[0]}, 1.3: stars ${r.stars}  wrong ${r.wrong}`);
+    expect(r.stars).toBeLessThan(2);
+  });
+});
