@@ -15,6 +15,7 @@ import { starRow } from './stars';
 import { holdWakeLock } from './wakeLock';
 import { localIsoDate } from './playModel';
 import { secondPart, type HarmonyOutput } from './harmonySetup';
+import { melodyExclude } from '../harmony/exclude';
 
 const newDraw = (n: number): DrawState => ({
   pos: -LEAD_BEATS, status: new Array(n).fill('pending'), changedAt: new Array(n).fill(0),
@@ -83,13 +84,6 @@ export function renderLadderScreen(
   window.addEventListener('hashchange', dispose);
   stopBtn.addEventListener('click', () => { dispose(); location.hash = '#/'; });
 
-  /** The melody note sounding at the microphone at frame time `t`. No `expect`: any harmony is allowed, only the melody itself is excluded. */
-  function heardMelody(t: number): { midi: number; cents: 50 } | undefined {
-    const beat = (t - 1024 / 48000 - latencyS - t0) * bps;
-    const n = song.notes.find((x) => beat >= x.beat && beat < x.beat + Math.max(0.08 * bps, x.beats * 0.9));
-    return n ? { midi: n.midi, cents: 50 } : undefined;
-  }
-
   function finish(): void {
     running = false;
     const endT = (now() - t0 - latencyS);
@@ -101,7 +95,8 @@ export function renderLadderScreen(
     const opened = LADDER[step.n] && !stepUnlocked(before, step.n + 1) && stepUnlocked(store.getProgression(), step.n + 1);
     const stars = sum.stars === 0 ? null : sum.stars;
     if (stars !== null) {
-      store.recordTogetherRun(song.id, level, 'harmony', {
+      // One run list per step (harmony-H1 .. harmony-H4): a ladder run never ranks against the lanes mode ('harmony').
+      store.recordTogetherRun(song.id, level, `harmony-${step.id}`, {
         score: sum.hits * 100, stars, date, perfect: 0, great: 0, good: sum.hits, tempo,
       });
     }
@@ -157,7 +152,8 @@ export function renderLadderScreen(
       const level01 = output === 'speaker' && SPEAKER_MELODY_DB !== null ? 10 ** (SPEAKER_MELODY_DB / 20) : 1;
       melody = playMelody(shifted, tempo, inst.writtenOffset, { level: level01, timbre: 'triangle-soft' });
       t0 = now() + MELODY_LEAD_S + lead / bps;
-      mic.setExclude(heardMelody);
+      // Only the phone speaker reaches the microphone. No `expect`: any harmony is allowed, only the melody is excluded.
+      if (output === 'speaker') mic.setExclude((t) => melodyExclude(song, null, t, t0, bps, latencyS));
       const tracker = new NoteTracker({ range: inst.range });
       running = true;
       unsub = mic.frames((f) => {

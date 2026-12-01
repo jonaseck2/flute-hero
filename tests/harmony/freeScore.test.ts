@@ -4,6 +4,8 @@ import { FreeSession, LADDER, ladderLanes, stepUnlocked, recordLadderRun } from 
 import { harmonyParts } from '../../src/duet/harmony';
 import { LIBRARY } from '../../src/library/songs';
 import { createStore } from '../../src/storage/store';
+import { SKILLS } from '../../src/progress/skills';
+import { known } from '../../src/progress/evidence';
 import type { Song } from '../../src/song/types';
 
 describe('freeScore', () => {
@@ -11,9 +13,30 @@ describe('freeScore', () => {
   it.each([[3], [4], [7], [8], [9], [12], [24]])('%i semitones below the melody is a hit', (d) => {
     expect(freeScore(m, m - d, [])).toBe('hit');
   });
-  it('a third, sixth or octave above is a hit too', () => {
+  it('a third, fifth or sixth above is a hit too', () => {
     expect(freeScore(70, 74, [])).toBe('hit');
-    expect(freeScore(70, 82, [])).toBe('hit');
+    expect(freeScore(70, 77, [])).toBe('hit');
+    expect(freeScore(70, 79, [])).toBe('hit');
+  });
+  it('signed interval: a fifth above is a hit, a fourth above is none, the melody an octave up is none even as a chord tone', () => {
+    expect(freeScore(72, 79, [])).toBe('hit');
+    expect(freeScore(72, 77, [])).toBe('none');
+    expect(freeScore(72, 84, [])).toBe('none');
+    expect(freeScore(72, 84, [0, 4, 7])).toBe('none');
+    expect(freeScore(72, 60, [0, 4, 7])).toBe('hit');
+  });
+  it('the melody copied an octave up over a song scores under 10 % hits', () => {
+    const melody = song('jingle-bells');
+    const s = new FreeSession(melody, 1);
+    const spb = 60 / melody.bpm;
+    melody.notes.forEach((n) => {
+      const o = n.beat * spb;
+      const r = o + n.beats * spb * 0.9;
+      s.onEvent({ type: 'onset', t: o, midi: n.midi + 12 }, o);
+      s.onEvent({ type: 'release', t: r }, r);
+    });
+    const sum = s.summary(1000);
+    expect(sum.hits / sum.total).toBeLessThan(0.1);
   });
   it('a semitone or tritone is a clash, never a hit', () => {
     for (const d of [1, 6, 11, 13]) expect(freeScore(m, m - d, [])).toBe('clash');
@@ -67,6 +90,20 @@ describe('ladder', () => {
     const r = s.summary(100).results;
     expect(r[0]).toBe('clash');
     expect(r.slice(1)).toEqual(['hit', 'hit', 'hit']);
+  });
+  it('the setup panel follows the skill map: a step is open exactly when its node has every prerequisite known', () => {
+    const store = createStore(null);
+    const check = (): void => {
+      const p = store.getProgression();
+      for (const st of LADDER) {
+        const needs = SKILLS.find((s) => s.id === st.id)!.needs;
+        expect(stepUnlocked(p, st.n), st.id).toBe(needs.every((n) => known(p, n)));
+      }
+    };
+    check();
+    recordLadderRun(store, LADDER[0]!, new Array(20).fill(true), '2026-12-01');
+    recordLadderRun(store, LADDER[0]!, new Array(20).fill(true), '2026-12-02');
+    check();
   });
   it('steps open in order on mastery, and a run writes evidence to its node', () => {
     const store = createStore(null);

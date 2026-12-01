@@ -226,7 +226,7 @@ describe('known and gaps', () => {
     expect(known(prog({ evidence: { N1: { recent: '1', n: 1, days: [], masteredAt: '2026-12-01' } } }), 'N1')).toBe(true);
   });
   it('a gap has every prerequisite known, is not known and is not ignored', () => {
-    expect(gaps(prog())).toEqual(['N1', 'R1', 'P1']);
+    expect(gaps(prog())).toEqual(['N1', 'R1', 'P1', 'H1']); // H1 is open always, as the ladder's step 1
     const g = gaps(prog({ credited: { N1: 'song', R1: 'song' } }));
     expect(g).toContain('N2');
     expect(g).toContain('N4');

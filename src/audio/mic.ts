@@ -38,11 +38,14 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
 
   const tick = (): void => {
     if (closed) return;
-    an.getFloatTimeDomainData(buf);
     const now = performance.now() / 1000;
-    const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined, exclude?.(now));
+    // Duet listens to buffers only: without a frame subscriber the YIN analysis is skipped.
+    if (subs.size > 0) {
+      an.getFloatTimeDomainData(buf);
+      const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined, exclude?.(now));
+      subs.forEach((cb) => cb(f));
+    }
     mask?.prune(performance.now() / 1000 - 1);
-    subs.forEach((cb) => cb(f));
     if (wide && wideBuf && bufSubs.size > 0) {
       wide.getFloatTimeDomainData(wideBuf);
       bufSubs.forEach((cb) => cb(wideBuf!, ctx.sampleRate, now));

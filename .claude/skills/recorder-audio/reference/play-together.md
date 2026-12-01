@@ -19,4 +19,14 @@ octave fold), `src/duet/*` (DuetJudge on 4096-sample buffers, harmonyParts, Duet
   exclusion the melody alone scores 24/24 as the player. −15/−12 dB not probed.
 - Free harmony (`tests/loop/harmony.free.loop.test.ts`): thirds below + 20 % sixths 72/72; all-semitone
   0/72; melody copied 0/24 per song; silence 0.
+- Final-review fixes (2026-12-01): `melodyExclude` (`src/harmony/exclude.ts`) excludes every melody pitch
+  sounding in [t − C − L − 0.25 s, t − C], and sets `expect` at the player time t − C − L. With the old
+  single-note exclusion a silent player scored 1 hit at stored latency 0 and true delay 150 ms. Latency rows:
+  150 ms 0 missed; 350 ms 0 missed (2 missed with `expect` at t − C). Exclusion runs only with output = speaker.
+- `harmonyParts(song, n, insts)`: parts are checked in sounding pitch after fitOctaves, and with insts a
+  second at any pitch is avoided too. DuetJudge hears a silent part a semitone or whole tone from a played
+  part (above 400 Hz, where `isCollision` does not apply) as present. Tenor, soprano, alto, soprano, player 4
+  silent (jingle-bells, var-tupp-ar-dod, uti-grona-lunden, nu-tandas-tusen-juleljus): written check 49/49,
+  63/64, 46/46, 25/28 hits; sounding collisions only 46/49, 34/64, 40/46, 12/28; with seconds 0 hits.
+- freeScore is signed: above the melody only {3, 4, 7, 8, 9} mod 12 scores. The melody an octave up scores none.
 - Not covered by synthesis: real children, real phone speakers and rooms, real recorders together.

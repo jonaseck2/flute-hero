@@ -6,16 +6,19 @@ export type FreeResult = 'hit' | 'clash' | 'none';
 const pc = (m: number): number => ((m % 12) + 12) % 12;
 
 /**
- * Scores one played pitch against the sounding melody pitch (written MIDI both).
- * Clash: a semitone or tritone (mod 12). Hit: a third, fifth or sixth, or an octave or more, below or above,
- * or any chord tone of the phrase's implied chord. Everything else (a unison, a second, a fourth, a seventh) is `none`.
+ * Scores one played pitch against the sounding melody pitch (written MIDI both), on the signed interval.
+ * Clash: a semitone or tritone (mod 12). Below the melody, a hit is (melody - played) mod 12 in {0, 3, 4, 7, 8, 9}:
+ * a third, fifth or sixth, or an octave or more below. Above the melody, a hit is (played - melody) mod 12 in
+ * {3, 4, 7, 8, 9}. A unison, or the melody's own pitch class above it (an octave up), is `none`, also as a chord tone:
+ * a copy of the melody never scores. Any other note scores when it is a chord tone of the phrase's implied chord.
  * `chordTones` are MIDI pitches or pitch classes.
  */
 export function freeScore(melodyMidi: number, playedMidi: number, chordTones: number[] = []): FreeResult {
   const d = pc(melodyMidi - playedMidi);
   if (d === 1 || d === 11 || d === 6) return 'clash';
-  if (melodyMidi === playedMidi) return 'none';
-  if ([3, 4, 7, 8, 9, 0].includes(d)) return 'hit';
+  if (playedMidi >= melodyMidi && d === 0) return 'none';
+  const up = pc(playedMidi - melodyMidi);
+  if (playedMidi < melodyMidi ? [0, 3, 4, 7, 8, 9].includes(d) : [3, 4, 7, 8, 9].includes(up)) return 'hit';
   return chordTones.some((c) => pc(c) === pc(playedMidi)) ? 'hit' : 'none';
 }
 

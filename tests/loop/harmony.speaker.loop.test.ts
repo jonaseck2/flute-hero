@@ -5,7 +5,8 @@ import { LEVELS } from '../../src/game/levels';
 import { PlayAlong } from '../../src/game/playalong';
 import { NoteTracker } from '../../src/audio/tracker';
 import { rmsDb } from '../../src/audio/pitch';
-import type { Exclude } from '../../src/audio/analyse';
+import { melodyExclude } from '../../src/harmony/exclude';
+import { FreeSession } from '../../src/harmony/ladder';
 import { SOPRANO } from '../../src/song/instruments';
 import type { Song } from '../../src/song/types';
 import { melodyWaveform } from '../../src/harmony/melodyVoice';
@@ -38,44 +39,54 @@ const activeDb = (a: Float32Array): number => {
   return 10 * Math.log10(loud.reduce((x, y) => x + y, 0) / loud.length);
 };
 
-/** Note of `song` sounding at `t` (audio seconds), at the nominal score timing (the app knows the score, not the player's jitter). */
-function noteAt(song: Song, t: number): number | undefined {
-  const spb = 60 / (song.bpm * TEMPO);
-  return song.notes.find((n) => {
-    const s = LEAD_S + n.beat * spb;
-    return t >= s && t < s + Math.max(0.08, n.beats * spb * 0.9);
-  })?.midi;
-}
-
 type Cell = { missed: number; wrong: number; extra: number; hits: number; notes: number };
 
-/** Mixes the voices, runs the pipeline. `playerOn` false = melody alone. `judged` 'melody' scores the mix against the melody itself, the case where only `exclude` keeps the speaker from being a hit. */
-function run(song: Song, melodyDb: number, delayMs: number, playerOn: boolean, judged: 'part2' | 'melody' = 'part2'): Cell {
+/** Options of one run. `storedMs` is the latency the app has stored, `delayMs` the true delay of the speaker and of the player. */
+type RunOpts = { delayMs: number; storedMs?: number; playerOn?: boolean; judged?: 'part2' | 'melody' | 'free' };
+
+/** `a` moved `ms` later, same length. */
+const late = (a: Float32Array, ms: number): Float32Array => {
+  const n = Math.round((ms / 1000) * SR);
+  const out = new Float32Array(a.length);
+  out.set(a.subarray(0, a.length - n), n);
+  return out;
+};
+
+/**
+ * Mixes the voices, runs the pipeline with the app's own exclusion (melodyExclude). The melody and the player are both
+ * `delayMs` late. `judged` 'melody' scores the mix against the melody itself (only `exclude` keeps the speaker from being
+ * a hit), 'free' scores it with FreeSession as the ear ladder does (no `expect`).
+ */
+function run(song: Song, melodyDb: number, o: RunOpts): Cell {
+  const { delayMs, storedMs = delayMs, playerOn = true, judged = 'part2' } = o;
   const parts = harmonyParts(song, 2);
   const p2 = parts[1]!;
   const player = renderPerformance(p2, { tempo: TEMPO, jitterMs: 20, centsOffset: 8, harmonics: [1, 0.25, 0.08], seed: 5, sampleRate: SR });
   const playerDb = activeDb(player);
   const melody = melodyWaveform(song, TEMPO, OFF, SR, { amp: 0.3, leadS: LEAD_S, delayMs });
   const gain = 10 ** ((playerDb + melodyDb - activeDb(melody)) / 20);
-  const mix = mixParts([playerOn ? player : new Float32Array(player.length), melody.map((v) => v * gain)]);
-  const centre = 2048 / 2 / SR;
-  const exclude = (t: number): Exclude | undefined => {
-        const heard = noteAt(song, t - centre - delayMs / 1000);
-        const expect = judged === 'part2' ? noteAt(p2, t - centre) : undefined;
-        return heard === undefined ? undefined : { midi: heard, cents: 50, expect };
-  };
+  const mix = mixParts([playerOn ? late(player, delayMs) : new Float32Array(player.length), melody.map((v) => v * gain)]);
+  const bps = (song.bpm * TEMPO) / 60;
+  const L = storedMs / 1000;
+  const exclude = (t: number) => melodyExclude(song, judged === 'part2' ? p2 : null, t, LEAD_S, bps, L);
   const frames = runOffline(mix, SR, 800, SOPRANO, undefined, exclude);
   const tracker = new NoteTracker({ range: SOPRANO.range });
+  if (judged === 'free') {
+    const session = new FreeSession(song, TEMPO);
+    for (const f of frames) for (const e of tracker.push(f)) session.onEvent(e, e.t - LEAD_S - L);
+    const sum = session.summary(mix.length / SR - LEAD_S - L);
+    return { hits: sum.hits, missed: sum.results.filter((r) => r === 'missed').length, wrong: sum.results.filter((r) => r === 'clash').length, extra: 0, notes: sum.total };
+  }
   const engine = new PlayAlong(judged === 'part2' ? p2 : song, TEMPO, { perfectMs: LEVELS.easy.perfectMs, latencyMs: 0 });
   let wrong = 0;
   let extra = 0;
   for (const f of frames) {
     for (const e of tracker.push(f)) {
-      const j = engine.onEvent(e, e.t - LEAD_S);
+      const j = engine.onEvent(e, e.t - LEAD_S - L);
       if (!j) { if (e.type === 'onset') extra++; continue; }
       if (j.kind === 'wrong') wrong++;
     }
-    engine.tick(f.t - LEAD_S);
+    engine.tick(f.t - LEAD_S - L);
   }
   const grades = engine.summary().grades;
   const hits = grades.filter((g) => g !== null).length;
@@ -91,7 +102,7 @@ describe('second harmony: speaker gap table', () => {
       it(`melody ${db} dB, delay ${delay} ms`, { timeout: 60_000 }, () => {
         const c: Cell = { hits: 0, missed: 0, wrong: 0, extra: 0, notes: 0 };
         for (const id of IDS) {
-          const r = run(take(id), db, delay, true);
+          const r = run(take(id), db, { delayMs: delay });
           for (const k of Object.keys(c) as (keyof Cell)[]) c[k] += r[k];
         }
         table.push({ db, delay, c });
@@ -105,13 +116,39 @@ describe('second harmony: speaker gap table', () => {
       for (const delay of SPEAKER_DELAYS_MS) {
         for (const id of IDS) {
           for (const judged of ['part2', 'melody'] as const) {
-            const r = run(take(id), db, delay, false, judged);
+            const r = run(take(id), db, { delayMs: delay, playerOn: false, judged });
             expect(r.hits, `${id} ${db} dB ${delay} ms judged ${judged}`).toBe(0);
           }
         }
       }
     }
   }, 120_000);
+
+  for (const L of [150, 350]) {
+    it(`latency: player and speaker ${L} ms late, stored latency ${L} ms: 0 missed, 0 wrong at SPEAKER_MELODY_DB`, { timeout: 60_000 }, () => {
+      const c: Cell = { hits: 0, missed: 0, wrong: 0, extra: 0, notes: 0 };
+      for (const id of IDS) {
+        const r = run(take(id), SPEAKER_MELODY_DB ?? -20, { delayMs: L });
+        for (const k of Object.keys(c) as (keyof Cell)[]) c[k] += r[k];
+      }
+      console.log(`latency ${L} ms stored ${L} ms: notes ${c.notes} missed ${c.missed} wrong ${c.wrong} extra ${c.extra}`);
+      expect(c.missed).toBe(0);
+      expect(c.wrong).toBe(0);
+    });
+  }
+
+  it('guard: stored latency 0, true delay 80 and 150 ms, player silent: 0 hits in the lanes and on the ear ladder', { timeout: 120_000 }, () => {
+    for (const db of SPEAKER_LEVELS_DB) {
+      for (const delay of [80, 150]) {
+        for (const id of IDS) {
+          for (const judged of ['part2', 'melody', 'free'] as const) {
+            const r = run(take(id), db, { delayMs: delay, storedMs: 0, playerOn: false, judged });
+            expect(r.hits, `${id} ${db} dB true ${delay} ms stored 0 judged ${judged}`).toBe(0);
+          }
+        }
+      }
+    }
+  });
 
   afterAll(() => {
     const pass = (db: number): boolean => table.filter((r) => r.db === db).every((r) => r.c.missed === 0 && r.c.wrong === 0);

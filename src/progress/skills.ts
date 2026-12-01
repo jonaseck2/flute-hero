@@ -44,7 +44,7 @@ export const SKILLS: Skill[] = [
   { id: 'E1', label: 'Echo a phrase', needs: ['N1'] },
   { id: 'E2', label: 'Sight-read', needs: ['N1'] },
   // Second harmony by ear (src/harmony/ladder.ts). Scored by freeScore, not by note stats, so evidence.ts has no occurrence rule for them.
-  { id: 'H1', label: 'Harmony: hear it', needs: ['E1'] },
+  { id: 'H1', label: 'Harmony: hear it', needs: [] }, // Open always, as the ladder's step 1 (stepUnlocked).
   { id: 'H2', label: 'Harmony: hold a third', needs: ['H1'] },
   { id: 'H3', label: 'Harmony: parallel thirds', needs: ['H2'] },
   { id: 'H4', label: 'Harmony: free', needs: ['H3'] },

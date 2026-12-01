@@ -549,6 +549,14 @@ describe('players and together runs', () => {
     expect(Object.keys((createStore(st) as unknown as { getTogetherRuns: (a: string, b: string, c: string) => unknown[] }).getTogetherRuns('a', 'easy', 'team'))).toHaveLength(1);
     expect(createStore(st).getTogetherRuns('junk' as never, 'easy', 'team')).toEqual([]);
   });
+  it('ladder runs persist under harmony-H1 .. harmony-H4, apart from the lanes mode (harmony)', () => {
+    const st = fake();
+    const s = createStore(st);
+    s.recordTogetherRun('a', 'easy', 'harmony-H1', run(10));
+    s.recordTogetherRun('a', 'easy', 'harmony', run(20));
+    expect(createStore(st).getTogetherRuns('a', 'easy', 'harmony-H1').map((r) => r.score)).toEqual([10]);
+    expect(createStore(st).getTogetherRuns('a', 'easy', 'harmony').map((r) => r.score)).toEqual([20]);
+  });
   it('together runs keep the top N, sorted, and persist', () => {
     const st = fake();
     const s = createStore(st);

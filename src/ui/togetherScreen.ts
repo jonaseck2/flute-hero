@@ -57,7 +57,8 @@ export function renderTogetherScreen(
   const bpb = (song.timeSig[0] * 4) / song.timeSig[1];
   const bps = (song.bpm * tempo) / 60;
   const plan: TurnsPlan | null = isTurns ? turnsPlan(song, players.length, tempo) : null;
-  const duetParts = isDuet ? harmonyParts(song, players.length).slice(0, players.length) : null;
+  // Parts are made for the players' instruments, so no two collide in sounding pitch as DuetJudge hears them.
+  const duetParts = isDuet ? harmonyParts(song, players.length, insts).slice(0, players.length) : null;
   const duetFitted = duetParts ? duetParts.map((p, i) => fitOctaves(p, insts[i]!).song) : null;
   const teamSong = isTurns || isDuet ? null : fitOctaves(song, insts[0]!).song;
   const playSongOf = plan?.song ?? duetFitted?.[0] ?? teamSong!;

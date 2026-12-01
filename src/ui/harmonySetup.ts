@@ -4,7 +4,7 @@ import { LEAD_BEATS } from '../song/constants';
 import { fitOctaves, type Instrument } from '../song/instruments';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { NoteTracker } from '../audio/tracker';
-import type { Exclude } from '../audio/analyse';
+import { melodyExclude } from '../harmony/exclude';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { PlayAlong, type RunSummary } from '../game/playalong';
 import { LEVELS, type Level } from '../game/levels';
@@ -20,9 +20,6 @@ import { holdWakeLock } from './wakeLock';
 import { localIsoDate } from './playModel';
 
 export type HarmonyOutput = 'headphones' | 'speaker';
-
-/** Where a half-window of the 2048-sample analyser puts the audible instant, in seconds (about 1024 samples at 48 kHz). */
-const CENTRE_S = 1024 / 48000;
 
 /** Part 2 as the player's recorder plays it (octave-fitted). Part 1 is `song` itself. */
 export function secondPart(song: Song, inst: Instrument): Song {
@@ -146,16 +143,6 @@ export function renderHarmonyScreen(
     comboOut.textContent = `×${combo.multiplier}`;
   }
 
-  /** The melody note sounding at the microphone at frame time `t`: the speaker's delay is the stored output latency. */
-  function heardMelody(t: number): Exclude | undefined {
-    const beat = (t - CENTRE_S - latencyS - t0) * bps;
-    const n = song.notes.find((x) => beat >= x.beat && beat < x.beat + Math.max(0.08 * bps, x.beats * 0.9));
-    if (!n) return undefined;
-    const own = (t - CENTRE_S - t0) * bps;
-    const mine = part2.notes.find((x) => own >= x.beat && own < x.beat + Math.max(0.08 * bps, x.beats * 0.9));
-    return { midi: n.midi, cents: 50, expect: mine?.midi };
-  }
-
   function finish(): void {
     running = false;
     const summary: RunSummary = along!.summary();
@@ -224,7 +211,8 @@ export function renderHarmonyScreen(
       const level01 = output === 'speaker' && SPEAKER_MELODY_DB !== null ? 10 ** (SPEAKER_MELODY_DB / 20) : 1;
       melody = playMelody(shifted, tempo, inst.writtenOffset, { level: level01, timbre: 'triangle-soft' });
       t0 = now() + MELODY_LEAD_S + lead / bps;
-      mic.setExclude(heardMelody);
+      // Only the phone speaker reaches the microphone. With headphones nothing is excluded.
+      if (output === 'speaker') mic.setExclude((t) => melodyExclude(song, part2, t, t0, bps, latencyS));
       along = new PlayAlong(part2, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs: 0 });
       const tracker = new NoteTracker({ range: inst.range });
       running = true;

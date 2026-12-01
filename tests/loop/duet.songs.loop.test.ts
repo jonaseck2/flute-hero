@@ -29,8 +29,8 @@ const COUNTS = Array.from({ length: Math.max(2, DUET_MAX_PARTS) - 1 }, (_, i) =>
 const rows: string[] = [];
 const scaled = (a: Float32Array, db: number): Float32Array => a.map((v) => v * 10 ** (db / 20));
 
-/** parts[p] is played by seats[p]; `quiet` is the part index played 6 dB down (null: none). */
-function run(parts: Song[], seats: Seat[], quiet: number | null): { r: DuetRun; fitted: Song[]; insts: Instrument[] } {
+/** parts[p] is played by seats[p]; `quiet` is the part index played 6 dB down (null: none), `silent` a part not played at all. */
+function run(parts: Song[], seats: Seat[], quiet: number | null, silent: number | null = null): { r: DuetRun; fitted: Song[]; insts: Instrument[] } {
   const insts = seats.map((x) => INSTRUMENTS[x.id]);
   const fitted = parts.map((p, i) => fitOctaves(p, insts[i]!).song);
   const audio = mixParts(
@@ -38,6 +38,7 @@ function run(parts: Song[], seats: Seat[], quiet: number | null): { r: DuetRun; 
       const a = renderPerformance(fitted[p]!, {
         tempo: TEMPO, instrument: x.id, harmonics: TIMBRES[x.timbre], jitterMs: 20, centsOffset: ((p * 7) % 11 - 5), seed: 11 + p,
       });
+      if (p === silent) return new Float32Array(a.length);
       return p === quiet ? scaled(a, QUIET_DB) : a;
     }),
   );
@@ -57,7 +58,8 @@ describe('duet: closed loop on songs', () => {
     for (const n of COUNTS) {
       for (const quiet of [0, n - 1]) {
         it(`${id}, ${n} parts, part ${quiet + 1} at ${QUIET_DB} dB`, () => {
-          const parts = harmonyParts(song(id), n);
+          // As togetherScreen: the parts are made for the players' instruments.
+          const parts = harmonyParts(song(id), n, SEATS[n]!.map((x) => INSTRUMENTS[x.id]));
           const { r, fitted, insts } = run(parts, SEATS[n]!, quiet);
           r.summaries.forEach((sm, p) => {
             let nonColl = 0, nonCollHit = 0;
@@ -76,6 +78,21 @@ describe('duet: closed loop on songs', () => {
         });
       }
     }
+  }
+
+  // Mixed instruments: tenor, soprano, alto, soprano. With parts checked in written pitch these songs have 46-63 sounding
+  // collisions each (2803 over the library), where DuetJudge credits a silent player by the collision rule.
+  const MIXED: Seat[] = [{ id: 'tenor', timbre: 'tenor' }, { id: 'soprano', timbre: 'sopranoA' }, { id: 'alto', timbre: 'alto' }, { id: 'soprano', timbre: 'sopranoB' }];
+  for (const id of ['jingle-bells', 'var-tupp-ar-dod', 'uti-grona-lunden', 'nu-tandas-tusen-juleljus']) {
+    it(`mixed instruments: ${id}, 4 parts (tenor, soprano, alto, soprano), player 4 silent: 0 hits, every note missed`, () => {
+      const parts = harmonyParts(song(id), 4, MIXED.map((x) => INSTRUMENTS[x.id]));
+      const { r } = run(parts, MIXED, null, 3);
+      const hits = r.judgements.filter((x) => x.part === 3 && (x.j.kind === 'hit' || x.j.kind === 'close')).length;
+      const missed = r.missed.filter((m) => m.part === 3).length;
+      rows.push(`${id.padEnd(17)} 4p mixed, p4 silent | p4 notes=${r.summaries[3]!.total} hits=${hits} missed=${missed}`);
+      expect(hits, 'silent player credited').toBe(0);
+      expect(missed).toBe(r.summaries[3]!.total);
+    });
   }
 
   for (const id of SONGS) {

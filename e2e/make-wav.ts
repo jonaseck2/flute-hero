@@ -92,7 +92,8 @@ padded.set(pcm, Math.round(padS * RATE));
   })));
   writeFileSync(`test-results/fixtures/${testSong.id}-team.wav`, wav(padWith(teamMix, testSong.notes[0]?.beat ?? 0)));
   // Duet (project 'duet'): two parts from harmonyParts, soprano and alto, the alto 6 dB down, both at tempo 100 %.
-  const duetParts = harmonyParts(testSong, 2);
+  // The app makes the parts for the players' instruments: both e2e players are soprano (the default).
+  const duetParts = harmonyParts(testSong, 2, [INSTRUMENTS.soprano, INSTRUMENTS.soprano]);
   const duetSeats = [{ inst: 'soprano', timbre: 'sopranoA', db: 0 }, { inst: 'alto', timbre: 'alto', db: -6 }] as const;
   const duetMix = mixParts(duetSeats.map((x, p) => {
     const a = renderPerformance(fitOctaves(duetParts[p]!, INSTRUMENTS[x.inst]).song, {

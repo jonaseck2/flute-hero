@@ -13,12 +13,12 @@ export function resolveInstrument(inst: InstrumentAt, t: number): Instrument {
 }
 
 /**
- * The app's own melody note, in written pitch. Frames whose detected pitch is within `cents` of `midi` are
+ * The app's own melody notes, in written pitch. Frames whose detected pitch is within `cents` of any `midi` are
  * reported as silent. `expect` (the written harmony note the player should play) narrows the YIN search to
  * 3 semitones around it, so the melody, a third or sixth away, is mostly outside the search.
  */
 export interface Exclude {
-  midi: number;
+  midi: number[];
   cents: 50;
   expect?: number;
 }
@@ -48,7 +48,7 @@ export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, i
     if (r) {
       ({ midi, cents } = freqToWritten(r.freq, inst.writtenOffset));
       clarity = r.clarity;
-      if (exclude && Math.abs((midi! + cents / 100 - exclude.midi) * 100) <= exclude.cents) {
+      if (exclude && exclude.midi.some((m) => Math.abs((midi! + cents / 100 - m) * 100) <= exclude.cents)) {
         return { t, db: SILENCE_DB - 20, midi: null, cents: 0, clarity: 0, masked: mask?.covers(t) ?? false };
       }
     }
