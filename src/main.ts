@@ -9,6 +9,7 @@ import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
 import { renderPhraseScreen } from './ui/phraseScreen';
 import { renderEntryScreen } from './ui/entryScreen';
+import { renderEarScreen } from './ui/earScreen';
 import { renderConcertScreen } from './ui/concertScreen';
 import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
@@ -78,6 +79,11 @@ function render(): void {
       else cleanup = renderEntryScreen(root, store, song);
       break;
     }
+    case 'ear':
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'progression')) renderSongList(root, store);
+      else cleanup = renderEarScreen(root, store);
+      break;
     case 'record':
       cleanup = renderRecordScreen(root, store);
       break;

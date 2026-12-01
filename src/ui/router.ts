@@ -5,6 +5,7 @@ export type Route =
   | { name: 'list' }
   | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
+  | { name: 'ear' }
   | { name: 'drill'; id: string }
   | { name: 'entry'; id?: string }
   | { name: 'phrases'; id: string }
@@ -23,6 +24,7 @@ export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h.startsWith('song=')) return { name: 'shared', data: h.slice(5) };
   if (h === '/record') return { name: 'record' };
+  if (h === '/ear') return { name: 'ear' };
   if (h === '/entry') return { name: 'entry' };
   const e = /^\/entry\/([^?]+)$/.exec(h);
   if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
@@ -77,3 +79,6 @@ export function concertHref(id: string, play?: string): string {
   const base = `#/concert/${encodeURIComponent(id)}`;
   return play ? `${base}?play=${encodeURIComponent(play)}` : base;
 }
+
+/** Ear mode: echo items. */
+export const earHref = (): string => '#/ear';
