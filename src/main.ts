@@ -6,6 +6,8 @@ import { renderPlayScreen } from './ui/playScreen';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
+import { renderEntryScreen } from './ui/entryScreen';
+import { LIBRARY } from './library/songs';
 import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
 import { isOn } from './features';
@@ -41,6 +43,22 @@ function render(): void {
     case 'drill':
       cleanup = renderDrillScreen(root, store, r.id);
       break;
+    case 'entry': {
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!isOn(store, 'songEntry')) {
+        renderSongList(root, store);
+        break;
+      }
+      if (r.id === undefined) {
+        cleanup = renderEntryScreen(root, store);
+        break;
+      }
+      // Only a private song can be edited; library songs stay as they are.
+      const song = LIBRARY.some((s) => s.id === r.id) ? undefined : store.listSongs().find((s) => s.id === r.id);
+      if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
+      else cleanup = renderEntryScreen(root, store, song);
+      break;
+    }
     case 'record':
       cleanup = renderRecordScreen(root, store);
       break;

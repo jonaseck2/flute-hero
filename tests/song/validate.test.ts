@@ -30,6 +30,13 @@ describe('isValidSong', () => {
     ['timeSig 5/4', { ...good, timeSig: [5, 4] }],
     ['keySig 8', { ...good, keySig: 8 }],
     ['keySig 1.5', { ...good, keySig: 1.5 }],
+    ['origin unknown', { ...good, origin: 'tape' }],
+    ['origin number', { ...good, origin: 1 }],
   ];
+  it('accepts a song without origin (old songs) and every listed origin', () => {
+    expect('origin' in good).toBe(false);
+    expect(isValidSong(good)).toBe(true);
+    for (const origin of ['mic', 'editor', 'midi', 'musicxml']) expect(isValidSong({ ...good, origin }), origin).toBe(true);
+  });
   for (const [name, v] of bad) it(`rejects ${name}`, () => expect(isValidSong(v)).toBe(false));
 });

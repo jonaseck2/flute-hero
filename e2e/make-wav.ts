@@ -6,7 +6,11 @@ import { INSTRUMENTS, fitSong } from '../src/song/instruments';
 
 const RATE = 48000;
 
-export const testSong = LIBRARY.reduce((a, b) => (b.notes.length < a.notes.length ? b : a));
+// Pinned by id: new library songs must not change the e2e fixture (it was the shortest song on 2026-12-01).
+export const TEST_SONG_ID = 'nu-tandas-tusen-juleljus';
+const pinned = LIBRARY.find((s) => s.id === TEST_SONG_ID);
+if (!pinned) throw new Error(`e2e test song ${TEST_SONG_ID} is not in the library`);
+export const testSong = pinned;
 
 /** Clean virtual performance of testSong: 1.5 s lead, 2.5 s tail, 25 ms -10 dB tongued-repeat dips. */
 export function render(centsOffset = 0): { pcm: Int16Array; seconds: number } {

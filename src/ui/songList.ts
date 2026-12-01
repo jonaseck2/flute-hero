@@ -3,7 +3,7 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
-import { playHref } from './router';
+import { playHref, entryHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
@@ -108,6 +108,7 @@ export function renderSongList(root: HTMLElement, store: Store): void {
         { class: 'list-head' },
         el('h1', { class: 'brand', text: en.appName }),
         el('span', { class: 'head-actions' }, settingsBtn(store, root),
+          isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
       isOn(store, 'weeklyGoal') && weekRing(store),

@@ -358,3 +358,26 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .air-body .loop-done { padding: 8px 0 0; }
 
 .transposed { margin: 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 15px; font-weight: 650; justify-self: start; }
+
+/* Note-entry editor. 27 keys in 7 columns: 47 px wide at 360 px. */
+.list-head { flex-wrap: wrap; row-gap: 8px; }
+.entry-staff { height: 120px; border-radius: 10px; background: var(--surface-hi); overflow: hidden; }
+.entry-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.len-btn {
+  min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 17px; cursor: pointer; touch-action: manipulation;
+}
+.len-btn[aria-pressed='true'] { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.len-btn:disabled { opacity: 0.45; cursor: default; }
+.entry-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.entry-key {
+  min-height: 48px; padding: 0; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 650;
+  background: hsl(var(--hue), 80%, 64%); color: #0f1330; cursor: pointer; touch-action: manipulation;
+}
+.entry-key:active { transform: scale(0.95); }
+.entry-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rec-body input[type='number'] {
+  min-height: 48px; min-width: 0; width: 100%; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.entry-meta select { min-width: 0; width: 100%; }

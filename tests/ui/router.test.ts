@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRoute, playHref, loopHref } from '../../src/ui/router';
+import { parseRoute, playHref, loopHref, entryHref } from '../../src/ui/router';
 
 describe('play route', () => {
   it('keeps the v1 shape', () => {
@@ -15,5 +15,14 @@ describe('play route', () => {
   it('ignores a bad bar range', () => {
     expect(parseRoute('#/play/abc?bars=9-4')).not.toHaveProperty('bars');
     expect(parseRoute('#/play/abc?bars=x')).not.toHaveProperty('bars');
+  });
+});
+
+describe('entry route', () => {
+  it('parses a new song and an edit of a private song', () => {
+    expect(parseRoute('#/entry')).toEqual({ name: 'entry' });
+    expect(parseRoute('#/entry/x')).toEqual({ name: 'entry', id: 'x' });
+    expect(parseRoute(entryHref('a b'))).toEqual({ name: 'entry', id: 'a b' });
+    expect(entryHref()).toBe('#/entry');
   });
 });
