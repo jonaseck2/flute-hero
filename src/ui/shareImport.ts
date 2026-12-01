@@ -5,6 +5,8 @@ import { playSong } from '../audio/synth';
 import { en } from '../i18n/en';
 import { el, backLink, showToast } from './dom';
 import { noteStrip } from './songList';
+import { foldIntoStoreRange } from '../song/instruments';
+import { isValidSong } from '../song/validate';
 
 export function shareUrl(song: Song): string {
   return location.origin + location.pathname + '#song=' + encodeSong(song);
@@ -12,7 +14,8 @@ export function shareUrl(song: Song): string {
 
 /** Opens the share sheet when the browser has one, otherwise copies the link. */
 export async function shareSong(song: Song): Promise<void> {
-  const url = shareUrl(song);
+  // The link carries the stored song, whatever key the sender plays it in. The recipient picks their own key.
+  const url = shareUrl(isValidSong(song) ? song : foldIntoStoreRange(song));
   try {
     if (typeof navigator.share === 'function') {
       await navigator.share({ title: song.title, url });

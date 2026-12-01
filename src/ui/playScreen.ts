@@ -2,7 +2,7 @@ import type { Mode, Song } from '../song/types';
 import type { Store } from '../storage/store';
 import { NoteTracker, type TrackEvent } from '../audio/tracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
-import { playSong, SYNTH_LEAD_S } from '../audio/synth';
+import { playSong, playMarchClick, SYNTH_LEAD_S } from '../audio/synth';
 import { Practice } from '../game/practice';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
@@ -12,6 +12,7 @@ import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
+import { bestKey, effectiveSong, playableKeys, rangeOf, totalShift, userShift } from '../song/transpose';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
@@ -21,14 +22,16 @@ import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
-import { playHref, loopHref, type BarRange } from './router';
-import { RunToneLog, TempoSteps } from './toneModel';
+import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
+import { goalChart } from './goalChart';
+import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
+import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
 import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
-const LEAD_BEATS = 4;
+import { LEAD_BEATS, barLength } from '../song/constants';
 const LONG_PRESS_MS = 500;
 const LEGEND_S = 3;
 const LEGEND_PX = 72;
@@ -47,12 +50,17 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
 export function renderPlayScreen(
   root: HTMLElement,
   store: Store,
-  songIn: Song,
+  storedSong: Song,
   initialMode: Mode,
   bars?: BarRange,
   drill?: DrillRun,
 ): () => void {
   const inst = currentInstrument(store);
+  // Key shift first (stored per song id, progress is shared across keys), then the instrument octave fit.
+  // A drill song is in the stored key already; its `shift` carries both parts (see `totalShift`).
+  const songIn = drill ? storedSong : effectiveSong(store, storedSong);
+  const keyFeature = isOn(store, 'transpose') && !drill;
+  const keyShift = userShift(store, storedSong);
   const fit = drill ? { song: applyShift(songIn, drill.shift), shift: drill.shift } : fitSong(songIn, inst);
   const song = fit.song;
   const loop = bars ? loopSong(song, bars) : null;
@@ -80,11 +88,45 @@ export function renderPlayScreen(
       if (phase !== 'idle' || id === inst.id) return;
       store.setSettings({ instrument: id });
       dispose();
-      cleanupRef.current = renderPlayScreen(root, store, songIn, mode, bars, drill);
+      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
     });
     return b;
   });
   const chipText = transposedLabel(fit.shift, inst.id);
+  const setKey = (k: number): void => {
+    if (phase !== 'idle') return;
+    store.setTranspose(storedSong.id, k);
+    dispose();
+    cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
+  };
+  const keyBtn = (testid: string, label: string, text: string, to: () => number): HTMLButtonElement => {
+    const b = el('button', { type: 'button', class: 'seg', testid, 'aria-label': label, text });
+    b.addEventListener('click', () => setKey(to()));
+    return b;
+  };
+  const bestK = keyFeature ? bestKey(storedSong, rangeOf(inst)) : null;
+  // Only keys whose fitted song lies inside the instrument range are offered; the buttons step between them.
+  const offered = keyFeature ? playableKeys(storedSong, inst) : [0];
+  const below = offered.filter((k) => k < keyShift).pop();
+  const above = offered.find((k) => k > keyShift);
+  const keyDown = keyBtn('transpose-down', en.keyDown, '\u2212', () => below ?? keyShift);
+  const keyUp = keyBtn('transpose-up', en.keyUp, '+', () => above ?? keyShift);
+  keyDown.disabled = below === undefined;
+  keyUp.disabled = above === undefined;
+  const keyBest = keyBtn('transpose-best', en.keyBestHint, en.keyBest, () => bestK ?? 0);
+  keyBest.disabled = bestK === null || bestK === keyShift;
+  const keyBox = keyFeature && el(
+    'div',
+    { role: 'group', 'aria-label': en.keyHeading },
+    el(
+      'div',
+      { class: 'tempo' },
+      el('span', { text: en.keyHeading, style: 'font-weight:650' }),
+      el('div', { class: 'segmented' }, keyDown, keyUp),
+      el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
+    ),
+    keyBest,
+  );
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
     b.addEventListener('click', () => setMode(m));
@@ -93,6 +135,18 @@ export function renderPlayScreen(
   const bPractice = modeBtn('practice', en.practice);
   const bAlong = modeBtn('playalong', en.playalong);
   const modeInfo = el('p', { class: 'mode-info' });
+  // March click: tagged songs only, Play along only, default off, remembered on this device.
+  const clickFeature = isOn(store, 'marchDrills') && !!storedSong.tags?.includes('march') && !drill && !loop;
+  let clickOn = store.getSettings().marchClick;
+  const clickState = el('span', { text: clickOn ? en.marchClickOn : en.marchClickOff });
+  const clickBtn = el('button', { type: 'button', class: 'march-click', testid: 'march-click', 'aria-pressed': String(clickOn) }, el('span', { text: en.marchClick }), clickState);
+  clickBtn.addEventListener('click', () => {
+    clickOn = !clickOn;
+    store.setSettings({ marchClick: clickOn });
+    clickBtn.setAttribute('aria-pressed', String(clickOn));
+    clickState.textContent = clickOn ? en.marchClickOn : en.marchClickOff;
+  });
+  const clickRow = el('div', { class: 'march-click-row', hidden: true }, clickBtn, el('p', { class: 'more-note', text: en.marchClickInfo }));
   const best = el('p', { class: 'best' });
   const tempoOut = el('output', { class: 'tempo-out' });
   const tempoIn = el('input', { type: 'range', min: 50, max: 120, step: 5, value: 100, id: 'tempo', 'aria-describedby': 'tempo-out' });
@@ -111,6 +165,8 @@ export function renderPlayScreen(
     { class: 'more', testid: 'more' },
     el('summary', { text: en.more }),
     el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: en.tempo }), tempoIn, tempoOut),
+    keyBox,
+    bestK === null && keyFeature && el('p', { class: 'more-note', text: en.keyNone }),
     legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
   );
@@ -122,6 +178,7 @@ export function renderPlayScreen(
     { class: 'setup' },
     el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
     isOn(store, 'instruments') && el('div', { class: 'segmented three', role: 'group', 'aria-label': en.instrumentHeading }, ...instBtns),
+    isOn(store, 'goals') && goalChart(store, song.id),
     chipText && el('p', { class: 'transposed', testid: 'transposed', text: chipText }),
     drill
       ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })
@@ -129,9 +186,11 @@ export function renderPlayScreen(
         ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
         : el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong),
     !loop && !drill && modeInfo,
+    clickFeature && clickRow,
     more,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
+    isOn(store, 'concert') && !drill && !loop && el('a', { class: 'btn ghost concert-link', testid: 'concert-open', href: concertHref(storedSong.id), text: en.concertOpen }),
   );
 
   // ---- DOM: header score, readout, stage
@@ -158,11 +217,16 @@ export function renderPlayScreen(
   const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
   const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffFeature && staffToggle);
   const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull });
+  // A loop over a step of the phrase plan offers the way back to that list.
+  const phraseList = !!bars && !drill && isOn(store, 'phrases') ? phrasePlan(splitPhrases(storedSong)) : [];
+  const inPlan = !!bars && phraseList.some((p) => Math.abs(p.fromBeat - bars.fromBeat) < 1e-9 && Math.abs(p.toBeat - bars.toBeat) < 1e-9);
+  const loopDoneText = el('p', { class: 'loop-done-text', testid: 'loop-done-text', text: en.loopDone });
   const loopDone = el(
     'div',
     { class: 'loop-done', testid: 'loop-done', hidden: true },
-    el('p', { class: 'loop-done-text', text: en.loopDone }),
-    fullLink,
+    loopDoneText,
+    inPlan && el('a', { class: 'btn primary', testid: 'loop-phrases', href: phrasesHref(song.id), text: en.phrasesBack }),
+    inPlan ? el('a', { class: 'btn ghost', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull }) : fullLink,
   );
   const drillDone =
     drill &&
@@ -223,6 +287,7 @@ export function renderPlayScreen(
   let score = 0;
   let latencyS = 0;
   const loopCount = new LoopCounter();
+  let marchClick: { stop(): void } | null = null;
   let t0 = 0; // performance-clock seconds at beat 0 (play along / listen)
   let lastFrame = 0;
   let hintUntil = 0;
@@ -293,6 +358,7 @@ export function renderPlayScreen(
     bPractice.setAttribute('aria-pressed', String(m === 'practice'));
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
+    clickRow.hidden = m !== 'playalong';
     updateBest();
   }
   setLevel(level);
@@ -356,6 +422,15 @@ export function renderPlayScreen(
     ds.played = null;
   }
 
+  /** The click runs in the song's time: click beat i is song beat (firstBeat - LEAD_BEATS + i), the accent on each bar's beat 1. */
+  function startClick(): void {
+    const perBar = barLength(song.timeSig);
+    const lead = t0 + (firstBeat - LEAD_BEATS) / bps() - now(); // seconds until click beat 0, the first lead-in beat
+    const beats = Math.ceil(active.notes.reduce((m, x) => Math.max(m, x.beat + x.beats), 0) - firstBeat) + LEAD_BEATS + 1;
+    const phase = (((firstBeat - LEAD_BEATS - song.pickupBeats) % perBar) + perBar) % perBar;
+    marchClick = playMarchClick(active.bpm * tempo, beats, perBar, undefined, Math.max(0, lead), phase);
+  }
+
   function stopMic(): void {
     unsub?.();
     unsub = null;
@@ -368,6 +443,8 @@ export function renderPlayScreen(
     stopMic();
     synth?.stop();
     synth = null;
+    marchClick?.stop();
+    marchClick = null;
     releaseWake?.();
     releaseWake = null;
     clearTimeout(pressTimer);
@@ -431,7 +508,7 @@ export function renderPlayScreen(
     resetNotes();
     const tr = new NoteTracker({ range: inst.range });
     tracker = tr;
-    toneLog = new RunToneLog(active.notes, fit.shift);
+    toneLog = new RunToneLog(active.notes, statsShift(keyShift, fit.shift, !!drill));
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
     combo = new Combo();
     score = 0;
@@ -443,6 +520,7 @@ export function renderPlayScreen(
       latencyS = latencyMs / 1000;
       along = new PlayAlong(active, tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs });
       t0 = now() + LEAD_BEATS / bps() - firstBeat / bps();
+      if (clickFeature && clickOn) startClick();
       showScore();
     }
     phase = 'running';
@@ -525,11 +603,14 @@ export function renderPlayScreen(
   function loopPass(): void {
     if (!practice) return;
     const r = practice.result();
+    // A pass over exactly one phrase counts toward "phrase learned" (two clean passes in a row, kept across visits).
+    const learnedNow = !!bars && !drill && isOn(store, 'phrases') && recordPhrasePass(store, storedSong, bars, r.firstTry === r.total);
     if (loopCount.pass(r.firstTry === r.total) === 'done') {
       stopAll();
       phase = 'done';
       readout.hidden = true;
       setup.hidden = true;
+      if (learnedNow) loopDoneText.textContent = en.phraseLearnedNow;
       loopDone.hidden = false;
       screen.classList.remove('running');
       showLegend(null);
@@ -582,7 +663,7 @@ export function renderPlayScreen(
       tone,
       onAgain: () => {
         dispose();
-        cleanupRef.current = renderPlayScreen(root, store, songIn, mode);
+        cleanupRef.current = renderPlayScreen(root, store, storedSong, mode);
       },
     });
   }

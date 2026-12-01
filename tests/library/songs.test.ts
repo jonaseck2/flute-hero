@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { LIBRARY } from '../../src/library/songs';
+import { LIBRARY, LIBRARY_SOURCES } from '../../src/library/songs';
+import { isValidSong } from '../../src/song/validate';
+import songsSource from '../../src/library/songs.ts?raw';
+
+/** Marches and period tunes from Colonization (1994), transcribed from public-domain books. */
+const MARCH_IDS = [
+  'york-fusiliers',
+  'road-to-boston',
+  'success-to-the-campaign',
+  'morellis-lesson',
+  'the-general-toast',
+  'god-save-the-king',
+  'la-marseillaise',
+  'british-grenadiers',
+];
 
 const EXCLUDED =
   /Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/;
@@ -60,5 +74,23 @@ describe('LIBRARY', () => {
 
   it('holds no copyrighted song', () => {
     for (const s of LIBRARY) expect(s.title).not.toMatch(EXCLUDED);
+  });
+
+  it('has every march, each valid and with a public-domain source', () => {
+    for (const id of MARCH_IDS) {
+      const s = LIBRARY.find((x) => x.id === id);
+      expect(s, id).toBeDefined();
+      expect(isValidSong(s), id).toBe(true);
+      const src = LIBRARY_SOURCES[id];
+      expect(src, id).toBeDefined();
+      expect(src!.url, id).toMatch(/^https:\/\//);
+      expect(src!.edition.length, id).toBeGreaterThan(0);
+      expect(src!.page.length, id).toBeGreaterThan(0);
+      expect(src!.transcribed, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('cites each march source URL in a comment in songs.ts', () => {
+    for (const id of MARCH_IDS) expect(songsSource, id).toContain(`// Source: ${LIBRARY_SOURCES[id]!.url}`);
   });
 });

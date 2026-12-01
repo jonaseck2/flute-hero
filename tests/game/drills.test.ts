@@ -15,6 +15,8 @@ const cases: WeaknessInput[] = [
   { kind: 'tonguing', midi: n0 },
   { kind: 'rhythm', noteBeats: 2 },
   { kind: 'air', midi: n0, airDir: 'sharp' },
+  { kind: 'dotted' },
+  { kind: 'crisp', midi: n0 },
 ];
 const dur = (s: Song): number => {
   const last = s.notes[s.notes.length - 1]!;
@@ -49,6 +51,13 @@ describe('drills', () => {
     expect(makeDrill({ kind: 'air', midi: 62 }, src).title).toBe('Long tone: D');
     expect(makeDrill({ kind: 'tonguing', midi: 69 }, src).title).toBe('Tonguing: A');
     expect(makeDrill({ kind: 'transition', from: 67, to: 66 }, { ...src, keySig: 1 }).title).toBe('G → F♯');
+  });
+
+  it('titles name the notes as the player reads them (shift)', () => {
+    expect(makeDrill({ kind: 'tonguing', midi: 69 }, src, 2).title).toBe('Tonguing: B');
+    expect(makeDrill({ kind: 'crisp', midi: 69 }, src, 2).title).toBe('Crisp: B');
+    expect(makeDrill({ kind: 'note', midi: 67 }, { ...src, keySig: 0 }, -1).title).toBe('Note: F♯');
+    expect(makeDrill({ kind: 'air', midi: 62 }, { ...src, keySig: 0 }, -2).title).toBe('Long tone: C');
   });
 
   it('rhythm picks the bar with most notes of that length, first on tie', () => {

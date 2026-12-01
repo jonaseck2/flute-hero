@@ -92,4 +92,51 @@ describe('pickWeakness', () => {
       expect(pickWeakness([...timed, ...practice])).toEqual({ kind: 'rhythm', noteBeats: 2, evidence: 3 });
     });
   });
+
+  describe('march kinds', () => {
+    const dotted = (dt: number | null): NoteStat[] => [ok({ beats: 0.75 }), ok({ beats: 0.25, dtMs: dt })];
+    it('detects dotted at 3 late short notes, not at 2', () => {
+      expect(pickWeakness([dotted(90), dotted(90), dotted(90)])).toEqual({ kind: 'dotted', evidence: 3 });
+      expect(pickWeakness([dotted(-90), dotted(90), dotted(70)])).toEqual({ kind: 'dotted', evidence: 3 });
+      expect(pickWeakness([dotted(90), dotted(90)])).toBeNull();
+    });
+    it('ignores a short note within 60 ms and one not after a 0.75 note', () => {
+      expect(pickWeakness([dotted(50), dotted(50), dotted(50)])).toBeNull();
+      expect(pickWeakness(runs(3, ok({ beats: 0.25, dtMs: 100 })))).toBeNull();
+    });
+    const merged = ok({ midi: 72, prevMidi: 72, beats: 0.25, grade: null });
+    it('detects crisp at 3 merged sixteenth repeats, not at 2', () => {
+      expect(pickWeakness(runs(3, merged))).toEqual({ kind: 'crisp', midi: 72, evidence: 3 });
+      expect(pickWeakness(runs(2, merged))).toBeNull();
+    });
+    it('dotted needs 10 % of timed opportunities: 3 of 40 is null, 3 of 30 is a weakness', () => {
+      const run = (late: number, fine: number): NoteStat[] => [...Array(late).fill(0).flatMap(() => dotted(90)), ...Array(fine).fill(0).flatMap(() => dotted(0))];
+      expect(pickWeakness([run(3, 37)])).toBeNull();
+      expect(pickWeakness([run(3, 27)])).toEqual({ kind: 'dotted', evidence: 3 });
+    });
+    it('untimed notes (Practice, missed) are not dotted opportunities', () => {
+      const untimed: NoteStat[] = Array(40).fill(0).flatMap(() => dotted(null));
+      expect(pickWeakness([[...untimed, ...dotted(90), ...dotted(90), ...dotted(90)]])).toEqual({ kind: 'dotted', evidence: 3 });
+    });
+    it('crisp needs 10 % of the sixteenth repeats: 3 of 40 is null, 3 of 30 is a weakness', () => {
+      const fine = ok({ midi: 72, prevMidi: 72, beats: 0.25 });
+      expect(pickWeakness([[merged, merged, merged, ...Array(37).fill(fine)]])).toBeNull();
+      expect(pickWeakness([[merged, merged, merged, ...Array(27).fill(fine)]])).toEqual({ kind: 'crisp', midi: 72, evidence: 3 });
+    });
+    it('crisp is ignored above 120 bpm (sixteenth under 125 ms)', () => {
+      expect(pickWeakness(runs(3, merged), { bpm: 120 })).toEqual({ kind: 'crisp', midi: 72, evidence: 3 });
+      expect(pickWeakness(runs(3, merged), { bpm: 121 })?.kind).not.toBe('crisp');
+      expect(pickWeakness(runs(3, merged), { bpm: 140 })?.kind).not.toBe('crisp'); // the older kinds still see a missed repeat
+    });
+    it('a merged repeat of a long note stays tonguing', () => {
+      const r = [72, 74, 76].map((m) => [ok({ midi: m, prevMidi: m, beats: 1, grade: null })]);
+      expect(pickWeakness(r)?.kind).toBe('tonguing');
+    });
+    it('march: false leaves the old kinds only', () => {
+      expect(pickWeakness([dotted(90), dotted(90), dotted(90)], { march: false })).toBeNull();
+      const r = [72, 74, 76].map((m) => [ok({ midi: m, prevMidi: m, beats: 0.25, grade: null })]);
+      expect(pickWeakness(r, { march: false })?.kind).toBe('tonguing');
+      expect(pickWeakness(r)?.kind).toBe('crisp');
+    });
+  });
 });

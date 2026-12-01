@@ -1,4 +1,5 @@
 import type { Song, Note, TimeSig } from '../song/types';
+import { SIGS } from '../song/constants';
 import type { Store } from '../storage/store';
 import type { Frame } from '../audio/tracker';
 import { currentInstrument } from '../features';
@@ -16,7 +17,6 @@ import { noteStrip } from './songList';
 import { shareSong } from './shareImport';
 import { holdWakeLock } from './wakeLock';
 
-const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 const COUNT_IN = 4;
 const DEFAULT_COUNT_BPM = 80;
 

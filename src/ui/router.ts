@@ -6,6 +6,9 @@ export type Route =
   | { name: 'play'; id: string; mode: Mode; bars?: BarRange }
   | { name: 'record' }
   | { name: 'drill'; id: string }
+  | { name: 'entry'; id?: string }
+  | { name: 'phrases'; id: string }
+  | { name: 'concert'; id: string; play?: string }
   | { name: 'shared'; data: string };
 
 function parseBars(v: string | null): BarRange | null {
@@ -20,6 +23,16 @@ export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h.startsWith('song=')) return { name: 'shared', data: h.slice(5) };
   if (h === '/record') return { name: 'record' };
+  if (h === '/entry') return { name: 'entry' };
+  const e = /^\/entry\/([^?]+)$/.exec(h);
+  if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
+  const ph = /^\/phrases\/([^?]+)$/.exec(h);
+  if (ph) return { name: 'phrases', id: decodeURIComponent(ph[1]!) };
+  const c = /^\/concert\/([^?]+)(?:\?(.*))?$/.exec(h);
+  if (c) {
+    const play = new URLSearchParams(c[2] ?? '').get('play');
+    return play ? { name: 'concert', id: decodeURIComponent(c[1]!), play } : { name: 'concert', id: decodeURIComponent(c[1]!) };
+  }
   const d = /^\/drill\/([^?]+)$/.exec(h);
   if (d) return { name: 'drill', id: decodeURIComponent(d[1]!) };
   const m = /^\/play\/([^?]+)(?:\?(.*))?$/.exec(h);
@@ -47,4 +60,20 @@ export function loopHref(id: string, fromBeat: number, toBeat: number): string {
 /** The drill for the weakest spot of a song. */
 export function drillHref(id: string): string {
   return `#/drill/${encodeURIComponent(id)}`;
+}
+
+/** The note-entry editor: a new song, or an edit of the private song `id`. */
+export function entryHref(id?: string): string {
+  return id === undefined ? '#/entry' : `#/entry/${encodeURIComponent(id)}`;
+}
+
+/** The phrase practice list of a song. */
+export function phrasesHref(id: string): string {
+  return `#/phrases/${encodeURIComponent(id)}`;
+}
+
+/** The concert screen of a song, or the playback of one of its recordings. */
+export function concertHref(id: string, play?: string): string {
+  const base = `#/concert/${encodeURIComponent(id)}`;
+  return play ? `${base}?play=${encodeURIComponent(play)}` : base;
 }

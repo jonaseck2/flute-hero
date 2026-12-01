@@ -6,8 +6,9 @@ import { hardestBars, type RunSummary } from '../game/grading';
 import { LEVELS, type Level } from '../game/levels';
 import { drawTheme, THEMES, weekStart, type Run } from '../game/progress';
 import type { Store } from '../storage/store';
-import { isOn } from '../features';
-import { endView, themeDrawDue } from './endModel';
+import { isOn, currentInstrument } from '../features';
+import { totalShift } from '../song/transpose';
+import { endView, themeDrawDue, endDrill } from './endModel';
 import { localIsoDate } from './playModel';
 import { drillHref, loopHref } from './router';
 import { toneTip, type ToneSample } from '../game/tone';
@@ -165,8 +166,7 @@ function tonePanel(samples: ToneSample[] | undefined): (HTMLElement | false)[] {
 
 /** One drill for the weakest spot over the last runs, when there is enough evidence (drills feature on). */
 function drillOffer(store: Store, song: Song): HTMLElement | false {
-  if (!isOn(store, 'drills') || song.notes.length === 0) return false;
-  const w = pickWeakness(store.getRunStats(song.id));
-  if (!w) return false;
-  return el('a', { class: 'btn ghost drill-offer', testid: 'drill-offer', href: drillHref(song.id), text: en.drillOffer(makeDrill(w, song).title) });
+  const d = endDrill(store, song.id);
+  if (!d) return false;
+  return el('a', { class: 'btn ghost drill-offer', testid: 'drill-offer', href: drillHref(song.id), text: en.drillOffer(d.title) });
 }

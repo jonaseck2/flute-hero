@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRoute, playHref, loopHref } from '../../src/ui/router';
+import { parseRoute, playHref, loopHref, entryHref, phrasesHref, concertHref } from '../../src/ui/router';
 
 describe('play route', () => {
   it('keeps the v1 shape', () => {
@@ -15,5 +15,29 @@ describe('play route', () => {
   it('ignores a bad bar range', () => {
     expect(parseRoute('#/play/abc?bars=9-4')).not.toHaveProperty('bars');
     expect(parseRoute('#/play/abc?bars=x')).not.toHaveProperty('bars');
+  });
+});
+
+describe('entry route', () => {
+  it('parses a new song and an edit of a private song', () => {
+    expect(parseRoute('#/entry')).toEqual({ name: 'entry' });
+    expect(parseRoute('#/entry/x')).toEqual({ name: 'entry', id: 'x' });
+    expect(parseRoute(entryHref('a b'))).toEqual({ name: 'entry', id: 'a b' });
+    expect(entryHref()).toBe('#/entry');
+  });
+});
+
+describe('phrases route', () => {
+  it('reads #/phrases/<id>', () => {
+    expect(parseRoute('#/phrases/abc')).toEqual({ name: 'phrases', id: 'abc' });
+    expect(parseRoute(phrasesHref('a b'))).toEqual({ name: 'phrases', id: 'a b' });
+  });
+});
+
+describe('concert route', () => {
+  it('reads #/concert/<id> and an optional play id', () => {
+    expect(parseRoute('#/concert/x')).toEqual({ name: 'concert', id: 'x' });
+    expect(parseRoute('#/concert/x?play=p1')).toEqual({ name: 'concert', id: 'x', play: 'p1' });
+    expect(parseRoute(concertHref('a b', 'p 1'))).toEqual({ name: 'concert', id: 'a b', play: 'p 1' });
   });
 });

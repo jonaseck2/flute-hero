@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/library/songs';
 import { BAROQUE, ALTO } from '../../src/song/fingering';
-import { fitDrill, fitSong, foldIntoStoreRange, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
+import { applyShift, fitSong, foldIntoStoreRange, INSTRUMENTS, SOPRANO } from '../../src/song/instruments';
 import { makeDrill, type WeaknessInput } from '../../src/game/drills';
 import { isValidSong } from '../../src/song/validate';
 import type { Song } from '../../src/song/types';
@@ -88,7 +88,7 @@ describe('song drills use the source song shift', () => {
           const d = makeDrill(w, src);
           if (!d.song) continue;
           drills++;
-          const f = fitDrill(d.song, src, inst);
+          const f = { song: applyShift(d.song, want), shift: fitSong(src, inst).shift };
           expect(f.shift, `${inst.id} ${d.title} of ${src.id}`).toBe(want);
           expect(f.song.notes.map((n) => n.midi)).toEqual(d.song.notes.map((n) => n.midi + want));
           if (fitSong(d.song, inst).shift !== want) ownFitDiffers++;

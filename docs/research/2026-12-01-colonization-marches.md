@@ -53,3 +53,26 @@ Transcribe from an old source, never from the game. The game's arrangements and 
 Exclude: Cornwall (d'Ossche, 1972), Washington Artillery March, Independence Way and the Indian tunes until identified.
 
 Open check: the S1 identifications come from fan work. Confirm each melody against the cited old source before shipping.
+
+## Sources used for the library (2026-12-01)
+
+Each added song has a `LIBRARY_SOURCES` entry and a `// Source:` comment in `src/library/songs.ts`. Notes come from the cited ABC or LilyPond transcription of the named old book, converted note for note. Repeats are played as marked. Every key is as printed and fits MIDI 60–86, so no song is shifted.
+
+| Tune | Library id | Old source | Transcription opened |
+|---|---|---|---|
+| York Fusiliers | `york-fusiliers` | Cushing, Fifer's Companion No. 1, Salem 1805 | https://abcnotation.com/tunePage?a=tunearch.org/wiki/York_Fusileers_(The).no-ext/0001 |
+| Road to Boston | `road-to-boston` | Robinson, Massachusetts Collection of Martial Musick, Exeter 1820, p. 63 (scan page 64) | https://archive.org/details/massachusettscol00exet/page/64/mode/2up (page scan read: title, 2/4, D, two 8-bar strains) |
+| Success to the Campaign | `success-to-the-campaign` | Treat, Gamut for the Fifes, 1779, p. 9 | https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/JohnTreat/GftF/102_Success_to_the_Campaign/0000 |
+| Morelli's Lesson | `morellis-lesson` | Nixon/Long copybook, c. 1776–78, p. 91 | https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/abc/Vintage/march/Morellis_Lesson-G-36-4/0000 |
+| To Arms (The General Toast) | `the-general-toast` | Straight, Twenty Four Favourite Dances for 1779, p. 2 | https://trillian.mit.edu/~jc/music/book/DftY/1779/Straight/04_General_Toast.abc |
+| God Save the King | `god-save-the-king` | Treat, Gamut for the Fifes, 1779, p. 14 | https://trillian.mit.edu/~jc/music/book/JohnTreat/GftF/141_God_Save_the_King.abc |
+| La Marseillaise | `la-marseillaise` | Rouget de Lisle, Paris: Bignon 1792 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1891 |
+| British Grenadiers | `british-grenadiers` | Kerr, Merry Melodies vol. 3, c. 1880, p. 42 | https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/book/Kerr/MM3-V1/0749 |
+
+Source not verified, left out:
+
+- Wilhelmus: mixed meter; needs meter changes in the song model. The 1626 source (Valerius, Bl. 46, ESAC A0409B) mixes 3- and 4-beat bars.
+- The Reveille: the game's tune is not identified. Searched abcnotation.com for "reveille" and "first camp". The hits are 19th-century camp duty calls with no link to the game.
+- Love Forever ("Washington Forever"): no transcription found. Searched abcnotation.com for "love forever" and "washington forever".
+- Marcha Real: no old-source transcription found. Searched abcnotation.com for "marcha real" and "marcha granadera". IMSLP scans need a disclaimer cookie to download, and that download was not done.
+- Gamut for the Fifes scan (https://archive.org/details/GamutFortheFifes) opened at one page (n10). The pages for p. 9 and p. 14 were not found in that scan, so those two songs rest on Chambers' transcription.

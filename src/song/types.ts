@@ -1,6 +1,8 @@
 export type Note = { midi: number; beat: number; beats: number };
 export type TimeSig = [2 | 3 | 4 | 6, 4 | 8];
 /** keySig counts sharps when positive and flats when negative. */
+export type SongOrigin = 'mic' | 'editor' | 'midi' | 'musicxml';
+export const SONG_ORIGINS: SongOrigin[] = ['mic', 'editor', 'midi', 'musicxml'];
 export type Song = {
   id: string;
   title: string;
@@ -11,6 +13,10 @@ export type Song = {
   keySig: number;
   source: 'recorded' | 'library';
   libraryId?: string;
+  /** How a recorded song was made. Missing on songs saved before 2026-12. */
+  origin?: SongOrigin;
+  /** Library tags, e.g. 'march'. Missing on recorded songs. */
+  tags?: string[];
   createdAt: number;
 };
 export type Mode = 'practice' | 'playalong';

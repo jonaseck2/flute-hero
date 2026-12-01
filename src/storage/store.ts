@@ -1,13 +1,15 @@
 import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
+import { MAX_TRANSPOSE } from '../song/constants';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
+import { MILESTONES } from '../game/goals';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
-  type Run, type Goal,
+  weekStart, type Run, type Goal,
 } from '../game/progress';
 
 export type ProgressEntry = { best: Result; last: Result; plays: number };
@@ -38,12 +40,33 @@ export interface Store {
   /** Per-note stats of one run; the last 10 runs per song are kept. */
   addRunStats(songId: string, stats: NoteStat[]): void;
   getRunStats(songId: string): NoteStat[][];
+  /** Key shift in semitones the user chose for a song (-12..12, 0 when unset). Progress is shared across keys. */
+  getTranspose(songId: string): number;
+  setTranspose(songId: string, k: number): void;
+  /** One flag per phrase of the song (see splitPhrases). Shared across keys. */
+  getPhraseProgress(songId: string): boolean[];
+  /** A learned phrase stays learned. */
+  markPhraseLearned(songId: string, i: number): void;
+  /** Clean Practice loop passes in a row over phrase `i`. */
+  getPhraseStreak(songId: string, i: number): number;
+  setPhraseStreak(songId: string, i: number, n: number): void;
+  /** Goal songs (up to 3, in pin order). Ids of songs that no longer exist are dropped. */
+  getGoals(): string[];
+  setGoals(ids: string[]): void;
+  /** Goal milestones a song has reached. The set only grows (an edit or a pushed-out run never takes one back). */
+  getMilestones(songId: string): string[];
+  addMilestones(songId: string, ms: string[]): void;
+  /** Keeps the highest mastery of a song per week (weekStartIso is a Monday). */
+  recordWeekly(songId: string, weekStartIso: string, level: Level, mastery: number): void;
+  /** Best mastery per week with the level it was reached at, oldest first. */
+  getWeekly(songId: string): WeeklyEntry[];
 }
+export type WeeklyEntry = { week: string; level: Level; mastery: number };
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
 }
 
-export type Settings = { staff: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -65,13 +88,23 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
   noteStats: Record<string, NoteStat[][]>;
+  transposes: Record<string, number>;
+  phrases: Record<string, boolean[]>;
+  phraseStreaks: Record<string, number>;
+  goals: string[];
+  goalMilestones: Record<string, string[]>;
+  weekly: Record<string, WeeklyEntry[]>;
 };
 
+const MAX_PHRASES = 200;
+export const MAX_GOALS = 3;
+const MAX_WEEKS = 52;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -87,6 +120,15 @@ const isStat = (s: unknown): s is NoteStat =>
 const isInstrumentId = (v: unknown): v is InstrumentId => typeof v === 'string' && Object.hasOwn(INSTRUMENTS, v);
 const clampLatency = (v: number): number => Math.max(-LATENCY_LIMIT, Math.min(LATENCY_LIMIT, v));
 
+const isWeekly = (w: unknown): w is WeeklyEntry =>
+  isObj(w) && typeof w.week === 'string' && ISO_DATE.test(w.week) && typeof w.level === 'string' && LEVEL_IDS.includes(w.level) && isNum(w.mastery) && w.mastery >= 0;
+/** Strings in `known`, once each, at most MAX_GOALS. */
+function cleanGoals(ids: unknown[], known: Set<string>): string[] {
+  const out: string[] = [];
+  for (const id of ids) if (typeof id === 'string' && known.has(id) && !out.includes(id)) out.push(id);
+  return out.slice(0, MAX_GOALS);
+}
+
 /** Copy only known ids with boolean values; anything else keeps its default. */
 function mergeFeatures(into: Record<FeatureId, boolean>, from: unknown): void {
   if (!isObj(from)) return;
@@ -97,7 +139,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {},
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {},
   };
 }
 
@@ -136,6 +178,7 @@ function load(storage: Storage | null): Data {
     }
     if (isObj(d.settings)) {
       if (typeof d.settings.staff === 'boolean') out.settings.staff = d.settings.staff;
+      if (typeof d.settings.marchClick === 'boolean') out.settings.marchClick = d.settings.marchClick;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
       if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
       mergeFeatures(out.settings.features, d.settings.features);
@@ -152,6 +195,31 @@ function load(storage: Storage | null): Data {
     if (isObj(d.noteStats)) {
       for (const [k, v] of Object.entries(d.noteStats)) {
         if (Array.isArray(v)) out.noteStats[k] = v.filter((r): r is NoteStat[] => Array.isArray(r) && r.every(isStat)).slice(-MAX_RUNS).map((r) => r.map((x) => ({ ...x, firstTry: x.firstTry !== false })));
+      }
+    }
+    if (isObj(d.transposes)) {
+      for (const [k, v] of Object.entries(d.transposes)) if (isNum(v) && Number.isInteger(v) && v !== 0 && Math.abs(v) <= MAX_TRANSPOSE) out.transposes[k] = v;
+    }
+    if (isObj(d.phrases)) {
+      for (const [k, v] of Object.entries(d.phrases)) {
+        if (Array.isArray(v) && v.length <= MAX_PHRASES) out.phrases[k] = v.map((x) => x === true);
+      }
+    }
+    if (isObj(d.phraseStreaks)) {
+      for (const [k, v] of Object.entries(d.phraseStreaks)) if (isNum(v) && Number.isInteger(v) && v > 0) out.phraseStreaks[k] = Math.min(v, 2);
+    }
+    if (Array.isArray(d.goals)) {
+      const known = new Set([...LIBRARY.map((x) => x.id), ...out.songs.map((x) => x.id)]);
+      out.goals = cleanGoals(d.goals, known);
+    }
+    if (isObj(d.goalMilestones)) {
+      for (const [k, v] of Object.entries(d.goalMilestones)) {
+        if (Array.isArray(v)) out.goalMilestones[k] = MILESTONES.filter((m) => v.includes(m));
+      }
+    }
+    if (isObj(d.weekly)) {
+      for (const [k, v] of Object.entries(d.weekly)) {
+        if (Array.isArray(v)) out.weekly[k] = v.filter(isWeekly).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-MAX_WEEKS).map((w) => ({ week: w.week, level: w.level, mastery: w.mastery }));
       }
     }
     return out;
@@ -173,6 +241,12 @@ export function createStore(storage: Storage | null): Store {
     },
     deleteSong(id) {
       data.songs = data.songs.filter((x) => x.id !== id);
+      delete data.transposes[id];
+      data.goals = data.goals.filter((g) => g !== id);
+      delete data.goalMilestones[id];
+      delete data.phrases[id];
+      delete data.weekly[id];
+      for (const k of Object.keys(data.phraseStreaks)) if (k.startsWith(`${id}:`)) delete data.phraseStreaks[k];
       flush();
     },
     getProgress: (songId, mode) => data.progress[`${songId}:${mode}`],
@@ -203,6 +277,7 @@ export function createStore(storage: Storage | null): Store {
       const next = nextMastery(prev, mastery);
       data.runs[k] = top;
       data.mastery[k] = next;
+      if (ISO_DATE.test(run.date)) store.recordWeekly(songId, weekStart(run.date), l, mastery);
       flush();
       return { rank, masteryRose: next - prev };
     },
@@ -215,6 +290,7 @@ export function createStore(storage: Storage | null): Store {
     getSettings: () => ({ ...data.settings, features: { ...data.settings.features }, goal: { ...data.goal }, theme: data.themes.active }),
     setSettings(p) {
       if (p.staff !== undefined) data.settings.staff = p.staff;
+      if (typeof p.marchClick === 'boolean') data.settings.marchClick = p.marchClick;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
       if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
       if (p.features) mergeFeatures(data.settings.features, p.features);
@@ -245,6 +321,59 @@ export function createStore(storage: Storage | null): Store {
       flush();
     },
     getRunStats: (songId) => (data.noteStats[songId] ?? []).map((r) => r.map((x) => ({ ...x }))),
+    getTranspose: (songId) => data.transposes[songId] ?? 0,
+    setTranspose(songId, k) {
+      if (!isNum(k) || !Number.isInteger(k)) return;
+      const v = Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, k));
+      if (v === 0) delete data.transposes[songId];
+      else data.transposes[songId] = v;
+      flush();
+    },
+    getPhraseProgress: (songId) => [...(data.phrases[songId] ?? [])],
+    markPhraseLearned(songId, i) {
+      if (!Number.isInteger(i) || i < 0 || i >= MAX_PHRASES) return;
+      const a = [...(data.phrases[songId] ?? [])];
+      while (a.length <= i) a.push(false);
+      a[i] = true;
+      data.phrases[songId] = a;
+      flush();
+    },
+    getPhraseStreak: (songId, i) => data.phraseStreaks[`${songId}:${i}`] ?? 0,
+    setPhraseStreak(songId, i, n) {
+      if (!isNum(n) || !Number.isInteger(i) || i < 0) return;
+      const k = `${songId}:${i}`;
+      if (n <= 0) delete data.phraseStreaks[k];
+      else data.phraseStreaks[k] = Math.min(Math.floor(n), 2);
+      flush();
+    },
+    getGoals: () => [...data.goals],
+    setGoals(ids) {
+      data.goals = cleanGoals(ids, new Set(store.listSongs().map((x) => x.id)));
+      flush();
+    },
+    getMilestones: (songId) => [...(data.goalMilestones[songId] ?? [])],
+    addMilestones(songId, ms) {
+      const have = data.goalMilestones[songId] ?? [];
+      const next = MILESTONES.filter((m) => have.includes(m) || ms.includes(m));
+      if (next.length === have.length) return;
+      data.goalMilestones[songId] = [...next];
+      flush();
+    },
+    recordWeekly(songId, weekStartIso, level, mastery) {
+      if (!ISO_DATE.test(weekStartIso) || !isNum(mastery) || mastery < 0 || !LEVEL_IDS.includes(level)) return;
+      const list = [...(data.weekly[songId] ?? [])];
+      const at = list.findIndex((w) => w.week === weekStartIso);
+      if (at >= 0) {
+        if (mastery <= list[at]!.mastery) return;
+        list[at] = { week: weekStartIso, level, mastery };
+      } else {
+        list.push({ week: weekStartIso, level, mastery });
+        list.sort((a, b) => (a.week < b.week ? -1 : 1));
+      }
+      data.weekly[songId] = list.slice(-MAX_WEEKS);
+      flush();
+    },
+    getWeekly: (songId) => (data.weekly[songId] ?? []).map((w) => ({ ...w })),
   };
   function flush(): void {
     if (!storage) return;

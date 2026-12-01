@@ -46,6 +46,30 @@ describe('store', () => {
     expect(s.listSongs().map((x) => x.id)).not.toContain('a');
   });
 
+  it('deleting a song removes everything stored for its id and nothing for others', () => {
+    const st = fake();
+    const s = createStore(st);
+    s.saveSong(song('a', 1));
+    s.saveSong(song('b', 2));
+    for (const id of ['a', 'b']) {
+      s.setTranspose(id, 2);
+      s.markPhraseLearned(id, 1);
+      s.setPhraseStreak(id, 0, 1);
+      s.setGoals([id]);
+      s.recordWeekly(id, '2026-11-30', 'easy', 0.5);
+    }
+    s.deleteSong('a');
+    const r = createStore(st);
+    expect(r.getTranspose('a')).toBe(0);
+    expect(r.getPhraseProgress('a')).toEqual([]);
+    expect(r.getPhraseStreak('a', 0)).toBe(0);
+    expect(r.getWeekly('a')).toEqual([]);
+    expect(r.getTranspose('b')).toBe(2);
+    expect(r.getPhraseProgress('b')).toEqual([false, true]);
+    expect(r.getPhraseStreak('b', 0)).toBe(1);
+    expect(r.getWeekly('b')).toHaveLength(1);
+  });
+
   it('tracks progress: best only improves, improvedBy vs last', () => {
     const st = fake();
     const s = createStore(st);
@@ -106,7 +130,7 @@ describe('store', () => {
       const s = createStore(st);
       expect(s.listSongs().some((x) => x.id === 'mine')).toBe(true);
       expect(s.getProgress('mine', 'practice')).toEqual(prog);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getThemes()).toEqual(['default']);
       expect(s.getLevel('mine')).toBe('easy');
       expect(s.getRuns('mine', 'hard')).toEqual([]);
@@ -154,13 +178,13 @@ describe('store', () => {
       s.addPracticeSeconds('2026-11-30', 60);
       s.addPracticeSeconds('2026-11-30', 30);
       s.unlockTheme('hav');
-      s.setSettings({ staff: false, latencyMs: 999, goal: { minutes: 15, days: 3 }, theme: 'hav' });
+      s.setSettings({ staff: false, marchClick: true, latencyMs: 999, goal: { minutes: 15, days: 3 }, theme: 'hav' });
       s.markOffer('a', 'easy');
       const t = createStore(st);
       expect(t.getLevel('a')).toBe('medium');
       expect(t.getPracticeSeconds()).toEqual({ '2026-11-30': 90 });
       expect(t.getThemes()).toEqual(['default', 'hav']);
-      expect(t.getSettings()).toEqual({ staff: false, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
+      expect(t.getSettings()).toEqual({ staff: false, marchClick: true, latencyMs: 150, goal: { minutes: 15, days: 3 }, theme: 'hav', instrument: 'soprano', features: defaultFeatures() });
       expect(t.offerShown('a', 'easy')).toBe(true);
     });
     it('drops malformed v2 entries and defaults them', () => {
@@ -184,7 +208,7 @@ describe('store', () => {
       expect(s.getMastery('a', 'hard')).toBe(0);
       expect(s.getMastery('b', 'hard')).toBe(0.5);
       expect(s.getThemes()).toEqual(['default', 'hav']);
-      expect(s.getSettings()).toEqual({ staff: true, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
+      expect(s.getSettings()).toEqual({ staff: true, marchClick: false, latencyMs: 0, goal: { minutes: 10, days: 5 }, theme: 'default', instrument: 'soprano', features: defaultFeatures() });
       expect(s.getPracticeSeconds()).toEqual({ '2026-12-01': 60 });
       expect(s.offerShown('a', 'easy')).toBe(true);
       expect(s.offerShown('b', 'easy')).toBe(false);
@@ -281,5 +305,35 @@ describe('saveSong validation', () => {
     expect(s.saveSong(bad)).toBe(false);
     expect(s.listSongs().some((x) => x.id === 'bad')).toBe(false);
     expect(s.saveSong(song('ok', 2))).toBe(true);
+  });
+});
+
+describe('store: phrase progress', () => {
+  it('keeps learned phrases and streaks across a reload', () => {
+    const st = fake();
+    const a = createStore(st);
+    expect(a.getPhraseProgress('s')).toEqual([]);
+    a.markPhraseLearned('s', 2);
+    a.setPhraseStreak('s', 0, 1);
+    const b = createStore(st);
+    expect(b.getPhraseProgress('s')).toEqual([false, false, true]);
+    expect(b.getPhraseStreak('s', 0)).toBe(1);
+    expect(b.getPhraseStreak('s', 1)).toBe(0);
+  });
+  it('loads an old blob without phrase fields, and drops junk', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ songs: [], progress: {} }));
+    expect(createStore(st).getPhraseProgress('s')).toEqual([]);
+    st.setItem('flute-hero.v1', JSON.stringify({ phrases: { s: [true, 'x', 1] }, phraseStreaks: { 's:0': 'x', 's:1': 1 } }));
+    const c = createStore(st);
+    expect(c.getPhraseProgress('s')).toEqual([true, false, false]);
+    expect(c.getPhraseStreak('s', 0)).toBe(0);
+    expect(c.getPhraseStreak('s', 1)).toBe(1);
+  });
+  it('ignores a bad index', () => {
+    const c = createStore(null);
+    c.markPhraseLearned('s', -1);
+    c.markPhraseLearned('s', 1.5);
+    expect(c.getPhraseProgress('s')).toEqual([]);
   });
 });

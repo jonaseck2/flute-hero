@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { ToneFrame } from '../../src/audio/tracker';
 import { RunToneLog, tonePct, TempoSteps, AirHold, needleCents } from '../../src/ui/toneModel';
+import { transposeSong } from '../../src/song/transpose';
+import { fitSong, INSTRUMENTS } from '../../src/song/instruments';
+import { statsShift } from '../../src/ui/toneModel';
 import { parseRoute, drillHref } from '../../src/ui/router';
 
 const notes = [
@@ -139,5 +142,22 @@ describe('RunToneLog stats pitch', () => {
   });
   it('shift defaults to 0', () => {
     expect(new RunToneLog(notes).stats()[0]!.midi).toBe(67);
+  });
+});
+
+describe('run stats in stored pitch', () => {
+  it('a song transposed +2 on alto yields the stats of the untransposed song', () => {
+    const alto = INSTRUMENTS.alto;
+    const stored = { id: 's', title: 's', bpm: 100, notes, timeSig: [4, 4] as [4, 4], pickupBeats: 0, keySig: 0, source: 'recorded' as const, createdAt: 0 };
+    const run = (key: number) => {
+      const fit = fitSong(transposeSong(stored, key), alto);
+      const log = new RunToneLog(fit.song.notes, statsShift(key, fit.shift, false));
+      return log.stats();
+    };
+    expect(run(2)).toEqual(run(0));
+    expect(run(0).map((s) => s.midi)).toEqual(notes.map((n) => n.midi));
+  });
+  it('a drill shift is already the total', () => {
+    expect(statsShift(5, 7, true)).toBe(7);
   });
 });

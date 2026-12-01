@@ -1,5 +1,10 @@
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
 import { counts, type Goal } from '../game/progress';
+import type { Store } from '../storage/store';
+import { isOn, currentInstrument } from '../features';
+import { totalShift } from '../song/transpose';
+import { pickWeakness } from '../game/weakness';
+import { makeDrill, type Drill } from '../game/drills';
 
 export type EndView = {
   slow: boolean;
@@ -29,4 +34,15 @@ export function endView(i: {
 /** A theme draw happens only on a day that reached the goal's minutes. */
 export function themeDrawDue(secondsByDate: Record<string, number>, goal: Goal, today: string): boolean {
   return (secondsByDate[today] ?? 0) >= goal.minutes * 60;
+}
+
+/**
+ * The drill the end screen offers for a song id. Uses the STORED song: run stats are in stored
+ * pitch, so the played (transposed and fitted) copy would apply the shift twice.
+ */
+export function endDrill(store: Store, songId: string): Drill | null {
+  const song = store.listSongs().find((s) => s.id === songId);
+  if (!song || !isOn(store, 'drills') || song.notes.length === 0) return null;
+  const w = pickWeakness(store.getRunStats(song.id), { march: isOn(store, 'marchDrills') && !!song.tags?.includes('march'), bpm: song.bpm });
+  return w ? makeDrill(w, song, totalShift(store, song, currentInstrument(store))) : null;
 }

@@ -1,4 +1,4 @@
-import type { Song } from './types';
+import { SONG_ORIGINS, type Song } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -12,6 +12,8 @@ export function isValidSong(s: unknown): s is Song {
   if (!isNum(o.pickupBeats) || o.pickupBeats < 0) return false;
   if (!isNum(o.createdAt)) return false;
   if (o.source !== 'recorded' && o.source !== 'library') return false;
+  if (o.origin !== undefined && !SONG_ORIGINS.includes(o.origin as never)) return false;
+  if (o.tags !== undefined && (!Array.isArray(o.tags) || !o.tags.every((t) => typeof t === 'string'))) return false;
   const ts = o.timeSig;
   if (!Array.isArray(ts) || ts.length !== 2 || ![2, 3, 4, 6].includes(ts[0]) || ![4, 8].includes(ts[1])) return false;
   const notes = o.notes;

@@ -13,7 +13,7 @@ export type NoteStat = {
 };
 
 export type Weakness = {
-  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm';
+  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm' | 'dotted' | 'crisp';
   midi?: number; from?: number; to?: number; airDir?: 'sharp' | 'flat' | 'wobble'; noteBeats?: number; evidence: number;
 };
 
@@ -22,6 +22,12 @@ export const MAX_RUNS = 10;
 /** A key also needs this share of its opportunities (e.g. 3 of 100 plays of a note is not a weakness). */
 export const MIN_RATE = 0.1;
 const DT_LIMIT = 120;
+/** The short note after a dotted note is off by more than this. */
+const DOTTED_LIMIT = 60;
+const DOTTED = 0.75;
+const SHORT = 0.25;
+/** Above this tempo (sixteenth < 125 ms) the detector misses sixteenths (measured: 1:1 up to 120 bpm, 20 of 160 missed at 140). */
+export const CRISP_MAX_BPM = 120;
 
 /** No clean hit: nothing sounded, or the pitch was off (air judges tone, so a retried hit still counts there). */
 const noHit = (s: NoteStat): boolean => s.grade === null || s.grade === 'close';
@@ -70,10 +76,33 @@ function modeMidi(runs: NoteStat[][], pick: (s: NoteStat) => boolean): number {
   return best;
 }
 
-export function pickWeakness(runs: NoteStat[][]): Weakness | null {
-  const cands: Weakness[] = []; // pushed in priority order
+/**
+ * March kinds (only when `march` is true, the default):
+ * - dotted: the note after a 0.75-beat note, off by > 60 ms (either way). Opportunities: notes after a 0.75-beat note.
+ * - crisp: a repeated note of <= 0.25 beat with grade null (the tongued repeat merged). Opportunities: such notes.
+ *   Only when `opts.bpm` is undefined or <= CRISP_MAX_BPM: faster sixteenths are missed by the detector, so a miss says nothing about the player.
+ * - dotted opportunities exclude notes without timing (dtMs null).
+ */
+export function pickWeakness(runs: NoteStat[][], opts: Omit<WeaknessOpts, 'preferSongIds'> = {}): Weakness | null {
+  const march = opts.march ?? true;
+  const cands: Weakness[] = []; // pushed in priority order, the march kinds first (they are more specific than note and tonguing)
   const all = runs.slice(-MAX_RUNS).flat();
   const count = (f: (s: NoteStat) => boolean): number => all.filter(f).length;
+  if (march) {
+    const afterDotted = (run: NoteStat[], i: number): boolean => i > 0 && Math.abs(run[i - 1]!.beats - DOTTED) < 1e-6;
+    let dOpp = 0, dHit = 0;
+    for (const run of runs.slice(-MAX_RUNS)) run.forEach((st, i) => {
+      if (!afterDotted(run, i)) return;
+      if (st.dtMs === null) return; // Practice and missed notes carry no timing: not an opportunity
+      dOpp++;
+      if (Math.abs(st.dtMs) > DOTTED_LIMIT) dHit++;
+    });
+    if (dHit >= MIN_EVIDENCE && dHit >= MIN_RATE * dOpp - 1e-9) cands.push({ kind: 'dotted', evidence: dHit });
+    const quick = (st: NoteStat): boolean => st.prevMidi === st.midi && st.beats <= SHORT + 1e-6;
+    const crispOk = opts.bpm === undefined || opts.bpm <= CRISP_MAX_BPM;
+    const cr = !crispOk ? null : top(tally(runs, (st) => (quick(st) && st.grade === null ? 'all' : null)), () => count(quick));
+    if (cr) cands.push({ kind: 'crisp', midi: modeMidi(runs, (st) => quick(st) && st.grade === null), evidence: cr[1] });
+  }
   const trKey = (s: NoteStat): string | null => (s.prevMidi !== null && s.prevMidi !== s.midi && missed(s) ? `${s.prevMidi}>${s.midi}` : null);
   const tr = top(tally(runs, trKey), (k) => {
     const [f, t] = k.split('>').map(Number);
@@ -103,5 +132,29 @@ export function pickWeakness(runs: NoteStat[][]): Weakness | null {
   if (rh) cands.push({ kind: 'rhythm', noteBeats: Number(rh[0].slice(0, -1)), evidence: rh[1] });
   let best: Weakness | null = null;
   for (const c of cands) if (!best || c.evidence > best.evidence) best = c; // strict >: earlier priority wins ties
+  return best;
+}
+
+/** `perSong` gives one song's own march/bpm, overriding the shared ones (the drill screen picks with the song's own). */
+export type WeaknessOpts = { march?: boolean; bpm?: number; preferSongIds?: string[]; perSong?: (songId: string) => { march?: boolean; bpm?: number } };
+
+/**
+ * The weakness to drill across several songs (run stats per song id). The highest evidence wins. On equal
+ * evidence a song in `opts.preferSongIds` (a goal song) wins, then the first song in the object's order.
+ * `march` and `bpm` apply to every song, so pass them only when they hold for all of them.
+ */
+export function pickWeaknessAcross(
+  bySong: Record<string, NoteStat[][]>,
+  opts: WeaknessOpts = {},
+): { songId: string; weakness: Weakness } | null {
+  const prefer = new Set(opts.preferSongIds ?? []);
+  let best: { songId: string; weakness: Weakness } | null = null;
+  for (const [songId, runs] of Object.entries(bySong)) {
+    const weakness = pickWeakness(runs, { ...opts, ...opts.perSong?.(songId) });
+    if (!weakness) continue;
+    const better = !best || weakness.evidence > best.weakness.evidence ||
+      (weakness.evidence === best.weakness.evidence && prefer.has(songId) && !prefer.has(best.songId));
+    if (better) best = { songId, weakness };
+  }
   return best;
 }
