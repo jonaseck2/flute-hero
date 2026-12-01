@@ -214,15 +214,24 @@ function mergeFeatures(into: Record<FeatureId, boolean>, from: unknown): void {
   for (const id of FEATURE_IDS) if (typeof from[id] === 'boolean') into[id] = from[id] as boolean;
 }
 
+/** songId:level:playerId; a hand-edited blob cannot grow the slice without limit. */
+const TOGETHER_KEY = /^[^:]+:(easy|medium|hard):[^:]+$/;
+const MAX_TOGETHER_KEYS = 500;
+
 const defaultMe = (): Player => ({ id: 'me', initial: 'A', hue: PLAYER_HUES[0]!, instrument: 'soprano' });
 const isPlayer = (p: unknown): p is Player =>
   isObj(p) && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 16 && !UNSAFE_KEYS.has(p.id) &&
+  p.id !== 'team' && !p.id.includes(':') &&
   typeof p.initial === 'string' && [...p.initial].length >= 1 && [...p.initial].length <= 2 &&
   isNum(p.hue) && p.hue >= 35 && p.hue <= 299 && isInstrumentId(p.instrument);
 /** A malformed list loads as the default. Any bad entry spoils the whole list. 'me' is first and unique, ids are unique, at most MAX_PLAYERS. */
 function cleanPlayers(v: unknown): Player[] {
   if (!Array.isArray(v) || !v.every(isPlayer)) return [defaultMe()];
-  const list = v as Player[];
+  return normalisePlayers(v as Player[]);
+}
+
+/** 'me' first and unique, ids unique, at most MAX_PLAYERS. */
+function normalisePlayers(list: Player[]): Player[] {
   const me = list.find((p) => p.id === 'me') ?? defaultMe();
   const seen = new Set<string>(['me']);
   const rest: Player[] = [];
@@ -325,7 +334,8 @@ function load(storage: Storage | null): Data {
     out.players = cleanPlayers(d.players);
     if (isObj(d.togetherRuns)) {
       for (const [k, v] of Object.entries(d.togetherRuns)) {
-        if (!UNSAFE_KEYS.has(k) && Array.isArray(v)) out.togetherRuns[k] = v.filter(isRun).sort((a, b) => b.score - a.score).slice(0, TOP_N);
+        if (Object.keys(out.togetherRuns).length >= MAX_TOGETHER_KEYS) break;
+        if (!UNSAFE_KEYS.has(k) && TOGETHER_KEY.test(k) && Array.isArray(v)) out.togetherRuns[k] = v.filter(isRun).sort((a, b) => b.score - a.score).slice(0, TOP_N);
       }
     }
     return out;
@@ -496,7 +506,13 @@ export function createStore(storage: Storage | null): Store {
       return data.players.map((p, i) => ({ ...p, instrument: soprano ? 'soprano' : i === 0 ? instrument : p.instrument }));
     },
     setPlayers(players) {
-      data.players = cleanPlayers(Array.isArray(players) ? players : null);
+      // An edit drops only its invalid entries (load stays all-or-nothing). With instruments off,
+      // getPlayers reports soprano for everyone, so a stored guest keeps its own instrument.
+      const prev = new Map(data.players.map((p) => [p.id, p]));
+      const keep = !data.settings.features.instruments;
+      const valid = (Array.isArray(players) ? players : []).filter(isPlayer)
+        .map((p) => (keep && prev.has(p.id) ? { ...p, instrument: prev.get(p.id)!.instrument } : p));
+      data.players = normalisePlayers(valid);
       flush();
     },
     recordTogetherRun(songId, l, playerId, run) {

@@ -516,12 +516,45 @@ describe('players and together runs', () => {
     expect(s.getMastery('grenadiers', 'easy')).toBe(0);
     expect(s.getWeekly('grenadiers')).toEqual([]);
   });
+  it('an edit drops only its invalid entries', () => {
+    const s = createStore(null);
+    s.setPlayers([s.getPlayers()[0]!, { ...guest('p-bad'), hue: 0 }, guest('p-two')]);
+    expect(s.getPlayers().map((p) => p.id)).toEqual(['me', 'p-two']);
+  });
+  it('with instruments off, an edit keeps a guest\'s stored instrument', () => {
+    const s = createStore(null);
+    s.setPlayers([s.getPlayers()[0]!, guest('p-alt', 'alto')]);
+    s.setSettings({ features: { instruments: false } as never });
+    s.setPlayers(s.getPlayers()); // the UI round-trips the soprano view
+    s.setSettings({ features: { instruments: true } as never });
+    expect(s.getPlayers()[1]!.instrument).toBe('alto');
+  });
+  it('rejects guest ids that would collide with Team runs or break keys', () => {
+    const s = createStore(null);
+    s.setPlayers([s.getPlayers()[0]!, guest('team'), guest('a:b'), guest('p-ok')]);
+    expect(s.getPlayers().map((p) => p.id)).toEqual(['me', 'p-ok']);
+  });
+  it('duplicates, a guest list without me, null and [] all normalise', () => {
+    const s = createStore(null);
+    s.setPlayers([guest('p-1'), { ...s.getPlayers()[0]!, initial: 'Z' }, guest('p-1'), { ...s.getPlayers()[0]!, initial: 'Y' }]);
+    expect(s.getPlayers().map((p) => `${p.id}/${p.initial}`)).toEqual(['me/Z', 'p-1/B']);
+    s.setPlayers(null as never);
+    expect(s.getPlayers().map((p) => p.id)).toEqual(['me']);
+    s.setPlayers([]);
+    expect(s.getPlayers().map((p) => p.id)).toEqual(['me']);
+  });
+  it('togetherRuns keys must be song:level:player', () => {
+    const st = fake();
+    st.setItem('flute-hero.v1', JSON.stringify({ togetherRuns: { 'a:easy:team': [run(5)], 'junk': [run(5)], 'a:loud:team': [run(5)] } }));
+    expect(Object.keys((createStore(st) as unknown as { getTogetherRuns: (a: string, b: string, c: string) => unknown[] }).getTogetherRuns('a', 'easy', 'team'))).toHaveLength(1);
+    expect(createStore(st).getTogetherRuns('junk' as never, 'easy', 'team')).toEqual([]);
+  });
   it('together runs keep the top N, sorted, and persist', () => {
     const st = fake();
     const s = createStore(st);
     for (let i = 0; i < 12; i++) s.recordTogetherRun('a', 'easy', 'team', run(i * 10));
     const top = s.getTogetherRuns('a', 'easy', 'team');
-    expect(top.length).toBeLessThanOrEqual(10);
+    expect(top.length).toBe(5); // TOP_N
     expect(top[0]!.score).toBe(110);
     expect(createStore(st).getTogetherRuns('a', 'easy', 'team')).toEqual(top);
   });
