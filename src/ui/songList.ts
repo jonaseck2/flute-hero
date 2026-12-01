@@ -66,7 +66,8 @@ function weekRing(store: Store): HTMLElement | null {
 function settingsBtn(store: Store, root: HTMLElement): HTMLElement {
   const b = el('button', { type: 'button', class: 'icon-btn', testid: 'settings', 'aria-label': en.settings });
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    // A cog (8 teeth), not a sun: the parent read the old rays icon as dark mode.
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20.01 10.24 L22.40 10.56 L22.40 13.44 L20.01 13.76 L18.91 16.42 L20.37 18.34 L18.34 20.37 L16.42 18.91 L13.76 20.01 L13.44 22.40 L10.56 22.40 L10.24 20.01 L7.58 18.91 L5.66 20.37 L3.63 18.34 L5.09 16.42 L3.99 13.76 L1.60 13.44 L1.60 10.56 L3.99 10.24 L5.09 7.58 L3.63 5.66 L5.66 3.63 L7.58 5.09 L10.24 3.99 L10.56 1.60 L13.44 1.60 L13.76 3.99 L16.42 5.09 L18.34 3.63 L20.37 5.66 L18.91 7.58Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   b.addEventListener('click', () => openSettingsSheet(store, () => renderSongList(root, store)));
   return b;
 }
