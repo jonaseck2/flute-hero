@@ -62,7 +62,7 @@ function read(bytes: Uint8Array): ImportLine[] {
     const id = r.str(4);
     const len = r.u32();
     const end = r.pos + len;
-    if (end > bytes.length) throw new Error('truncated');
+    if (end > bytes.length) break; // A truncated track ends the file; keep the tracks read so far.
     if (id !== 'MTrk') {
       r.pos = end;
       t--;

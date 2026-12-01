@@ -7,6 +7,9 @@ import { playSong } from '../audio/synth';
 import { en } from '../i18n/en';
 import { el } from './dom';
 
+/** Largest file the sheet reads; a bigger one gets the calm "nothing found" message. */
+export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
 type Parsed = { lines: ImportLine[]; origin: 'midi' | 'musicxml' };
 
 /** Reads a .mid, .midi, .musicxml, .xml or .mxl file by its first bytes, not its name. */
@@ -53,7 +56,15 @@ export function openImportSheet(onOpen: (song: Song) => void): void {
     choose(null);
     if (!f) return;
     status.textContent = en.importReading;
-    const { lines, origin } = await readScoreFile(new Uint8Array(await f.arrayBuffer()));
+    let read: Awaited<ReturnType<typeof readScoreFile>> = { lines: [], origin: 'midi' };
+    if (f.size <= MAX_IMPORT_BYTES) {
+      try {
+        read = await readScoreFile(new Uint8Array(await f.arrayBuffer()));
+      } catch {
+        // Unreadable file: the calm message below.
+      }
+    }
+    const { lines, origin } = read;
     if (!lines.length) {
       status.textContent = en.importNothing;
       return;

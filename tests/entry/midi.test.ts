@@ -72,6 +72,16 @@ describe('parseMidi', () => {
     expect(() => parseMidi(garbled)).not.toThrow();
   });
 
+  it('keeps intact tracks when a later track is truncated', () => {
+    const a = [{ midi: 60, start: 0, len: tpq }, { midi: 62, start: tpq, len: tpq }];
+    const b = [{ midi: 64, start: 0, len: tpq }, { midi: 65, start: tpq, len: tpq }];
+    const smf = writeSmf({ ...base, tracks: [{ notes: a }, { notes: b }] });
+    expect(parseMidi(smf)).toHaveLength(2);
+    const cut = parseMidi(smf.slice(0, smf.length - 6));
+    expect(cut).toHaveLength(1);
+    expect(cut[0]!.noteCount).toBe(2);
+  });
+
   it('gives null when the line cannot fit the range by octaves', () => {
     const notes = [{ midi: 40, start: 0, len: tpq }, { midi: 90, start: tpq, len: tpq }];
     expect(toImportedSong(parseMidi(writeSmf({ ...base, tracks: [{ notes }] }))[0]!, 'x', 'midi')).toBeNull();

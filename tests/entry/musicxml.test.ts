@@ -52,3 +52,22 @@ describe('parseMusicXml', () => {
     expect(parseMusicXml(score(n('C', 5, Number.NaN)))).toEqual([]);
   });
 });
+
+describe('parseMusicXml hostile input', () => {
+  const doc = (notes: string) =>
+    `<score-partwise><part-list><score-part id="P1"><part-name>x</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>${notes}</measure></part></score-partwise>`;
+
+  it('imports 100000 tied notes in under a second', () => {
+    const one = (tie: string) => `<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>${tie}</note>`;
+    const pair = one('<tie type="start"/>') + one('<tie type="stop"/>');
+    const t = performance.now();
+    const lines = parseMusicXml(doc(pair.repeat(50_000)));
+    expect(performance.now() - t).toBeLessThan(1000);
+    expect(lines[0]!.noteCount).toBe(50_000);
+    expect(lines[0]!.notes[0]!.lenQ).toBe(2);
+  });
+
+  it('gives [] for a prototype-name step instead of reading Object.prototype', () => {
+    expect(parseMusicXml(doc('<note><pitch><step>constructor</step><octave>4</octave></pitch><duration>1</duration></note>'))).toEqual([]);
+  });
+});

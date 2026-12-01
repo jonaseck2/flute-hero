@@ -7,7 +7,7 @@ export type XmlNode = { name: string; attrs: Record<string, string>; children: X
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decode = (s: string): string =>
   s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e: string) =>
-    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENT[e] ?? m));
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (Object.hasOwn(ENT, e) ? ENT[e]! : m));
 
 /** A small XML reader: elements, attributes, text, CDATA. Throws on unbalanced tags. */
 export function parseXml(src: string): XmlNode {
@@ -84,6 +84,7 @@ function read(doc: XmlNode): ImportLine[] {
   const lines: ImportLine[] = [];
   kids(score, 'part').forEach((part, pi) => {
     const voices = new Map<string, RawNote[]>();
+    const lastByPitch = new Map<string, Map<number, RawNote>>(); // voice -> pitch -> latest note
     let divisions = 1;
     let start = 0; // measure start, quarters
     let firstMeasure = true;
@@ -112,7 +113,8 @@ function read(doc: XmlNode): ImportLine[] {
           }
           const p = child(el, 'pitch');
           if (p && !child(el, 'rest') && !child(el, 'cue')) {
-            const semi = SEMI[child(p, 'step')?.text.trim() ?? ''];
+            const step = child(p, 'step')?.text.trim() ?? '';
+            const semi = Object.hasOwn(SEMI, step) ? SEMI[step] : undefined;
             const alter = child(p, 'alter') ? Math.round(num(child(p, 'alter'))) : 0;
             const oct = num(child(p, 'octave'));
             if (semi === undefined || !Number.isFinite(oct) || !Number.isFinite(alter)) throw new Error('bad pitch');
@@ -123,11 +125,17 @@ function read(doc: XmlNode): ImportLine[] {
             const tieStop = kids(el, 'tie').some((t) => t.attrs.type === 'stop') ||
               kids(child(el, 'notations'), 'tied').some((t) => t.attrs.type === 'stop');
             const startQ = start + at;
-            const prev = tieStop
-              ? [...list].reverse().find((n) => n.midi === midi && Math.abs(n.startQ + n.lenQ - startQ) < 1e-6)
-              : undefined;
-            if (prev) prev.lenQ += dur;
-            else list.push({ midi, startQ, lenQ: dur });
+            const open = lastByPitch.get(voice);
+            const prev = tieStop ? open?.get(midi) : undefined;
+            const joins = prev !== undefined && Math.abs(prev.startQ + prev.lenQ - startQ) < 1e-6;
+            if (joins) prev.lenQ += dur;
+            else {
+              const note = { midi, startQ, lenQ: dur };
+              list.push(note);
+              const m = open ?? new Map<number, RawNote>();
+              m.set(midi, note);
+              lastByPitch.set(voice, m);
+            }
           }
         }
         len = Math.max(len, pos);
