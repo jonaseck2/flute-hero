@@ -161,3 +161,12 @@ describe('run stats in stored pitch', () => {
     expect(statsShift(5, 7, true)).toBe(7);
   });
 });
+
+describe('RunToneLog slur', () => {
+  it('passes the detected onset articulation into the stats', () => {
+    const log = new RunToneLog([{ midi: 67, beat: 0, beats: 1 }, { midi: 69, beat: 1, beats: 1 }]);
+    log.onHit(0, 'perfect', null, true);
+    log.onHit(1, 'perfect', null, true, true);
+    expect(log.stats('practice').map((s) => s.slur)).toEqual([false, true]);
+  });
+});

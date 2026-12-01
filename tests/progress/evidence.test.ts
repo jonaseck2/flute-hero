@@ -60,7 +60,13 @@ describe('occurrences: technique nodes', () => {
     const s = song('G4:1 A4:1 D5:1 C5:1 E5:1');
     expect(hit(s, clean(s), 'T5')).toEqual([true, true, true]); // A4 to D5, D5 to C5, C5 to E5
   });
-  it('T4 is not an occurrence yet (no slur marks in the score)', () => {
+  it('T4 is the notes marked slur, a hit when the detected onset is slurred and first try', () => {
+    const s = song('G4:1 ~A4:1 B4:1 ~C5:1');
+    expect(hit(s, clean(s), 'T4')).toEqual([false, false]);
+    expect(hit(s, s.notes.map((_, i) => stat(s, i, { slur: true })), 'T4')).toEqual([true, true]);
+    expect(hit(s, s.notes.map((_, i) => stat(s, i, { slur: i === 1, firstTry: i !== 3 })), 'T4')).toEqual([true, false]);
+  });
+  it('T4 is no occurrence in a song without slur marks', () => {
     const s = song('G4:1 A4:1');
     expect(ids(s, clean(s))).not.toContain('T4');
   });

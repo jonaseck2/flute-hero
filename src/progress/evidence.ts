@@ -52,7 +52,7 @@ function pitchNodes(midi: number): SkillId[] {
 
 /**
  * The nodes note `i` is an occurrence of.
- * T4 (slurs) is not here yet: the score has no slur marks until the slur detector exists.
+ * T4 (slurs): a note marked `slur` in the score.
  */
 export function nodesOfNote(song: Song, i: number): SkillId[] {
   const n = song.notes[i]!;
@@ -61,6 +61,7 @@ export function nodesOfNote(song: Song, i: number): SkillId[] {
   if (prev && prev.midi === n.midi) ids.push('T1');
   ids.push('T2');
   if (n.midi <= 64) ids.push('T3');
+  if (n.slur) ids.push('T4');
   if (prev && thumbState(prev.midi) !== thumbState(n.midi)) ids.push('T5');
   if (n.beats >= 1 - EPS && n.beats <= 4 + EPS && eq(n.beats, Math.round(n.beats))) ids.push('R1');
   if (eq(n.beats, 0.5)) ids.push('R2');
@@ -89,6 +90,7 @@ function hitOf(id: SkillId, s: NoteStat): boolean {
     case 'T2': return noteHit(s) && s.wobble <= T2_WOBBLE && Math.abs(s.cents) <= T2_CENTS;
     case 'R1': case 'R2': case 'R3': case 'R4': case 'R5': case 'R6': case 'R7': case 'M1': case 'M2':
       return rhythmHit(s);
+    case 'T4': return noteHit(s) && s.slur === true;
     default: return noteHit(s);
   }
 }

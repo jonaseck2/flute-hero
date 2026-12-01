@@ -21,7 +21,8 @@ export function isValidSong(s: unknown): s is Song {
   let prev = 0;
   for (const n of notes) {
     if (!n || typeof n !== 'object') return false;
-    const { midi, beat, beats } = n as Record<string, unknown>;
+    const { midi, beat, beats, slur } = n as Record<string, unknown>;
+    if (slur !== undefined && typeof slur !== 'boolean') return false;
     if (!isNum(midi) || !Number.isInteger(midi) || midi < 60 || midi > 86) return false;
     if (!isNum(beats) || beats <= 0) return false;
     if (!isNum(beat) || beat < 0 || beat < prev) return false;

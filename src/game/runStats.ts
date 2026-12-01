@@ -5,7 +5,7 @@ import { isClean } from './tone';
 import type { NoteStat } from './weakness';
 
 /** A resolved judgement with the onset error the run measured (Play-along only; null or missing otherwise). */
-export type RunJudgement = GradedJudgement & { dtMs?: number | null };
+export type RunJudgement = GradedJudgement & { dtMs?: number | null; slur?: boolean };
 
 /**
  * Per-note stats of one run, one entry per `song.notes[i]` in order. `judgements` holds the resolved
@@ -34,6 +34,7 @@ export function statsOfRun(
       beats: n.beats,
       firstTry: mode === 'practice' ? grade === 'perfect' : j ? j.firstTry : false,
       squeak: s ? s.squeak : false,
+      slur: j?.slur === true,
     };
   });
 }

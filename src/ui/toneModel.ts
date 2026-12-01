@@ -27,10 +27,11 @@ export class RunToneLog {
     this.tone = notes.map(() => null);
   }
 
-  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry: boolean): void {
+  /** `slur`: the onset that hit the note was detected slurred (TrackEvent.slur). */
+  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry: boolean, slur = false): void {
     this.owner = index;
     const midi = this.notes[index]!.midi;
-    this.judged.push({ kind: 'hit', index, expected: midi, played: midi, firstTry, grade, points: 0, multiplier: 1, dtMs });
+    this.judged.push({ kind: 'hit', index, expected: midi, played: midi, firstTry, grade, points: 0, multiplier: 1, dtMs, slur });
   }
 
   onWrong(): void {

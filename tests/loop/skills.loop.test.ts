@@ -14,7 +14,8 @@ import { renderPerformance, type PerformanceOpts } from '../helpers/virtualPlaye
 // applied by the same applyRemoval that renderAs uses). Both go through playOffline in Play-along (Medium, or the
 // level named in the row), and the run is recorded through store.recordSkillRun on 2 dates, 4 times per date.
 // One playOffline per condition is replayed 8 times: the render is deterministic, so a second run would give the same stats.
-// T4 (slurs) waits for the slur detector (Task 3). E1 and E2 have unit tests in tests/progress/evidence.test.ts.
+// T4 (slurs): the clean render slurs the notes the score marks with ~ (slurAt); the removal tongues every note (tongueAll).
+// E1 and E2 have unit tests in tests/progress/evidence.test.ts.
 
 const RATE = 48000;
 const DATES = ['2026-12-01', '2026-12-02'];
@@ -41,6 +42,7 @@ const ROWS: Row[] = [
   { id: 'T1', src: 'G4:1 G4:1 A4:1 A4:1 B4:1 B4:1 A4:1 A4:1' },
   { id: 'T2', src: 'G4:1 A4:1 B4:1 A4:1 G4:1 A4:1 B4:1 G4:2' },
   { id: 'T3', src: 'G4:1 E4:1 G4:1 D4:1 A4:1 C4:1 G4:2' },
+  { id: 'T4', src: 'G4:1 A4:1 ~B4:1 A4:1 G4:1 ~A4:1 B4:1 ~A4:1 G4:1 A4:1 ~B4:1 A4:2' },
   { id: 'T5', src: 'G4:1 D5:1 G4:1 E5:1 A4:1 D5:1 C5:1 E5:1 G4:2' },
   { id: 'R1', src: 'G4:1 A4:1 B4:1 A4:1 G4:2 A4:1 B4:1 G4:2' },
   { id: 'R2', src: 'G4:0.5 A4:0.5 B4:0.5 A4:0.5 G4:0.5 A4:0.5 B4:0.5 A4:0.5 G4:2' },
@@ -65,7 +67,8 @@ function measure(r: Row, removed: boolean): { mastered: boolean; n: number; hitP
   const song = build(r);
   const level = (removed ? r.removed : r.clean) ?? 'medium';
   const tempo = LEVELS[level].tempo;
-  const opts: PerformanceOpts = { tempo, ...(removed ? r.custom : {}) };
+  const marked = song.notes.flatMap((n, i) => (n.slur ? [i] : []));
+  const opts: PerformanceOpts = { tempo, ...(removed ? r.custom : {}), ...(removed ? {} : { slurAt: marked }) };
   if (removed && !r.custom) applyRemoval(r.id, song, opts, 60 / (song.bpm * tempo));
   if (removed && r.removed) opts.tempo = tempo; // P1: the removal is the slower level
   const run = playOffline(song, renderPerformance(song, { ...opts, sampleRate: RATE }), RATE, 'playalong', level);

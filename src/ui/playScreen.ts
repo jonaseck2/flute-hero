@@ -33,7 +33,7 @@ import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './r
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
-import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, type LevelLook } from './playModel';
+import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, ListenFlag, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 import { LEAD_BEATS, barLength } from '../song/constants';
@@ -287,6 +287,7 @@ export function renderPlayScreen(
   let synth: { stop(): void } | null = null;
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
+  const listenFlag = new ListenFlag();
   let tracker: NoteTracker | null = null;
   let toneLog: RunToneLog | null = null;
   let steps: TempoSteps | null = null;
@@ -499,6 +500,7 @@ export function renderPlayScreen(
     stopMic();
     resetNotes();
     phase = 'listening';
+    listenFlag.press();
     listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
     const s = playSong(active, tempo, inst.writtenOffset);
@@ -599,7 +601,7 @@ export function renderPlayScreen(
     const resolved = j.kind === 'hit' || (!!along && j.kind === 'close' && j.played === j.expected);
     if (resolved) {
       const dtMs = along ? Math.round((e.t - t0 - latencyS - along.noteTime(j.index)) * 1000) : null;
-      toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry);
+      toneLog?.onHit(j.index, j.grade, dtMs, j.firstTry, e.type === 'onset' && e.slur === true);
       const faster = steps?.onHit(j.index, j.firstTry) ?? null;
       if (faster !== null) {
         tempo = faster;
@@ -682,9 +684,8 @@ export function renderPlayScreen(
       const stats = toneLog.stats(mode);
       store.addRunStats(song.id, stats);
       // Evidence reads the song as played (key shift and fit). A bar loop has fewer notes than the song and records nothing.
-      // `listened` follows with the Listen flag (progression plan, Task 3).
       const run = skillRunInput(song, stats, statsShift(keyShift, fit.shift, !!drill),
-        { mode, level, tempo, stars: result.stars, listened: false, date: localIsoDate(new Date()) });
+        { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) });
       store.recordSkillRun(run.song, run.stats, run.meta);
     }
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
@@ -794,6 +795,7 @@ export function renderPlayScreen(
   function dispose(): void {
     if (disposed) return;
     disposed = true;
+    listenFlag.reset();
     cancelAnimationFrame(raf);
     ro.disconnect();
     stopAll();

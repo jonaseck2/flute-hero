@@ -32,7 +32,7 @@ export function playOffline(song: Song, audio: Float32Array, sampleRate: number,
       const resolved = j.kind === 'hit' || (engine instanceof PlayAlong && j.kind === 'close' && j.played === j.expected);
       if (resolved) {
         const dtMs = engine instanceof PlayAlong ? Math.round((e.t - LEAD_S - engine.noteTime(j.index)) * 1000) : null;
-        log.onHit(j.index, j.grade, dtMs, j.firstTry);
+        log.onHit(j.index, j.grade, dtMs, j.firstTry, e.type === 'onset' && e.slur === true);
       } else log.onWrong();
     }
     if (engine instanceof PlayAlong) engine.tick(f.t - LEAD_S);

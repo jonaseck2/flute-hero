@@ -11,7 +11,7 @@ export type NoteStat = {
   clean: boolean; dtMs: number | null; beats: number; // beats = the note's length
   firstTry: boolean; // false: a Practice hit that needed retries (old data: true)
   squeak?: boolean; // the tone had a squeak (progression evidence; pickWeakness ignores it)
-  slur?: boolean; // reserved for the slur skills; pickWeakness ignores it
+  slur?: boolean; // the hit onset was detected slurred (T4 evidence); pickWeakness ignores it
 };
 
 export type Weakness = {

@@ -13,7 +13,7 @@ const SQUEAK_BLIND_FROM = 78;
 
 /**
  * The spec's removal (docs/plans/2026-12-01-progression-design.md, "Skill-node table") for one node, merged into `o`.
- * `spb` = seconds per beat as rendered. Nodes without a removal here (T4, E1, E2, M1) change nothing.
+ * `spb` = seconds per beat as rendered. Nodes without a removal here (E1, E2, M1) change nothing. T4: every note tongued (`tongueAll`, no slur).
  */
 export function applyRemoval(id: SkillId, song: Song, o: PerformanceOpts, spb: number): void {
   const wrong = (i: number, midi: number): void => { o.wrongAt = { ...o.wrongAt, [i]: midi }; };
@@ -22,6 +22,7 @@ export function applyRemoval(id: SkillId, song: Song, o: PerformanceOpts, spb: n
   if (id === 'N11') o.centsOffset = 40;
   if (id === 'T2') o.wobbleCents = 30;
   if (id === 'T1') o.mergeRepeats = true;
+  if (id === 'T4') { o.tongueAll = true; o.slurAt = []; }
   if (id === 'P1') o.tempo = 0.7;
   song.notes.forEach((n, i) => {
     const has = nodesOfNote(song, i).includes(id);

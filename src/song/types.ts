@@ -1,4 +1,5 @@
-export type Note = { midi: number; beat: number; beats: number };
+/** `slur`: the note is slurred into from the previous one (no tongue). Notation marks it with a ~ prefix. */
+export type Note = { midi: number; beat: number; beats: number; slur?: boolean };
 export type TimeSig = [2 | 3 | 4 | 6, 4 | 8];
 /** keySig counts sharps when positive and flats when negative. */
 export type SongOrigin = 'mic' | 'editor' | 'midi' | 'musicxml';

@@ -31,6 +31,10 @@ describe('statsOfRun', () => {
     const s = statsOfRun(song, [j(0, 'perfect', 0, false), j(1, 'good', 0, true)], [], 'playalong');
     expect(s.map((x) => x.firstTry)).toEqual([false, true, false, false]);
   });
+  it('slur is true only for a judgement whose onset was slurred', () => {
+    const s = statsOfRun(song, [{ ...j(0, 'perfect'), slur: true }, j(1, 'perfect'), { ...j(2, 'perfect'), slur: false }], [], 'practice');
+    expect(s.map((x) => x.slur)).toEqual([true, false, false, false]);
+  });
   it('keeps stats in the stored song pitch', () => {
     const s = statsOfRun(song, [], [], 'practice', 2);
     expect(s.map((x) => x.midi)).toEqual([65, 67, 69, 70]);
