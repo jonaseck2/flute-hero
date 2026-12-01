@@ -38,6 +38,9 @@ export interface Store {
   /** Per-note stats of one run; the last 10 runs per song are kept. */
   addRunStats(songId: string, stats: NoteStat[]): void;
   getRunStats(songId: string): NoteStat[][];
+  /** Key shift in semitones the user chose for a song (-12..12, 0 when unset). Progress is shared across keys. */
+  getTranspose(songId: string): number;
+  setTranspose(songId: string, k: number): void;
 }
 function isValidGoal(g: unknown): g is Goal {
   return isObj(g) && GOAL_MINUTES.includes(g.minutes as number) && isNum(g.days) && Number.isInteger(g.days) && g.days >= 1 && g.days <= 7;
@@ -70,8 +73,10 @@ type Data = {
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
   noteStats: Record<string, NoteStat[][]>;
+  transposes: Record<string, number>;
 };
 
+const MAX_TRANSPOSE = 12;
 const LEVEL_IDS = ['easy', 'medium', 'hard'];
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -97,7 +102,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {},
+    settings: { staff: true, latencyMs: 0, instrument: 'soprano', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {},
   };
 }
 
@@ -153,6 +158,9 @@ function load(storage: Storage | null): Data {
       for (const [k, v] of Object.entries(d.noteStats)) {
         if (Array.isArray(v)) out.noteStats[k] = v.filter((r): r is NoteStat[] => Array.isArray(r) && r.every(isStat)).slice(-MAX_RUNS).map((r) => r.map((x) => ({ ...x, firstTry: x.firstTry !== false })));
       }
+    }
+    if (isObj(d.transposes)) {
+      for (const [k, v] of Object.entries(d.transposes)) if (isNum(v) && Number.isInteger(v) && v !== 0 && Math.abs(v) <= MAX_TRANSPOSE) out.transposes[k] = v;
     }
     return out;
   } catch {
@@ -245,6 +253,14 @@ export function createStore(storage: Storage | null): Store {
       flush();
     },
     getRunStats: (songId) => (data.noteStats[songId] ?? []).map((r) => r.map((x) => ({ ...x }))),
+    getTranspose: (songId) => data.transposes[songId] ?? 0,
+    setTranspose(songId, k) {
+      if (!isNum(k) || !Number.isInteger(k)) return;
+      const v = Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, k));
+      if (v === 0) delete data.transposes[songId];
+      else data.transposes[songId] = v;
+      flush();
+    },
   };
   function flush(): void {
     if (!storage) return;

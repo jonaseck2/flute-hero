@@ -1,0 +1,21 @@
+import { test, expect } from '@playwright/test';
+import { fixture } from './fixture';
+
+// The key control in "More": up and down change the stored shift, Best key is disabled at the best key,
+// and the shift is stored under the song id so progress is shared across keys.
+test('key control moves the song and stores the shift by song id', async ({ page }) => {
+  await page.goto(`/#/play/${fixture.id}?mode=practice`);
+  await page.getByTestId('more').locator('summary').click();
+  await expect(page.getByTestId('transpose-out')).toHaveText('As written');
+  await expect(page.getByTestId('transpose-best')).toBeDisabled();
+  await page.getByTestId('transpose-up').click();
+  await page.getByTestId('more').locator('summary').click();
+  await page.getByTestId('transpose-up').click();
+  await expect(page.getByTestId('transpose-out')).toHaveText('+2 semitones');
+  await expect(page.getByTestId('transpose-best')).toBeEnabled();
+  const stored = await page.evaluate((id) => JSON.parse(localStorage.getItem('flute-hero.v1')!).transposes[id], fixture.id);
+  expect(stored).toBe(2);
+  await page.getByTestId('transpose-best').click();
+  await page.getByTestId('more').locator('summary').click();
+  await expect(page.getByTestId('transpose-out')).toHaveText('As written');
+});

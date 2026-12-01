@@ -2,7 +2,7 @@ import type { Song } from '../song/types';
 import type { Store } from '../storage/store';
 import type { Drill } from '../game/drills';
 import { currentInstrument } from '../features';
-import { fitSong } from '../song/instruments';
+import { effectiveSong, totalShift } from '../song/transpose';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { hintName } from '../song/noteNames';
 import { en } from '../i18n/en';
@@ -24,8 +24,8 @@ const SMOOTH = 0.3;
 export function renderAirNeedle(root: HTMLElement, store: Store, song: Song, drill: Drill): () => void {
   const air = drill.air!;
   const inst = currentInstrument(store);
-  const airMidi = air.midi + fitSong(song, inst).shift;
-  const name = hintName(airMidi, song.keySig);
+  const airMidi = air.midi + totalShift(store, song, inst);
+  const name = hintName(airMidi, effectiveSong(store, song).keySig);
   const bandPct = (air.bandCents / RANGE) * 50;
 
   const needle = el('div', { class: 'air-needle-pin', 'aria-hidden': 'true' });

@@ -1,5 +1,7 @@
 import type { Note, Song, SongOrigin, TimeSig } from '../song/types';
 import { isValidSong } from '../song/validate';
+import { SOPRANO } from '../song/instruments';
+import { bestKey, rangeOf, transposeSong } from '../song/transpose';
 
 /** One melodic line read from a file. Positions in quarter notes, unquantised; tick 0 is a bar line. */
 export type ImportLine = {
@@ -12,8 +14,8 @@ export type ImportLine = {
 };
 export type RawNote = ImportLine['notes'][number];
 
-// Task 3 replaces this with instrumentRange() and adds bestKey as the fallback.
-const RANGE = { low: 60, high: 86 };
+/** A stored song must lie in the validator's window, which is the soprano's written range. */
+const RANGE = rangeOf(SOPRANO);
 const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 
 /** A time signature the game supports. 2/2 and 12/8 map to the same bar length family; others to 4/4. */
@@ -45,7 +47,7 @@ export function topLine(notes: RawNote[]): RawNote[] {
 /**
  * A playable private song from an imported line: positions snap to the 1/12-beat lattice, the
  * first note starts at beat 0 with the pickup up to the next bar line, and the line moves by
- * whole octaves into the instrument range. Null when no octave shift fits.
+ * whole octaves into the stored range, else into the best key (`bestKey`). Null when no key fits.
  */
 export function toImportedSong(line: ImportLine, title: string, origin: Extract<SongOrigin, 'midi' | 'musicxml'>): Song | null {
   const ticks = topLine(line.notes)
@@ -78,17 +80,26 @@ export function toImportedSong(line: ImportLine, title: string, origin: Extract<
       break;
     }
   }
-  if (shift === null) return null;
+  const keySig = Math.min(7, Math.max(-7, Math.round(line.keySig)));
+  const base = (k: number): Song => transposeSong({
+    id: '', title: '', bpm: 100, timeSig: line.timeSig, pickupBeats: 0, keySig, source: 'recorded', createdAt: 0,
+    notes: lattice.map((n) => ({ midi: n.midi, beat: (n.start - s0) / 12, beats: n.len / 12 })),
+  }, k);
+  if (shift === null) {
+    // No octave fits: move by the key shift with the fewest accidentals that fits.
+    shift = bestKey(base(0), RANGE);
+    if (shift === null) return null;
+  }
+  const moved = base(shift);
 
-  const notes: Note[] = lattice.map((n) => ({ midi: n.midi + shift, beat: (n.start - s0) / 12, beats: n.len / 12 }));
   const song: Song = {
     id: crypto.randomUUID(),
     title: title.trim().slice(0, 60) || line.label,
     bpm: Math.min(300, Math.max(20, Math.round(line.bpm))),
-    notes,
+    notes: moved.notes,
     timeSig: line.timeSig,
     pickupBeats: pickup / 12,
-    keySig: Math.min(7, Math.max(-7, Math.round(line.keySig))),
+    keySig: Math.min(7, Math.max(-7, moved.keySig)),
     source: 'recorded',
     origin,
     createdAt: Date.now(),

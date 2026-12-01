@@ -8,7 +8,7 @@ import { renderPlayScreen } from './playScreen';
 import { renderAirNeedle } from './airNeedle';
 import { renderPlaceholder } from './songList';
 import { playHref } from './router';
-import { fitDrill } from '../song/instruments';
+import { totalShift } from '../song/transpose';
 
 /**
  * The drill for the weakest spot of a song, from its stored note stats. A song drill runs on the
@@ -35,7 +35,8 @@ export function renderDrillScreen(root: HTMLElement, store: Store, songId: strin
   }
   const d = makeDrill(w, song);
   if (d.song) {
-    const shift = fitDrill(d.song, song, currentInstrument(store)).shift;
+    // The drill song is in the stored key: carry the user's key shift and the instrument fit.
+    const shift = totalShift(store, song, currentInstrument(store));
     return renderPlayScreen(root, store, d.song, 'practice', undefined, { kind: d.kind, sourceId: song.id, shift });
   }
   return renderAirNeedle(root, store, song, d);

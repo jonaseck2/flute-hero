@@ -12,6 +12,7 @@ import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
+import { bestKey, effectiveSong, MAX_TRANSPOSE, rangeOf, totalShift, userShift } from '../song/transpose';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { LaneView, laneHue, type DrawState } from './lanes';
@@ -47,12 +48,17 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
 export function renderPlayScreen(
   root: HTMLElement,
   store: Store,
-  songIn: Song,
+  storedSong: Song,
   initialMode: Mode,
   bars?: BarRange,
   drill?: DrillRun,
 ): () => void {
   const inst = currentInstrument(store);
+  // Key shift first (stored per song id, progress is shared across keys), then the instrument octave fit.
+  // A drill song is in the stored key already; its `shift` carries both parts (see `totalShift`).
+  const songIn = drill ? storedSong : effectiveSong(store, storedSong);
+  const keyFeature = isOn(store, 'transpose') && !drill;
+  const keyShift = userShift(store, storedSong);
   const fit = drill ? { song: applyShift(songIn, drill.shift), shift: drill.shift } : fitSong(songIn, inst);
   const song = fit.song;
   const loop = bars ? loopSong(song, bars) : null;
@@ -80,11 +86,41 @@ export function renderPlayScreen(
       if (phase !== 'idle' || id === inst.id) return;
       store.setSettings({ instrument: id });
       dispose();
-      cleanupRef.current = renderPlayScreen(root, store, songIn, mode, bars, drill);
+      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
     });
     return b;
   });
   const chipText = transposedLabel(fit.shift, inst.id);
+  const setKey = (k: number): void => {
+    if (phase !== 'idle') return;
+    store.setTranspose(storedSong.id, k);
+    dispose();
+    cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
+  };
+  const keyBtn = (testid: string, label: string, text: string, to: () => number): HTMLButtonElement => {
+    const b = el('button', { type: 'button', class: 'seg', testid, 'aria-label': label, text });
+    b.addEventListener('click', () => setKey(to()));
+    return b;
+  };
+  const bestK = keyFeature ? bestKey(storedSong, rangeOf(inst)) : null;
+  const keyDown = keyBtn('transpose-down', en.keyDown, '\u2212', () => keyShift - 1);
+  const keyUp = keyBtn('transpose-up', en.keyUp, '+', () => keyShift + 1);
+  keyDown.disabled = keyShift <= -MAX_TRANSPOSE;
+  keyUp.disabled = keyShift >= MAX_TRANSPOSE;
+  const keyBest = keyBtn('transpose-best', en.keyBestHint, en.keyBest, () => bestK ?? 0);
+  keyBest.disabled = bestK === null || bestK === keyShift;
+  const keyBox = keyFeature && el(
+    'div',
+    { role: 'group', 'aria-label': en.keyHeading },
+    el(
+      'div',
+      { class: 'tempo' },
+      el('span', { text: en.keyHeading, style: 'font-weight:650' }),
+      el('div', { class: 'segmented' }, keyDown, keyUp),
+      el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
+    ),
+    keyBest,
+  );
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
     b.addEventListener('click', () => setMode(m));
@@ -111,6 +147,8 @@ export function renderPlayScreen(
     { class: 'more', testid: 'more' },
     el('summary', { text: en.more }),
     el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: en.tempo }), tempoIn, tempoOut),
+    keyBox,
+    bestK === null && keyFeature && el('p', { class: 'more-note', text: en.keyNone }),
     legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
   );
@@ -582,7 +620,7 @@ export function renderPlayScreen(
       tone,
       onAgain: () => {
         dispose();
-        cleanupRef.current = renderPlayScreen(root, store, songIn, mode);
+        cleanupRef.current = renderPlayScreen(root, store, storedSong, mode);
       },
     });
   }
