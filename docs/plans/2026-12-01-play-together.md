@@ -206,9 +206,9 @@
 - Output: "Phone speaker" is offered only when `SPEAKER_MELODY_DB` is not null. "Headphones" is always offered and is the default. With headphones the melody plays at full level and `exclude` stays on.
 - The player's grades, stars and combo are those of part 2. Solo runs, mastery and skill evidence are not touched.
 
-- [ ] Step 1: e2e project `harmony`: `make-wav.ts` writes `<id>-harmony.wav`, part 2 played by the virtual player with no melody, because the app's melody comes from the page. Easy → `stars` ≥ 2. Project `clean`: with `secondHarmony` off, `mode-harmony` is absent.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove the e2e reaches part 2: point the lanes at part 1 (copy first), confirm stars fall below 2, restore.
-- [ ] Step 5: browser check at 360×740: lanes, both staves, the output choice. Screenshot. Commit `feat: second harmony mode`.
+- [x] Step 1: e2e project `harmony`: `make-wav.ts` writes `<id>-harmony.wav`, part 2 played by the virtual player with no melody, because the app's melody comes from the page. Easy → `stars` ≥ 2. Project `clean`: with `secondHarmony` off, `mode-harmony` is absent.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, paste the e2e count. Prove the e2e reaches part 2: point the lanes at part 1 (copy first), confirm stars fall below 2, restore.
+- [x] Step 5: browser check at 360×740: lanes, both staves, the output choice. Screenshot. Commit `feat: second harmony mode`.
 
 ### Task 12: The ear ladder H1–H4 and free-harmony scoring
 

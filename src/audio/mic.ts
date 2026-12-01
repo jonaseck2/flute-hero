@@ -1,9 +1,11 @@
-import { analyseFrame, resolveInstrument, type AnalysedFrame, type InstrumentAt } from './analyse';
+import { analyseFrame, resolveInstrument, type AnalysedFrame, type Exclude, type InstrumentAt } from './analyse';
 import type { DrumMask } from './drumMask';
 import { en } from '../i18n/en';
 import { SOPRANO } from '../song/instruments';
 
 export type Mic = { stream: MediaStream; frames(cb: (f: AnalysedFrame) => void): () => void; setMask(mask: DrumMask | null): void;
+  /** The app's own melody note at frame time `t` (written pitch), or undefined; analysed frames next to it count as silent. */
+  setExclude(fn: ((t: number) => Exclude | undefined) | null): void;
   /** Raw time-domain buffers of `fftSize` samples (4096) from a second analyser on the same source, one per animation frame. */
   buffers(fftSize: 4096, cb: (buf: Float32Array, sampleRate: number, t: number) => void): () => void;
   close(): void;
@@ -32,12 +34,13 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
   let raf = 0;
   let closed = false;
   let mask: DrumMask | null = null;
+  let exclude: ((t: number) => Exclude | undefined) | null = null;
 
   const tick = (): void => {
     if (closed) return;
     an.getFloatTimeDomainData(buf);
     const now = performance.now() / 1000;
-    const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined);
+    const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined, exclude?.(now));
     mask?.prune(performance.now() / 1000 - 1);
     subs.forEach((cb) => cb(f));
     if (wide && wideBuf && bufSubs.size > 0) {
@@ -67,6 +70,9 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
     },
     setMask(m) {
       mask = m;
+    },
+    setExclude(fn) {
+      exclude = fn;
     },
     close() {
       if (closed) return;

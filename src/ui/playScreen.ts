@@ -32,6 +32,7 @@ import { renderEndScreen } from './endScreen';
 import { saveRunEvidence } from './runEvidence';
 import { starRow } from './stars';
 import { buildTogetherPicker, keepTogetherOnce, startTogether } from './togetherPicker';
+import { bothParts, buildHarmonyPanel, renderHarmonyScreen } from './harmonySetup';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
 import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
@@ -182,6 +183,24 @@ export function renderPlayScreen(
   followBox.addEventListener('change', () => { followOn = followBox.checked; showFollow(); showTempo(); });
   // Play together: the picker is absent with the feature off, for drills and for loops.
   const modeRow = !loop && !drill ? el('div', { class: 'segmented', role: 'group', 'aria-label': en.mode }, bPractice, bAlong) : null;
+  // Second harmony: a choice beside the modes, Play along only. Absent with the feature off, for drills and for loops.
+  const harmonyFeature = isOn(store, 'secondHarmony') && !loop && !drill;
+  const harmonyPanel = harmonyFeature ? buildHarmonyPanel() : null;
+  let harmonyOn = false;
+  let togetherSolo = true; // the picker calls back while it is built, before `togetherPicker` exists
+  const harmonyBtn = harmonyFeature ? el('button', { type: 'button', class: 'btn ghost', testid: 'mode-harmony', 'aria-pressed': 'false', text: en.harmonyMode }) : null;
+  const showHarmony = (): void => {
+    if (!harmonyBtn || !harmonyPanel) return;
+    const solo = togetherSolo;
+    harmonyBtn.setAttribute('aria-pressed', String(harmonyOn));
+    harmonyPanel.node.hidden = !harmonyOn;
+    if (modeRow) modeRow.hidden = harmonyOn || !solo;
+    modeInfo.hidden = harmonyOn || !solo;
+    clickRow.hidden = harmonyOn || !solo || mode !== 'playalong';
+    followRow.hidden = harmonyOn || !solo || mode !== 'playalong';
+    harmonyBtn.hidden = !solo;
+  };
+  harmonyBtn?.addEventListener('click', () => { if (phase !== 'idle') return; harmonyOn = !harmonyOn; showHarmony(); });
   const togetherPicker = !loop && !drill
     ? buildTogetherPicker(
         store,
@@ -191,6 +210,9 @@ export function renderPlayScreen(
           modeInfo.hidden = !solo;
           clickRow.hidden = !solo || mode !== 'playalong';
           followRow.hidden = !solo || mode !== 'playalong';
+          togetherSolo = solo;
+          if (!solo) harmonyOn = false;
+          showHarmony();
         },
         () => {
           if (phase !== 'idle' || store.getSettings().instrument === inst.id) return;
@@ -249,8 +271,8 @@ export function renderPlayScreen(
       : loop
         ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
         : togetherPicker
-          ? el('div', { class: 'together-block' }, togetherPicker.node, modeRow)
-          : modeRow,
+          ? el('div', { class: 'together-block' }, togetherPicker.node, modeRow, harmonyBtn, harmonyPanel?.node)
+          : el('div', { class: 'together-block' }, modeRow, harmonyBtn, harmonyPanel?.node),
     !loop && !drill && modeInfo,
     clickFeature && clickRow,
     followFeature && followRow,
@@ -458,8 +480,8 @@ export function renderPlayScreen(
     bAlong.setAttribute('aria-pressed', String(m === 'playalong'));
     modeInfo.textContent = m === 'practice' ? en.practiceInfo : en.playalongInfo;
     const solo = (togetherPicker?.mode() ?? 'solo') === 'solo';
-    clickRow.hidden = m !== 'playalong' || !solo;
-    followRow.hidden = m !== 'playalong' || !solo;
+    clickRow.hidden = m !== 'playalong' || !solo || harmonyOn;
+    followRow.hidden = m !== 'playalong' || !solo || harmonyOn;
     showFollow();
     showTempo();
     updateBest();
@@ -611,7 +633,7 @@ export function renderPlayScreen(
     markListened();
     listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
-    const s = playSong(active, tempo, inst.writtenOffset);
+    const s = playSong(harmonyOn ? bothParts(fit.song, inst) : active, tempo, inst.writtenOffset);
     synth = s;
     t0 = now() + SYNTH_LEAD_S;
     void s.done.then(() => {
@@ -624,6 +646,11 @@ export function renderPlayScreen(
     if (phase !== 'idle') return;
     const together = togetherPicker?.mode() ?? 'solo';
     if (together !== 'solo') return startTogether(root, store, fit.song, together, level, tempo, fit.shift);
+    if (harmonyOn && harmonyPanel) {
+      dispose();
+      cleanupRef.current = renderHarmonyScreen(root, store, fit.song, inst, level, tempo, harmonyPanel.output());
+      return;
+    }
     phase = 'starting';
     startBtn.disabled = true;
     micError.hidden = true;

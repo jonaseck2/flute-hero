@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { LIBRARY } from '../src/library/songs';
 import { renderPerformance, mixParts, TIMBRES, LEAD_S } from '../tests/helpers/virtualPlayer';
 import { harmonyParts } from '../src/duet/harmony';
+import { MELODY_LEAD_S } from '../src/harmony/melodyVoice';
 import { playerSong, turnsPlan } from '../src/game/turns';
 import { drill } from './drill-fixture';
 import { INSTRUMENTS, fitOctaves, fitSong } from '../src/song/instruments';
@@ -100,6 +101,13 @@ padded.set(pcm, Math.round(padS * RATE));
     return a.map((v) => v * 10 ** (x.db / 20));
   }));
   writeFileSync(`test-results/fixtures/${testSong.id}-duet.wav`, wav(padWith(duetMix, testSong.notes[0]?.beat ?? 0)));
+  // Second harmony (project 'harmony'): part 2 alone, no melody (the app's melody comes from the page). The page starts the
+  // melody MELODY_LEAD_S after the first frame, so beat 0 sits that much later than in the together screen.
+  const harmonyPart = fitOctaves(harmonyParts(testSong, 2)[1]!, INSTRUMENTS.soprano).song;
+  const harmonyPcm = padWith(renderPerformance(harmonyPart, { sampleRate: RATE, jitterMs: 20, seed: 41 }), harmonyPart.notes[0]?.beat ?? 0);
+  const harmonyLead = new Int16Array(Math.round(MELODY_LEAD_S * RATE) + harmonyPcm.length);
+  harmonyLead.set(harmonyPcm, Math.round(MELODY_LEAD_S * RATE));
+  writeFileSync(`test-results/fixtures/${testSong.id}-harmony.wav`, wav(harmonyLead));
 }
 // Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
 writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
