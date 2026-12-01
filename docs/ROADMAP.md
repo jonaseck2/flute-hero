@@ -8,7 +8,7 @@ done.
 
 _Actively building. Link the active plan._
 
-- Nothing in progress. Shipped plans are in the log below.
+- [Sheet scan, second spike](plans/2026-12-01-sheet-scan-detector.md) — detector pipeline after Liu et al. 2023, trained on the RTX 4070 machine in a separate session. Bar: 90 % pitch on the clear family photos. Spec [here](plans/2026-12-01-sheet-scan-detector-design.md), survey in docs/research/2026-12-01-sheet-scan-survey.md.
 
 ## Next
 
