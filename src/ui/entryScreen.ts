@@ -8,6 +8,7 @@ import { en } from '../i18n/en';
 import { el, backLink, showToast } from './dom';
 import { laneHue } from './lanes';
 import { StaffView } from './staff';
+import { openImportSheet } from './importSheet';
 
 const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 const LEN_TEXT: Record<string, string> = { 4: '1', 2: '½', 1: '¼', 0.5: '⅛', 0.25: '1/16' };
@@ -18,6 +19,9 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   let state: EditorState = initialState(edit?.notes ?? []);
   let player: { stop(): void } | null = null;
   const id = edit?.id ?? crypto.randomUUID();
+  // Origin and key of an imported song survive corrections in the editor.
+  let imported: Pick<Song, 'origin' | 'keySig'> | null =
+    edit?.origin === 'midi' || edit?.origin === 'musicxml' ? { origin: edit.origin, keySig: edit.keySig } : null;
 
   const title = el('input', { type: 'text', id: 'entry-title', testid: 'entry-title', value: edit?.title ?? en.untitled, maxlength: 60 });
   const bpm = el('input', { type: 'number', id: 'entry-bpm', testid: 'entry-bpm', min: 40, max: 200, step: 1, value: Math.round(edit?.bpm ?? 100), inputmode: 'numeric' });
@@ -72,7 +76,8 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
       timeSig: [num, den] as TimeSig,
       pickupBeats: Number.isFinite(p) && p >= 0 ? Math.round(p * 12) / 12 : 0,
     });
-    return edit ? { ...song, createdAt: edit.createdAt } : song;
+    const kept = imported ? { ...song, ...imported } : song;
+    return edit ? { ...kept, createdAt: edit.createdAt } : kept;
   }
 
   function draw(): void {
@@ -111,11 +116,23 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   });
   sig.addEventListener('change', draw);
 
+  const importBtn = el('button', { type: 'button', class: 'btn ghost small', testid: 'entry-import', text: en.importButton });
+  importBtn.addEventListener('click', () => openImportSheet((song) => {
+    player?.stop();
+    state = initialState(song.notes);
+    imported = { origin: song.origin, keySig: song.keySig };
+    title.value = song.title;
+    bpm.value = String(Math.min(200, Math.max(40, Math.round(song.bpm))));
+    sig.value = String(Math.max(0, SIGS.findIndex(([a, b]) => song.timeSig[0] === a && song.timeSig[1] === b)));
+    pickup.value = String(song.pickupBeats);
+    draw();
+  }));
+
   root.replaceChildren(
     el(
       'section',
       { class: 'rec entry' },
-      el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: edit ? en.entryEditTitle : en.entryTitle })),
+      el('header', { class: 'topbar' }, backLink(), el('h1', { class: 'song-title', text: edit ? en.entryEditTitle : en.entryTitle }), importBtn),
       el(
         'div',
         { class: 'rec-body' },
