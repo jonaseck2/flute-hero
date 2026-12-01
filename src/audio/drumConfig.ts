@@ -8,7 +8,13 @@ export const ROLL_DB = -12;
 export const ROLL_STROKES = 5;
 /** Delay of the second snare in a flam, in ms. */
 export const FLAM_MS = 10;
-/** Highest value the drumVolume setting can reach. Lowered if the closed-loop gap test fails at a level. */
-export const DRUM_VOLUME_CAP = 1;
+/**
+ * Highest value the drumVolume setting can reach. Volume 1 puts an accent at +8.1 dB against the recorder's sustained RMS
+ * with no speaker loss. The gap test passes at -10 dB at every delay and fails at -6 dB with 80 ms (13 missed), so the cap
+ * is 10 ** ((-10 - 8.1) / 20) = 0.125, assuming 0 dB speaker-to-mic loss.
+ */
+export const DRUM_VOLUME_CAP = 0.125;
 /** Bars per phrase. */
 export const PHRASE_BARS = 4;
+/** True when no tested level passes the gap test, so the drums need headphones. The -10 dB level passes, so false. */
+export const HEADPHONES_REQUIRED = false;
