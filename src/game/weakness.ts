@@ -13,7 +13,7 @@ export type NoteStat = {
 };
 
 export type Weakness = {
-  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm';
+  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm' | 'dotted' | 'crisp';
   midi?: number; from?: number; to?: number; airDir?: 'sharp' | 'flat' | 'wobble'; noteBeats?: number; evidence: number;
 };
 
@@ -22,6 +22,10 @@ export const MAX_RUNS = 10;
 /** A key also needs this share of its opportunities (e.g. 3 of 100 plays of a note is not a weakness). */
 export const MIN_RATE = 0.1;
 const DT_LIMIT = 120;
+/** The short note after a dotted note is off by more than this. */
+const DOTTED_LIMIT = 60;
+const DOTTED = 0.75;
+const SHORT = 0.25;
 
 /** No clean hit: nothing sounded, or the pitch was off (air judges tone, so a retried hit still counts there). */
 const noHit = (s: NoteStat): boolean => s.grade === null || s.grade === 'close';
@@ -70,10 +74,29 @@ function modeMidi(runs: NoteStat[][], pick: (s: NoteStat) => boolean): number {
   return best;
 }
 
-export function pickWeakness(runs: NoteStat[][]): Weakness | null {
-  const cands: Weakness[] = []; // pushed in priority order
+/**
+ * March kinds (only when `march` is true, the default):
+ * - dotted: the note after a 0.75-beat note, off by > 60 ms (either way). Opportunities: notes after a 0.75-beat note.
+ * - crisp: a repeated note of <= 0.25 beat with grade null (the tongued repeat merged). Opportunities: such notes.
+ */
+export function pickWeakness(runs: NoteStat[][], opts: { march?: boolean } = {}): Weakness | null {
+  const march = opts.march ?? true;
+  const cands: Weakness[] = []; // pushed in priority order, the march kinds first (they are more specific than note and tonguing)
   const all = runs.slice(-MAX_RUNS).flat();
   const count = (f: (s: NoteStat) => boolean): number => all.filter(f).length;
+  if (march) {
+    const afterDotted = (run: NoteStat[], i: number): boolean => i > 0 && Math.abs(run[i - 1]!.beats - DOTTED) < 1e-6;
+    let dOpp = 0, dHit = 0;
+    for (const run of runs.slice(-MAX_RUNS)) run.forEach((st, i) => {
+      if (!afterDotted(run, i)) return;
+      dOpp++;
+      if (st.dtMs !== null && Math.abs(st.dtMs) > DOTTED_LIMIT) dHit++;
+    });
+    if (dHit >= MIN_EVIDENCE && dHit >= MIN_RATE * dOpp - 1e-9) cands.push({ kind: 'dotted', evidence: dHit });
+    const quick = (st: NoteStat): boolean => st.prevMidi === st.midi && st.beats <= SHORT + 1e-6;
+    const cr = top(tally(runs, (st) => (quick(st) && st.grade === null ? 'all' : null)), () => count(quick));
+    if (cr) cands.push({ kind: 'crisp', midi: modeMidi(runs, (st) => quick(st) && st.grade === null), evidence: cr[1] });
+  }
   const trKey = (s: NoteStat): string | null => (s.prevMidi !== null && s.prevMidi !== s.midi && missed(s) ? `${s.prevMidi}>${s.midi}` : null);
   const tr = top(tally(runs, trKey), (k) => {
     const [f, t] = k.split('>').map(Number);

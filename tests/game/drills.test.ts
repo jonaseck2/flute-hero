@@ -15,6 +15,8 @@ const cases: WeaknessInput[] = [
   { kind: 'tonguing', midi: n0 },
   { kind: 'rhythm', noteBeats: 2 },
   { kind: 'air', midi: n0, airDir: 'sharp' },
+  { kind: 'dotted' },
+  { kind: 'crisp', midi: n0 },
 ];
 const dur = (s: Song): number => {
   const last = s.notes[s.notes.length - 1]!;

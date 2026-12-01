@@ -20,7 +20,7 @@ export function renderDrillScreen(root: HTMLElement, store: Store, songId: strin
     renderPlaceholder(root, en.appName, en.songNotFound);
     return () => undefined;
   }
-  const w = isOn(store, 'drills') && song.notes.length > 0 ? pickWeakness(store.getRunStats(song.id)) : null;
+  const w = isOn(store, 'drills') && song.notes.length > 0 ? pickWeakness(store.getRunStats(song.id), { march: isOn(store, 'marchDrills') && !!song.tags?.includes('march') }) : null;
   if (!w) {
     root.replaceChildren(
       el(

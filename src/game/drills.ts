@@ -3,7 +3,7 @@ import type { Note, Song } from '../song/types';
 
 /** Structurally compatible with Weakness in weakness.ts. */
 export type WeaknessInput = {
-  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm';
+  kind: 'note' | 'transition' | 'air' | 'tonguing' | 'rhythm' | 'dotted' | 'crisp';
   midi?: number;
   from?: number;
   to?: number;
@@ -91,6 +91,29 @@ export function makeDrill(w: WeaknessInput, source: Song): Drill {
       for (let i = 0; i < 8; i++) unit.push({ midi, beat: i * 0.5, beats: 0.5 });
       const title = `Tonguing: ${hintName(midi, k)}`;
       return { kind: 'tonguing', title, song: drillSong(source, title, unit, 5) };
+    }
+    case 'dotted': {
+      // Four bars of 0.75 + 0.25 pairs, pitches cycling through the source's notes.
+      const beats = Math.round(4 * barLen(source));
+      // Equal neighbours are collapsed: a sixteenth repeat is the crisp drill's job, and the detector misses some.
+      const p = source.notes.map((n) => clampMidi(n.midi)).filter((m, i, a) => i === 0 || m !== a[i - 1]);
+      while (p.length > 1 && p[p.length - 1] === p[0]) p.pop();
+      if (p.length < 2) p.push(p[0]! + 2 <= MAX_MIDI ? p[0]! + 2 : p[0]! - 2);
+      const unit: Note[] = [];
+      for (let b = 0; b < beats; b++) {
+        unit.push({ midi: p[(2 * b) % p.length]!, beat: b, beats: 0.75 });
+        unit.push({ midi: p[(2 * b + 1) % p.length]!, beat: snap(b + 0.75), beats: 0.25 });
+      }
+      const title = 'Dotted rhythm';
+      return { kind: 'dotted', title, song: drillSong(source, title, unit, beats) };
+    }
+    case 'crisp': {
+      // Two groups of eight sixteenths on one note, a half-beat rest between them.
+      const midi = clampMidi(w.midi ?? source.notes[0]!.midi);
+      const unit: Note[] = [];
+      for (const start of [0, 2.5]) for (let i = 0; i < 8; i++) unit.push({ midi, beat: start + i * 0.25, beats: 0.25 });
+      const title = `Crisp: ${hintName(midi, k)}`;
+      return { kind: 'crisp', title, song: drillSong(source, title, unit, 5) };
     }
     case 'rhythm': {
       const bl = barLen(source);

@@ -32,7 +32,10 @@ describe('isValidSong', () => {
     ['keySig 1.5', { ...good, keySig: 1.5 }],
     ['origin unknown', { ...good, origin: 'tape' }],
     ['origin number', { ...good, origin: 1 }],
+    ['tags not a list', { ...good, tags: 'march' }],
+    ['tags with a number', { ...good, tags: ['march', 1] }],
   ];
+  it('accepts tags as a list of strings', () => expect(isValidSong({ ...good, tags: ['march'] })).toBe(true));
   it('accepts a song without origin (old songs) and every listed origin', () => {
     expect('origin' in good).toBe(false);
     expect(isValidSong(good)).toBe(true);

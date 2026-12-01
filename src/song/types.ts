@@ -15,6 +15,8 @@ export type Song = {
   libraryId?: string;
   /** How a recorded song was made. Missing on songs saved before 2026-12. */
   origin?: SongOrigin;
+  /** Library tags, e.g. 'march'. Missing on recorded songs. */
+  tags?: string[];
   createdAt: number;
 };
 export type Mode = 'practice' | 'playalong';

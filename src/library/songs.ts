@@ -15,6 +15,7 @@ type Spec = {
   timeSig: TimeSig;
   keySig: number;
   pickupBeats?: number;
+  tags?: string[];
   melody: string;
 };
 
@@ -30,6 +31,7 @@ function song(s: Spec): Song {
     keySig: s.keySig,
     source: 'library',
     libraryId: s.id,
+    ...(s.tags ? { tags: s.tags } : {}),
     createdAt: 0,
   };
 }
@@ -376,6 +378,7 @@ const imseVimse = song({
 // Cushing, The Fifer's Companion No. 1, Salem 1805 (ABC by A. Kuntz, Fiddler's Companion), page not given. Key as printed (D). All four strains, each played twice as marked.
 const yorkFusiliers = song({
   id: 'york-fusiliers',
+  tags: ['march'],
   title: 'York Fusiliers',
   bpm: 100,
   timeSig: [2, 4],
@@ -403,6 +406,7 @@ const yorkFusiliers = song({
 // A. Robinson Jr., Massachusetts Collection of Martial Musick, Exeter 1820 (ABC by A. Kuntz, tunearch.org), p. 63, "Boston March". Key as printed (D). First fife part only. Page scan opened: title, 2/4, two sharps and two repeated 8-bar strains match the ABC.
 const roadToBoston = song({
   id: 'road-to-boston',
+  tags: ['march'],
   title: 'Road to Boston',
   bpm: 100,
   timeSig: [2, 4],
@@ -520,6 +524,7 @@ const marseillaise = song({
 // James Kerr, Merry Melodies vol. 3, Glasgow c. 1880 (ABC by John Chambers, 2016), p. 42 #380. Key as printed (D). Both strains repeated as marked.
 const britishGrenadiers = song({
   id: 'british-grenadiers',
+  tags: ['march'],
   title: 'The British Grenadiers',
   bpm: 100,
   timeSig: [2, 4],

@@ -92,4 +92,32 @@ describe('pickWeakness', () => {
       expect(pickWeakness([...timed, ...practice])).toEqual({ kind: 'rhythm', noteBeats: 2, evidence: 3 });
     });
   });
+
+  describe('march kinds', () => {
+    const dotted = (dt: number | null): NoteStat[] => [ok({ beats: 0.75 }), ok({ beats: 0.25, dtMs: dt })];
+    it('detects dotted at 3 late short notes, not at 2', () => {
+      expect(pickWeakness([dotted(90), dotted(90), dotted(90)])).toEqual({ kind: 'dotted', evidence: 3 });
+      expect(pickWeakness([dotted(-90), dotted(90), dotted(70)])).toEqual({ kind: 'dotted', evidence: 3 });
+      expect(pickWeakness([dotted(90), dotted(90)])).toBeNull();
+    });
+    it('ignores a short note within 60 ms and one not after a 0.75 note', () => {
+      expect(pickWeakness([dotted(50), dotted(50), dotted(50)])).toBeNull();
+      expect(pickWeakness(runs(3, ok({ beats: 0.25, dtMs: 100 })))).toBeNull();
+    });
+    const merged = ok({ midi: 72, prevMidi: 72, beats: 0.25, grade: null });
+    it('detects crisp at 3 merged sixteenth repeats, not at 2', () => {
+      expect(pickWeakness(runs(3, merged))).toEqual({ kind: 'crisp', midi: 72, evidence: 3 });
+      expect(pickWeakness(runs(2, merged))).toBeNull();
+    });
+    it('a merged repeat of a long note stays tonguing', () => {
+      const r = [72, 74, 76].map((m) => [ok({ midi: m, prevMidi: m, beats: 1, grade: null })]);
+      expect(pickWeakness(r)?.kind).toBe('tonguing');
+    });
+    it('march: false leaves the old kinds only', () => {
+      expect(pickWeakness([dotted(90), dotted(90), dotted(90)], { march: false })).toBeNull();
+      const r = [72, 74, 76].map((m) => [ok({ midi: m, prevMidi: m, beats: 0.25, grade: null })]);
+      expect(pickWeakness(r, { march: false })?.kind).toBe('tonguing');
+      expect(pickWeakness(r)?.kind).toBe('crisp');
+    });
+  });
 });
