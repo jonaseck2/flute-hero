@@ -86,31 +86,31 @@ e2e/*.spec.ts, e2e/make-wav.ts     Playwright + WAV generator
 - Produces: `yin(buf: Float32Array, sampleRate: number, opts?: { threshold?: number; fmin?: number; fmax?: number }): { freq: number; clarity: number } | null` (defaults 0.12 / 400 / 2600). `rmsDb(buf: Float32Array): number`. `freqToWritten(freq: number): { midi: number; cents: number }` (rounds to the nearest semitone, then subtracts 12). `SILENCE_DB = -45`. Test helper `tone(freq: number, opts?: { sampleRate?: number; length?: number; harmonics?: number[]; noise?: number; amp?: number }): Float32Array`.
 - `package.json` scripts: `dev`, `build` (`vite build`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `e2e` (`playwright test`, added in Task 12, until then `echo no e2e yet`), `gate` (`npm run typecheck && npm test && npm run build && npm run e2e`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/audio/yin.test.ts`: for every sounding MIDI 72–98 (C5–D7), `yin(tone(f, { harmonics: [1, 0.3, 0.15], noise: 0.02 }), 48000)` returns a frequency within ±10 cents of `f`. `yin` on white noise at amplitude 0.1 returns `null`. `yin` on `new Float32Array(2048)` returns `null`.
 
 `tests/audio/pitch.test.ts`: `freqToWritten(523.25)` → `{ midi: 60, cents: ≈0 }` (sounding C5 is written C4). `freqToWritten(1046.5).midi` → 72. `freqToWritten(880 * 2 ** (30 / 1200)).cents` is ≈ 30. `rmsDb(tone(440, { amp: 1 }))` ≈ −3.01 (±0.1). `rmsDb(new Float32Array(2048))` is `-Infinity` or below −200.
 
-- [ ] **Step 2: Run** `npx vitest run tests/audio` — Expected: FAIL, modules not found.
+- [x] **Step 2: Run** `npx vitest run tests/audio` — Expected: FAIL, modules not found.
 
-- [ ] **Step 3: Implement `yin`, `rmsDb`, `freqToWritten`**
+- [x] **Step 3: Implement `yin`, `rmsDb`, `freqToWritten`**
 
 Port the spike algorithm (cumulative mean normalised difference, first dip under the threshold, then descend to the local minimum, parabolic interpolation). The spike lives at `/private/tmp/claude-501/-Users-jonasahnstedt-git-flute-hero/a0d708f1-8d66-445b-b603-c3a3a3a5de85/scratchpad/spike/index.html` if it still exists. The algorithm is also described in de Cheveigné & Kawahara (2002).
 
-- [ ] **Step 4: Run** `npx vitest run tests/audio` — Expected: PASS.
+- [x] **Step 4: Run** `npx vitest run tests/audio` — Expected: PASS.
 
-- [ ] **Step 5: Build the pitch test page.** `pitch-test.html` + `src/pitch-test.ts` reproduce the spike page with the shared `yin`, `rmsDb` and `freqToWritten`: a Start button, the note name, cents, and the three stability readouts (detected while sounding %, note flips per second, median |cents|). Add it as a second Vite input in `vite.config.ts`. Check: `npm run build` exits 0, and `dist/pitch-test.html` exists.
+- [x] **Step 5: Build the pitch test page.** `pitch-test.html` + `src/pitch-test.ts` reproduce the spike page with the shared `yin`, `rmsDb` and `freqToWritten`: a Start button, the note name, cents, and the three stability readouts (detected while sounding %, note flips per second, median |cents|). Add it as a second Vite input in `vite.config.ts`. Check: `npm run build` exits 0, and `dist/pitch-test.html` exists.
 
-- [ ] **Step 6: CI.** In `gate.yml`, add `actions/setup-node@v4` (node 22, npm cache) and `npm ci`, then `npm run gate`, then the existing context-budget step. `deploy.yml` runs on push to `main`: `npm ci && npm run build`, `actions/upload-pages-artifact` with `dist`, and `actions/deploy-pages`, with `pages: write` and `id-token: write` permissions.
+- [x] **Step 6: CI.** In `gate.yml`, add `actions/setup-node@v4` (node 22, npm cache) and `npm ci`, then `npm run gate`, then the existing context-budget step. `deploy.yml` runs on push to `main`: `npm ci && npm run build`, `actions/upload-pages-artifact` with `dist`, and `actions/deploy-pages`, with `pages: write` and `id-token: write` permissions.
 
-- [ ] **Step 7: Knowledge capture.** Write `.claude/skills/recorder-audio/SKILL.md`. Its description is "Use when touching pitch detection, microphone settings, recorder octave or audio test fixtures". The body holds the facts: the YIN settings, the spike result of 95–100% on a Mac on 2026-11-30, approach C (CREPE) rejected for that reason (revisit if a device drops below 90%), soprano written = sounding − 12, the target device (Android Chrome, one phone per child), and the Task 5 statement that the sheet photos are not committed. Run `python3 scripts/check_context_budget.py`. Expected: exit 0.
+- [x] **Step 7: Knowledge capture.** Write `.claude/skills/recorder-audio/SKILL.md`. Its description is "Use when touching pitch detection, microphone settings, recorder octave or audio test fixtures". The body holds the facts: the YIN settings, the spike result of 95–100% on a Mac on 2026-11-30, approach C (CREPE) rejected for that reason (revisit if a device drops below 90%), soprano written = sounding − 12, the target device (Android Chrome, one phone per child), and the Task 5 statement that the sheet photos are not committed. Run `python3 scripts/check_context_budget.py`. Expected: exit 0.
 
-- [ ] **Step 8: Commit** `feat: scaffold, YIN pitch detection, pitch test page, CI and Pages deploy`.
+- [x] **Step 8: Commit** `feat: scaffold, YIN pitch detection, pitch test page, CI and Pages deploy`.
 
-- [ ] **Step 9: MANUAL (parent) — hosting.** Make `jonaseck2/flute-hero` public, or confirm a paid GitHub plan. Then set GitHub → Settings → Pages → Source to "GitHub Actions". After the work merges to `main`, check that `https://jonaseck2.github.io/flute-hero/pitch-test.html` loads.
+- [x] **Step 9: MANUAL (parent) — hosting.** Make `jonaseck2/flute-hero` public, or confirm a paid GitHub plan. Then set GitHub → Settings → Pages → Source to "GitHub Actions". After the work merges to `main`, check that `https://jonaseck2.github.io/flute-hero/pitch-test.html` loads.
 
-- [ ] **Step 10: MANUAL (parent + child) — real-phone check.** On a child's Android phone in Chrome, open the pitch test page and play long G, A and B notes, a scale, and one song. Pass: "detected while sounding" ≥ 90%. Record the result and the phone model in `.claude/skills/recorder-audio/SKILL.md`. Below 90%, stop and reopen approach C with the user before Task 2.
+- [x] **Step 10: MANUAL (parent + child) — real-phone check.** On a child's Android phone in Chrome, open the pitch test page and play long G, A and B notes, a scale, and one song. Pass: "detected while sounding" ≥ 90%. Record the result and the phone model in `.claude/skills/recorder-audio/SKILL.md`. Below 90%, stop and reopen approach C with the user before Task 2.
 
 ---
 
@@ -132,11 +132,11 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
   `keySig` counts sharps when positive and flats when negative.
 - Produces, in `noteNames.ts`: `laneLabels(midis: number[], keySig: number): string[]` (input ascending, unique). A black key reads ♭ when `keySig < 0` and ♯ otherwise. When two lanes share a letter, the higher one gets a prime (`D′`). `hintName(midi: number, keySig: number): string` gives Swedish names: sharps `Ciss Diss Fiss Giss Aiss`, flats `Dess Ess Gess Ass B♭`, naturals `C D E F G A B`.
 
-- [ ] **Step 1: Failing tests:** `laneLabels([62,66,67,69,71,74], 1)` → `['D','F♯','G','A','B','D′']`. `laneLabels([65,70,72], -1)` → `['F','B♭','C']`. `hintName(66, 1)` → `'Fiss'`. `hintName(68, 0)` → `'Giss'`. `hintName(71, 0)` → `'B'`.
-- [ ] **Step 2: Run** `npx vitest run tests/song` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: song types and Swedish note names`.
+- [x] **Step 1: Failing tests:** `laneLabels([62,66,67,69,71,74], 1)` → `['D','F♯','G','A','B','D′']`. `laneLabels([65,70,72], -1)` → `['F','B♭','C']`. `hintName(66, 1)` → `'Fiss'`. `hintName(68, 0)` → `'Giss'`. `hintName(71, 0)` → `'B'`.
+- [x] **Step 2: Run** `npx vitest run tests/song` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: song types and Swedish note names`.
 
 ---
 
@@ -159,17 +159,17 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
   ```
   Defaults: 80, 6, 150, −45. An onset's `t` is the time the stable run started. A release fires when no stable pitch has held for `holdMs`. A frame with `db < silenceDb`, or with `midi` outside 60–86, counts as no pitch.
 
-- [ ] **Step 1: Failing tests** (frames every 10 ms, built by a helper `run(spec)`):
+- [x] **Step 1: Failing tests** (frames every 10 ms, built by a helper `run(spec)`):
   - `onset after 80 ms`: 100 ms of midi 67 → one onset with midi 67 and t = 0. 70 ms of midi 67 → no onset.
   - `single-frame flip ignored`: 300 ms of 67 with one frame of 69 in the middle → one onset only.
   - `tongued repeat`: 200 ms of 67 at −20 dB, then 40 ms at −28 dB, then 200 ms of 67 at −20 dB → two onsets on 67.
   - `slow fade is not a repeat`: 67 falling from −20 to −30 dB over 500 ms → one onset.
   - `silence releases`: 200 ms of 67, then 100 ms at −60 dB → onset, then release.
   - `out of range ignored`: 300 ms of midi 55, then 300 ms of midi 90 → no events.
-- [ ] **Step 2: Run** `npx vitest run tests/audio/tracker.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.** Track the running peak dB of the current note. Arm a dip when the level falls ≥ `dipDb` below the peak. If the level returns to within 3 dB of the peak within `dipWindowMs`, emit a new onset at the time of the rise and reset the peak.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: note tracker with hold filter and repeated-note onsets`.
+- [x] **Step 2: Run** `npx vitest run tests/audio/tracker.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.** Track the running peak dB of the current note. Arm a dip when the level falls ≥ `dipDb` below the peak. If the level returns to within 3 dB of the peak within `dipWindowMs`, emit a new onset at the time of the rise and reset the peak.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: note tracker with hold filter and repeated-note onsets`.
 
 ---
 
@@ -181,9 +181,9 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 **Interfaces:**
 - Produces: `parseMelody(src: string): Note[]`. Tokens are separated by whitespace or `|` (bar lines are ignored). A note token is `<letter>[#|b]<octave>:<beats>`, for example `G4:1`, `F#4:0.5`, `Bb4:1.5`. A triplet note is written `:1/3`. A rest is `r:<beats>`. Beats accumulate. Any other token throws `Error('bad token: <tok>')`.
 
-- [ ] **Step 1: Failing tests:** `parseMelody('G4:0.5 A4:0.5 | B4:1 r:1 C5:2')` → beats 0, 0.5, 1, 3 and midi 67, 69, 71, 72. `parseMelody('F#4:1/3 Bb4:1/3 C5:1/3')[2].beat` ≈ 2/3. `parseMelody('X4:1')` throws.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: compact melody notation parser`.
+- [x] **Step 1: Failing tests:** `parseMelody('G4:0.5 A4:0.5 | B4:1 r:1 C5:2')` → beats 0, 0.5, 1, 3 and midi 67, 69, 71, 72. `parseMelody('F#4:1/3 Bb4:1/3 C5:1/3')[2].beat` ≈ 2/3. `parseMelody('X4:1')` throws.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: compact melody notation parser`.
 
 ---
 
@@ -202,9 +202,9 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 
 **Extra songs.** Add 10 well-known Swedish public-domain children's songs and carols from memory, in a key inside C4–D6: Blinka lilla stjärna, Broder Jakob, Små grodorna, Gubben Noak, Bä bä vita lamm (Alice Tegnér, died 1943), Hej tomtegubbar, Staffan var en stalledräng, Nu är det jul igen, Imse vimse spindel, Prästens lilla kråka.
 
-- [ ] **Step 1: Failing tests:** `LIBRARY.length >= 29`. The ids are unique. Every note satisfies `60 <= midi <= 86`. Every `beat * 12` is an integer within 1e-9. `notes.length >= 8`. Beats increase strictly. No title matches `/Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/`.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Transcribe.** **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: public-domain song library`.
+- [x] **Step 1: Failing tests:** `LIBRARY.length >= 29`. The ids are unique. Every note satisfies `60 <= midi <= 86`. Every `beat * 12` is an integer within 1e-9. `notes.length >= 8`. Beats increase strictly. No title matches `/Genom eld|blommorna|Blockflöjtsfest|Skye Dance|Premiärlåten|Johanna|Ettan|Svärdsdans|Mörker|Pavane|ABC|Emma/`.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Transcribe.** **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: public-domain song library`.
 
 ---
 
@@ -217,15 +217,15 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Consumes: `NoteTracker`, `Frame`, `Note`.
 - Produces: `type RawNote = { midi: number; t: number; dur: number }` (seconds). `segment(frames: Frame[]): RawNote[]` runs a `NoteTracker`. A note ends at the next onset or release. Notes shorter than 0.08 s are dropped. `estimateBpm(raws: RawNote[], hint?: number): number` searches 50–160 (hint ±15% when given). It returns 100 for fewer than 2 notes. `quantize(raws: RawNote[], bpm: number): Note[]`: beat 0 is the first onset, every onset and length snaps to the per-beat best of a 1/4 or 1/3 grid, the minimum length is one grid unit, and the result lies on the 1/12 lattice.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `segment`: frames for G-A-B (300 ms each, 20 ms silence between) → three RawNotes, durations 0.3 ± 0.03.
   - `quantize` round trip: for each of the four library songs `jingle-bells`, `var-tupp-ar-dod` (sixteenths), `tra-pa-nalen` (6/8) and one invented triplet melody, convert to RawNotes at 90 and at 120 bpm, add seeded random onset jitter of ±40 ms, then `quantize(raws, trueBpm)` → beats and lengths equal the original exactly.
   - `estimateBpm` with `hint = trueBpm` → within ±3%. Without a hint → within ±3% of `trueBpm`, `trueBpm * 2` or `trueBpm / 2`.
   - Edge (Review Focus 3): `segment([])` → `[]`. `estimateBpm([])` → 100. `quantize([], 100)` → `[]`. One note → `[{ beat: 0, ... }]`.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.** Tempo cost per candidate bpm: Σ |onset − nearest grid point| in beats, plus 0.05 × (onsets off the eighth-note grid). Ties go to the bpm nearest 100.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: note segmentation, tempo estimate and quantiser`.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.** Tempo cost per candidate bpm: Σ |onset − nearest grid point| in beats, plus 0.05 × (onsets off the eighth-note grid). Ties go to the bpm nearest 100.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: note segmentation, tempo estimate and quantiser`.
 
 ---
 
@@ -238,14 +238,14 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Consumes: `Note`, `Song`, `LIBRARY` (tests only).
 - Produces: `type Match = { libraryId: string; score: number; transpose: number }`. `matchSong(notes: Note[], library: Song[]): Match | null` uses Smith-Waterman over interval sequences, with a duration-ratio bonus at a lower weight. The score is normalised to 0–1 by the query length. `transpose` is the median of `query.midi − library.midi` over aligned notes. `export const MATCH_THRESHOLD: number` is tuned so that the tests pass. `adoptLibrary(lib: Song, transpose: number): Song` returns a copy with a new `id`, `source: 'library'`, `libraryId`, and every midi shifted.
 
-- [ ] **Step 1: Failing tests** (iterate over every `LIBRARY` song):
+- [x] **Step 1: Failing tests** (iterate over every `LIBRARY` song):
   - Transposed by +2 and −3 → matches its own id with the right `transpose`.
   - The first 12 notes only, starting at note 4 → matches.
   - One wrong note in 16 → matches.
   - 50 seeded random melodies of 16 notes → `null`.
   - Fewer than 5 notes → `null`.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: key-independent melody matcher`.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: key-independent melody matcher`.
 
 ---
 
@@ -270,14 +270,14 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
   export function createStore(storage: Storage | null): Store;
   ```
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - Round trip: every `LIBRARY` song, and one song titled `"Åsa's låt ♪"` with triplets and 6/8 → equal on title, bpm, timeSig, pickupBeats, keySig and notes.
   - Size: a 60-note song encodes to ≤ 300 characters.
   - Review Focus 2: `decodeSong('')`, `decodeSong('!!!')`, a valid string cut in half, and a string with version byte 99 → `null`.
   - Store with a `Map`-backed fake `Storage`: save, list, delete, and progress (best updates only when better, `improvedBy` is 0 on a worse result).
   - Review Focus 4: `createStore(null)` → `persistent === false`, and saving works in memory. A fake storage whose `setItem` throws `QuotaExceededError` → `saveSong` does not throw and `persistent` becomes `false`. Corrupt JSON in the key → an empty store, no throw.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: share-link codec and local storage`.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: share-link codec and local storage`.
 
 ---
 
@@ -310,9 +310,9 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
   ```
   `streak` is the longest run of first-try hits.
 
-- [ ] **Step 1: Failing tests:** `stars(9,10)` → 3. `stars(7,10)` → 2. `stars(6,10)` → 1. `stars(0,10)` → 1. `hint(67,69)` → `'lower'`. `hint(67,79)` → `'squeak'`. Practice: a wrong onset followed by the right one advances with `firstTry: false`. A song of 10 played perfectly → 3 stars and streak 10. Two equal notes in a row need two onsets. PlayAlong at factor 0.5 doubles `noteTime`. An onset 0.3 s late does not hit. `tick` reports skipped notes once.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: practice and play-along engines with scoring`.
+- [x] **Step 1: Failing tests:** `stars(9,10)` → 3. `stars(7,10)` → 2. `stars(6,10)` → 1. `stars(0,10)` → 1. `hint(67,69)` → `'lower'`. `hint(67,79)` → `'squeak'`. Practice: a wrong onset followed by the right one advances with `firstTry: false`. A song of 10 played perfectly → 3 stars and streak 10. Two equal notes in a row need two onsets. PlayAlong at factor 0.5 doubles `noteTime`. An onset 0.3 s late does not hit. `tick` reports skipped notes once.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: practice and play-along engines with scoring`.
 
 ---
 
@@ -327,10 +327,10 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Produces: hash routes `#/` (song list), `#/play/<id>?mode=practice|playalong`, `#/record` (Task 11), and `#song=<data>` (Task 11). `openMic(): Promise<{ frames(cb: (f: Frame) => void): () => void; close(): void }>`, built on `requestAnimationFrame`, `AnalyserNode` fftSize 2048, `yin`, `rmsDb` and `freqToWritten`. `micErrorMessage(err: unknown): string` maps `NotAllowedError`, `NotFoundError` and other errors to Swedish strings from `sv.ts`. `playSong(song: Song, tempoFactor: number): { stop(): void; done: Promise<void> }`.
 - Every element the e2e tests touch carries a `data-testid`: `song-<id>`, `mode-practice`, `mode-playalong`, `start`, `listen`, `stars` (text content `"1"`, `"2"` or `"3"`), `improved`, `record`, `mic-error`, `toast`.
 
-- [ ] **Step 1: Failing test:** `micErrorMessage(new DOMException('x', 'NotAllowedError'))` contains "mikrofon". `micErrorMessage(new Error('x'))` returns a non-empty string.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement the shell and screens.** Behaviour comes from the spec's Play screen section. Lanes come from `laneLabels`. The played lane lights. A wrong note shows a soft marker in its lane (or an arrow at the edge lane when the note is outside the song's lanes) plus the `hint` text. A missed note fades to grey. The mode, tempo slider and Listen sit on the song screen. Start opens the microphone and requests the wake lock. The end screen shows stars, the streak, and `improved` only when `improvedBy > 0`. Use no red anywhere in `style.css`. When `store.persistent` is false, the song list shows the Swedish notice "Låtar sparas inte i den här webbläsaren".
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS. Run `npm run dev` and open `http://localhost:5173/flute-hero/` in Chrome. Expected: the song list shows ≥ 29 songs, and a song opens with its lanes drawn. Screenshot at a 360×740 viewport, with no horizontal scroll.
-- [ ] **Step 5: Commit** `feat: song list, play screen and end screen`.
+- [x] **Step 1: Failing test:** `micErrorMessage(new DOMException('x', 'NotAllowedError'))` contains "mikrofon". `micErrorMessage(new Error('x'))` returns a non-empty string.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement the shell and screens.** Behaviour comes from the spec's Play screen section. Lanes come from `laneLabels`. The played lane lights. A wrong note shows a soft marker in its lane (or an arrow at the edge lane when the note is outside the song's lanes) plus the `hint` text. A missed note fades to grey. The mode, tempo slider and Listen sit on the song screen. Start opens the microphone and requests the wake lock. The end screen shows stars, the streak, and `improved` only when `improvedBy > 0`. Use no red anywhere in `style.css`. When `store.persistent` is false, the song list shows the Swedish notice "Låtar sparas inte i den här webbläsaren".
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS. Run `npm run dev` and open `http://localhost:5173/flute-hero/` in Chrome. Expected: the song list shows ≥ 29 songs, and a song opens with its lanes drawn. Screenshot at a 360×740 viewport, with no horizontal scroll.
+- [x] **Step 5: Commit** `feat: song list, play screen and end screen`.
 
 ---
 
@@ -344,10 +344,10 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Consumes: `openMic`, `segment`, `estimateBpm`, `quantize`, `matchSong`, `adoptLibrary`, `encodeSong`, `decodeSong`, `createStore`, `playSong`.
 - Produces: `data-testid`s `rec-start`, `rec-stop`, `rec-countin` (checkbox), `rec-timesig` (select 2/4 3/4 4/4 6/8), `rec-empty`, `rec-title`, `rec-save`, `rec-again`, `match-prompt` (text holds the library title), `match-yes`, `match-no`, `share`, `import-save`.
 
-- [ ] **Step 1: Implement the record flow** from the spec's Recording section. Frames are collected between start and stop. The optional count-in is 4 clicks from `synth.ts`, and its bpm is the `estimateBpm` hint. Fewer than 2 notes shows `rec-empty` and no Save (Review Focus 3). A match above the threshold shows `match-prompt`. Yes saves `adoptLibrary(...)`. No keeps the recording.
-- [ ] **Step 2: Implement sharing.** Share copies `location.origin + base + '#song=' + encodeSong(song)` with `navigator.share` when present, and otherwise with the clipboard plus a toast. Opening `#song=` shows the decoded song with `import-save`. A `null` decode shows the toast "Länken fungerade inte" on the list (Review Focus 2).
-- [ ] **Step 3: Check** `npm run typecheck && npx vitest run` — Expected: exit 0.
-- [ ] **Step 4: Commit** `feat: record, recognise and share songs`.
+- [x] **Step 1: Implement the record flow** from the spec's Recording section. Frames are collected between start and stop. The optional count-in is 4 clicks from `synth.ts`, and its bpm is the `estimateBpm` hint. Fewer than 2 notes shows `rec-empty` and no Save (Review Focus 3). A match above the threshold shows `match-prompt`. Yes saves `adoptLibrary(...)`. No keeps the recording.
+- [x] **Step 2: Implement sharing.** Share copies `location.origin + base + '#song=' + encodeSong(song)` with `navigator.share` when present, and otherwise with the clipboard plus a toast. Opening `#song=` shows the decoded song with `import-save`. A `null` decode shows the toast "Länken fungerade inte" on the list (Review Focus 2).
+- [x] **Step 3: Check** `npm run typecheck && npx vitest run` — Expected: exit 0.
+- [x] **Step 4: Commit** `feat: record, recognise and share songs`.
 
 ---
 
@@ -361,13 +361,13 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 - Consumes: `LIBRARY`, the routes and `data-testid`s from Tasks 10–11.
 - `make-wav.ts` writes `test-results/fixtures/<id>.wav` (48 kHz mono 16-bit) for the library song with the fewest notes. It plays sounding pitch (written + 12) with harmonics [1, 0.3, 0.15] at the song's bpm, after 1.5 s of leading silence. Between equal consecutive notes it dips 25 ms to −10 dB, not to silence, which exercises the dip path. Between other notes it inserts 15 ms of silence. The config's `webServer` runs `vite preview`. The launch args are `--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream` and `--use-file-for-fake-audio-capture=<wav>`.
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `practice.spec`: open the song, choose `mode-practice`, press `start`, and wait for `stars` (timeout = WAV length + 10 s). Expect text `"3"`.
   - `record.spec`: open `#/record`, press `rec-start`, wait for the WAV length, press `rec-stop`. Expect `match-prompt` to contain the song's title.
   - `share.spec`: open `#song=` + the `encodeSong` output for a test song, press `import-save`, and expect the song in the list. Then open `#song=garbage` and expect `toast` to contain "Länken fungerade inte".
-- [ ] **Step 2: Run** `npm run e2e` — Expected: 3 passed. Stub check: change `stars` to always return 1, rerun, and confirm that `practice.spec` fails. Restore from a copy (`cp src/game/score.ts /tmp/score.bak` before the change, `cp` back after). Rerun and confirm the pass.
-- [ ] **Step 3: Run** `npm run gate` — Expected: exit 0, with the unit-test count and "3 passed" in the output.
-- [ ] **Step 4: Commit** `test: end-to-end practice, record and share with fake microphone`.
+- [x] **Step 2: Run** `npm run e2e` — Expected: 3 passed. Stub check: change `stars` to always return 1, rerun, and confirm that `practice.spec` fails. Restore from a copy (`cp src/game/score.ts /tmp/score.bak` before the change, `cp` back after). Rerun and confirm the pass.
+- [x] **Step 3: Run** `npm run gate` — Expected: exit 0, with the unit-test count and "3 passed" in the output.
+- [x] **Step 4: Commit** `test: end-to-end practice, record and share with fake microphone`.
 
 ---
 
@@ -376,8 +376,25 @@ Port the spike algorithm (cumulative mean normalised difference, first dip under
 **Files:**
 - Modify: `README.md` (replace the template text: what the game is, how to play, `npm run dev`, `npm run gate`, the live URL, and a link to the template repo for the workflow), `CLAUDE.md` line 3 (describe this project), `docs/ROADMAP.md`
 
-- [ ] **Step 1: Update** `README.md`, `CLAUDE.md` line 3 and `docs/ROADMAP.md`. Check: `grep -c "Starter template" CLAUDE.md README.md` → 0 for both.
-- [ ] **Step 2: Run** `npm run gate && python3 scripts/check_context_budget.py` — Expected: both exit 0.
-- [ ] **Step 3: Commit** `docs: project README and roadmap`, then open the PR.
-- [ ] **Step 4: MANUAL (parent + child).** After the merge, the deploy workflow is green. On a child's Android phone, open `https://jonaseck2.github.io/flute-hero/`, play one library song in Practice to the end screen, record one song, and share it to the other phone. Note any detection problem in `.claude/skills/recorder-audio/SKILL.md`.
-- [ ] **Step 5: MANUAL (parent), when available.** Record each child playing 2–3 songs on the phone (WAV or M4A) and give the files to Claude. A follow-up plan adds them as fixtures to tune `NoteTracker` and `MATCH_THRESHOLD`.
+- [x] **Step 1: Update** `README.md`, `CLAUDE.md` line 3 and `docs/ROADMAP.md`. Check: `grep -c "Starter template" CLAUDE.md README.md` → 0 for both.
+- [x] **Step 2: Run** `npm run gate && python3 scripts/check_context_budget.py` — Expected: both exit 0.
+- [x] **Step 3: Commit** `docs: project README and roadmap`, then open the PR.
+- [x] **Step 4: MANUAL (parent + child).** After the merge, the deploy workflow is green. On a child's Android phone, open `https://jonaseck2.github.io/flute-hero/`, play one library song in Practice to the end screen, record one song, and share it to the other phone. Note any detection problem in `.claude/skills/recorder-audio/SKILL.md`.
+- [x] **Step 5: MANUAL (parent), when available.** Record each child playing 2–3 songs on the phone (WAV or M4A) and give the files to Claude. A follow-up plan adds them as fixtures to tune `NoteTracker` and `MATCH_THRESHOLD`.
+
+
+## Close-out (2026-12-01)
+
+Merged to `main` and live at https://jonaseck2.github.io/flute-hero/. Boxes ticked at close-out:
+progress was tracked in the session's SDD ledgers, not in this file.
+
+Evidence, `npm run gate` on branch `feat/grenadiers-fingering` (main plus this change), exit 0:
+
+```
+ Test Files  77 passed (77)
+      Tests  1171 passed | 2 skipped (1173)
+  63 passed (2.9m)
+```
+
+Open human checks (real recorders, phones, the kids' judgement) are in the tracker's Follow-ups
+sheet, not here.

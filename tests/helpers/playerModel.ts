@@ -12,7 +12,7 @@ const SHIFT_MS = 150;
 const SQUEAK_BLIND_FROM = 78;
 
 /**
- * The spec's removal (docs/plans/2026-12-01-progression-design.md, "Skill-node table") for one node, merged into `o`.
+ * The spec's removal (docs/plans/archive/2026-12-01-progression-design.md, "Skill-node table") for one node, merged into `o`.
  * `spb` = seconds per beat as rendered. Nodes without a removal here (E1, E2, M1) change nothing. T4: every note tongued (`tongueAll`, no slur).
  */
 export function applyRemoval(id: SkillId, song: Song, o: PerformanceOpts, spb: number): void {

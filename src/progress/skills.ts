@@ -1,5 +1,5 @@
 /**
- * The skill map: 31 nodes with their prerequisites (spec: docs/plans/2026-12-01-progression-design.md,
+ * The skill map: 31 nodes with their prerequisites (spec: docs/plans/archive/2026-12-01-progression-design.md,
  * "Skill-node table"). Occurrence and hit rules live in evidence.ts.
  */
 export type SkillId =

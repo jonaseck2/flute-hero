@@ -1,5 +1,5 @@
 /**
- * Explorer placement (spec: docs/plans/2026-12-01-progression-design.md, "Explorer"): four steps that place a player on
+ * Explorer placement (spec: docs/plans/archive/2026-12-01-progression-design.md, "Explorer"): four steps that place a player on
  * the skill map. 1 range sweep, 2 echo ladder, 3 a tune the player knows, 4 a sight-read. `place` turns the four
  * results into credited nodes and a station. A skipped or silent step is a null or an empty list and credits nothing.
  */

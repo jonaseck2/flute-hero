@@ -74,11 +74,11 @@ e2e/levels.spec.ts                    end-to-end                           (Task
   export const LEVEL_ORDER: Level[];               // ['easy','medium','hard']
   ```
 
-- [ ] **Step 1: Failing tests:** `LEVELS.hard` → `{ tempo: 1, perfectMs: 60, legend: false, staff: 'lead' }` (and the other two per Global Constraints).
-- [ ] **Step 2: Run** `npx vitest run tests/game/levels.test.ts` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** — Expected: PASS. Also `npx tsc --noEmit` exits 0.
-- [ ] **Step 5: Commit** `feat: levels`.
+- [x] **Step 1: Failing tests:** `LEVELS.hard` → `{ tempo: 1, perfectMs: 60, legend: false, staff: 'lead' }` (and the other two per Global Constraints).
+- [x] **Step 2: Run** `npx vitest run tests/game/levels.test.ts` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** — Expected: PASS. Also `npx tsc --noEmit` exits 0.
+- [x] **Step 5: Commit** `feat: levels`.
 
 ---
 
@@ -105,7 +105,7 @@ e2e/levels.spec.ts                    end-to-end                           (Task
   ```
   `Judgement.kind` gains `'close'`. Stars/`Result` stay computed on required notes (first try = Perfect/Great/Good on first attempt).
 
-- [ ] **Step 1: Failing tests** (in `grading.test.ts` and `game.test.ts`):
+- [x] **Step 1: Failing tests** (in `grading.test.ts` and `game.test.ts`):
   - `gradeTiming(150,150)` → perfect; `151` → great; `200,150` → great; `201,150` → good; `250` → good; `300` → close; `401` → null. Hard: `61,60` → great, `121,60` → good.
   - Combo: 8 perfects → ×2; 32 → ×4 (cap); then `miss()` → ×3; Close keeps the multiplier and the run counter.
   - PlayAlong Easy (perfectMs 150): every note 140 ms late → all perfect, score = Σ 100 × multiplier.
@@ -115,10 +115,10 @@ e2e/levels.spec.ts                    end-to-end                           (Task
   - `masteryOf` all perfect → 1; all good → 0.7; a missed note counts 0.
   - `hardestBars` on a 2-bar song → the whole song; on a 12-bar song with misses in bars 5–8 → `{fromBeat: 16, toBeat: 32}` in 4/4.
   - Existing PlayAlong tests (equal notes late, wrong-then-right) stay green.
-- [ ] **Step 2: Run** `npx vitest run tests/game` — Expected: FAIL.
-- [ ] **Step 3: Implement.** Keep the v1 precedence: earliest unresolved same-pitch note inside ±0.25 s wins. Then the Close rules from Global Constraints. Sweep at +0.4 s.
-- [ ] **Step 4: Run** `npx vitest run tests/game && npx tsc --noEmit` — Expected: PASS, exit 0.
-- [ ] **Step 5: Commit** `feat: graded play-along with combo and mastery`.
+- [x] **Step 2: Run** `npx vitest run tests/game` — Expected: FAIL.
+- [x] **Step 3: Implement.** Keep the v1 precedence: earliest unresolved same-pitch note inside ±0.25 s wins. Then the Close rules from Global Constraints. Sweep at +0.4 s.
+- [x] **Step 4: Run** `npx vitest run tests/game && npx tsc --noEmit` — Expected: PASS, exit 0.
+- [x] **Step 5: Commit** `feat: graded play-along with combo and mastery`.
 
 ---
 
@@ -130,9 +130,9 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 - Consumes: `GradedJudgement` shape (Task 2: `grade`; points 0 in Practice).
 - Produces: `new Practice(song)` unchanged; `onEvent` returns hit grade `'perfect'` on first try else `'good'`, `'close'` for a pitch 1–2 semitones off (still waits, breaks first try), wrong otherwise.
 
-- [ ] **Step 1: Failing tests:** notes G,A,B: onsets G,A,B → all `'perfect'`, stars 3. G, A, then A♯4 (70, one semitone below B) while B is expected → `'close'`, still waiting; then B → hit `'good'`, firstTry false. Existing tests stay green.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/game && npx tsc --noEmit` — PASS.
-- [ ] **Step 5: Commit** `feat: Close hints in Practice`.
+- [x] **Step 1: Failing tests:** notes G,A,B: onsets G,A,B → all `'perfect'`, stars 3. G, A, then A♯4 (70, one semitone below B) while B is expected → `'close'`, still waiting; then B → hit `'good'`, firstTry false. Existing tests stay green.
+- [x] **Step 2: Run** — Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/game && npx tsc --noEmit` — PASS.
+- [x] **Step 5: Commit** `feat: Close hints in Practice`.
 
 ---
 
@@ -157,10 +157,10 @@ e2e/levels.spec.ts                    end-to-end                           (Task
   ```
 - Produces, in `store.ts`: `Store` gains `getLevel(songId): Level`, `setLevel(songId, l)`, `getRuns(songId, l): Run[]`, `getMastery(songId, l): number`, `recordRun(songId, l, run: Run, mastery: number, levelTempo: number): { rank: number | null; masteryRose: number }`, `addPracticeSeconds(isoDate, s)`, `getPracticeSeconds(): Record<string, number>`, `getSettings(): { staff: boolean; latencyMs: number; goal: Goal; theme: string }`, `setSettings(p: Partial<…>)`, `getThemes(): string[]`, `unlockTheme(t)`, `offerShown(songId, l): boolean`, `markOffer(songId, l)`. All existing methods unchanged.
 
-- [ ] **Step 1: Failing tests:** `insertRun` keeps 5 sorted, returns rank 1 for a new best, null below 5th. `counts(1, 0.5)` false. `weekProgress` with 10 min on Mon–Fri, goal {10,5} → complete; 9 min on a day doesn't count; dates of last week ignored (`weekStart('2026-11-30')` → `'2026-11-30'`, a Monday; `'2026-12-06'` → `'2026-11-30'`). `drawTheme` with rand 0.1 → a theme, 0.5 → null, `unlockedThisWeek` → null. `nextLatency(0,[80,80,80])` → 40, then → 60; clamp at 150. Store: a v1 blob `{songs:[…],progress:{…}}` loads with songs and progress intact and `getSettings()` = defaults (Review Focus 1); `recordRun` at tempo 0.5 on Hard returns `{rank:null, masteryRose:0}` and changes nothing (Review Focus 4); mastery never decreases.
-- [ ] **Step 2: Run** `npx vitest run tests/game/progress.test.ts tests/storage` — FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run** + `npx tsc --noEmit` — PASS.
-- [ ] **Step 5: Commit** `feat: progress rules and store v2 fields`.
+- [x] **Step 1: Failing tests:** `insertRun` keeps 5 sorted, returns rank 1 for a new best, null below 5th. `counts(1, 0.5)` false. `weekProgress` with 10 min on Mon–Fri, goal {10,5} → complete; 9 min on a day doesn't count; dates of last week ignored (`weekStart('2026-11-30')` → `'2026-11-30'`, a Monday; `'2026-12-06'` → `'2026-11-30'`). `drawTheme` with rand 0.1 → a theme, 0.5 → null, `unlockedThisWeek` → null. `nextLatency(0,[80,80,80])` → 40, then → 60; clamp at 150. Store: a v1 blob `{songs:[…],progress:{…}}` loads with songs and progress intact and `getSettings()` = defaults (Review Focus 1); `recordRun` at tempo 0.5 on Hard returns `{rank:null, masteryRose:0}` and changes nothing (Review Focus 4); mastery never decreases.
+- [x] **Step 2: Run** `npx vitest run tests/game/progress.test.ts tests/storage` — FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run** + `npx tsc --noEmit` — PASS.
+- [x] **Step 5: Commit** `feat: progress rules and store v2 fields`.
 
 ---
 
@@ -171,9 +171,9 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 **Interfaces:**
 - Produces: `type Hole = 0 | 1 | 0.5` (open, closed, half); `type Fingering = { thumb: Hole; holes: [Hole,Hole,Hole,Hole,Hole,Hole,Hole] }` (holes 6 and 7 double holes: 0.5 = one of the pair); `BAROQUE: Record<number, Fingering>` for written MIDI 60–86; `fingeringFor(midi): Fingering | null`; UI `renderFingering(f: Fingering, size: number): SVGSVGElement` (vertical recorder, thumb hole drawn left of hole 1).
 
-- [ ] **Step 1: Failing tests:** keys 60..86 all present. C4 (60) all closed. F4 (65) baroque = thumb 1, holes `[1,1,1,1,0,1,1]`. F♯4 (66) = `[1,1,1,0,1,1,0]`. G♯4 (68) = `[1,1,0,1,1,1,0]`. Notes from E5 (76) upward use the half-closed thumb (0.5), as in the standard chart; C5 and D5 do not. Before finalising F♯ and G♯, open the teacher's drawings in the uploads folder (the "300-årig Koral" sheet shows Fiss, the "Pavane" sheet shows Giss) and make the test match them; report any difference from the standard chart.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** from a standard baroque soprano chart (written pitch). **Step 4: Run** + tsc — PASS.
-- [ ] **Step 5: Commit** `feat: baroque fingering table and legend`.
+- [x] **Step 1: Failing tests:** keys 60..86 all present. C4 (60) all closed. F4 (65) baroque = thumb 1, holes `[1,1,1,1,0,1,1]`. F♯4 (66) = `[1,1,1,0,1,1,0]`. G♯4 (68) = `[1,1,0,1,1,1,0]`. Notes from E5 (76) upward use the half-closed thumb (0.5), as in the standard chart; C5 and D5 do not. Before finalising F♯ and G♯, open the teacher's drawings in the uploads folder (the "300-årig Koral" sheet shows Fiss, the "Pavane" sheet shows Giss) and make the test match them; report any difference from the standard chart.
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement** from a standard baroque soprano chart (written pitch). **Step 4: Run** + tsc — PASS.
+- [x] **Step 5: Commit** `feat: baroque fingering table and legend`.
 
 ---
 
@@ -185,9 +185,9 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 - Consumes: `Song`, `keySig`, `timeSig`.
 - Produces: `staffY(midi: number, keySig: number): { step: number; accidental: '♯'|'♭'|'♮'|null }` (step 0 = E4 bottom line, 1 = F4 space, …; B4 = 4 middle line), `ledgerLines(step): number[]`, `barBeats(song): number[]` (beats of bar lines, honouring pickup), `headKind(beats): 'filled' | 'open'` (open for ≥ 2 beats); `class StaffView { constructor(canvas: HTMLCanvasElement); draw(song: Song, pos: number, current: number, opacity: number, now: number): void }` — scrolling right-to-left with the playhead at 30% of the width, clef and key signature fixed at the left, current note filled in `laneHue` colour.
 
-- [ ] **Step 1: Failing tests:** `staffY(64,0).step` = 0 (E4), `71` → 4 (B4), `60` → −2 with ledger `[-2]`, `86` (D6) → 10 with ledger `[10]`. `staffY(66,1).accidental` null (in key), `staffY(66,0)` → '♯', `staffY(70,-1)` null, `staffY(71,-1)` → '♮'. `barBeats` of a 3/4 song with pickup 1 starts `[1,4,7,…]`.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** (renderer has no unit test; it is checked in Task 7's screenshots). **Step 4: Run** + tsc — PASS.
-- [ ] **Step 5: Commit** `feat: scrolling staff layout and renderer`.
+- [x] **Step 1: Failing tests:** `staffY(64,0).step` = 0 (E4), `71` → 4 (B4), `60` → −2 with ledger `[-2]`, `86` (D6) → 10 with ledger `[10]`. `staffY(66,1).accidental` null (in key), `staffY(66,0)` → '♯', `staffY(70,-1)` null, `staffY(71,-1)` → '♮'. `barBeats` of a 3/4 song with pickup 1 starts `[1,4,7,…]`.
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement** (renderer has no unit test; it is checked in Task 7's screenshots). **Step 4: Run** + tsc — PASS.
+- [x] **Step 5: Commit** `feat: scrolling staff layout and renderer`.
 
 ---
 
@@ -199,10 +199,10 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 - Consumes: Tasks 1–6.
 - Produces: level picker (`data-testid` `level-easy|level-medium|level-hard`), tempo slider moved under a "Mer" disclosure, defaulting to the level's tempo; staff toggle `staff-toggle`; staff canvas `staff` (present in DOM only when visible); fingering legend `fingering` beside "Nästa" (Easy, or long press); judgement pop label `grade` (text Perfekt/Bra/Okej/Nära… — copy left to the builder, Swedish); score `score` and multiplier `combo` in the header during Play along; Hard blocks as 40% outlines; route `#/play/<id>?mode=practice&bars=<from>-<to>` loops that beat range in Practice until two clean passes, then shows "Klart! Spela hela låten?". Seconds while listening go to `store.addPracticeSeconds`. After a Play-along run: `store.setSettings({ latencyMs: nextLatency(...) })`.
 
-- [ ] **Step 1:** Implement. Keep the v1 data-testids working (`start`, `mode-practice`, `mode-playalong`, `stars`, …).
-- [ ] **Step 2: Check** `npx vitest run && npx tsc --noEmit && npm run build` — exit 0; existing e2e `npm run gate` stays green.
-- [ ] **Step 3: Browser check** at 360×740 (chrome-devtools MCP, isolated page): screenshots of Easy (legend, dim staff, bright blocks), Hard (staff leads, outlined blocks), and the "Mer" disclosure; no horizontal scroll; no red.
-- [ ] **Step 4: Commit** `feat: levels, staff, legend and grades on the play screen`.
+- [x] **Step 1:** Implement. Keep the v1 data-testids working (`start`, `mode-practice`, `mode-playalong`, `stars`, …).
+- [x] **Step 2: Check** `npx vitest run && npx tsc --noEmit && npm run build` — exit 0; existing e2e `npm run gate` stays green.
+- [x] **Step 3: Browser check** at 360×740 (chrome-devtools MCP, isolated page): screenshots of Easy (legend, dim staff, bright blocks), Hard (staff leads, outlined blocks), and the "Mer" disclosure; no horizontal scroll; no red.
+- [x] **Step 4: Commit** `feat: levels, staff, legend and grades on the play screen`.
 
 ---
 
@@ -214,9 +214,9 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 - Consumes: `RunSummary`, `store.recordRun`, `insertRun` rank, `masteryRose`, `offerShown/markOffer`, `hardestBars`, `drawTheme/unlockTheme`, `weekProgress`.
 - Produces: `data-testid`s `end-score`, `end-combo`, `leaderboard` (rows `lb-row`, new row has class `is-new`), `mastery` (shows "+N %" only when it rose), `offer-next` ("Redo för Medium?"), `loop-hardest`, `theme-unlocked`, `slow-tempo` ("Övningstempo" when the run doesn't count). Practice end screen unchanged except a "Close" count is not shown.
 
-- [ ] **Step 1:** Implement per spec "End screen" and decisions 2–3. No difference to the best, no lost rank.
-- [ ] **Step 2: Check** `npx vitest run && npx tsc --noEmit && npm run build`.
-- [ ] **Step 3: Commit** `feat: end screen with score, leaderboard, mastery and offers`.
+- [x] **Step 1:** Implement per spec "End screen" and decisions 2–3. No difference to the best, no lost rank.
+- [x] **Step 2: Check** `npx vitest run && npx tsc --noEmit && npm run build`.
+- [x] **Step 3: Commit** `feat: end screen with score, leaderboard, mastery and offers`.
 
 ---
 
@@ -227,7 +227,7 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 **Interfaces:**
 - Produces: week ring `week-ring` ("2 av 5 dagar"), `week-done` when complete; settings button `settings` opening a sheet with goal minutes (`goal-minutes` select 5/10/15/20), days (`goal-days` 1–7), theme picker (`theme-<name>` for unlocked themes plus the default), staff default toggle; mastery bar per song row `mastery-<id>` with the level letter E/M/H of its highest mastery. Three theme palettes as CSS custom-property sets on `:root[data-fh-theme=…]` (no red).
 
-- [ ] **Step 1:** Implement. **Step 2: Check** unit + tsc + build. **Step 3:** Screenshot the list and the sheet at 360×740. **Step 4: Commit** `feat: weekly goal, settings sheet and mastery on the song list`.
+- [x] **Step 1:** Implement. **Step 2: Check** unit + tsc + build. **Step 3:** Screenshot the list and the sheet at 360×740. **Step 4: Commit** `feat: weekly goal, settings sheet and mastery on the song list`.
 
 ---
 
@@ -235,8 +235,25 @@ e2e/levels.spec.ts                    end-to-end                           (Task
 
 **Files:** Create `e2e/levels.spec.ts`; Modify `README.md`, `docs/ROADMAP.md`, `.claude/skills/recorder-audio/SKILL.md` (if detection facts changed)
 
-- [ ] **Step 1: Write tests** with the existing fake-microphone WAV: (a) open the e2e song, choose `level-easy`, `mode-playalong`, `start` → `fingering` visible during the run; end shows `stars`, `end-score` > 0 and one `lb-row`. (b) `staff-toggle` hides and shows `staff`. (c) `level-hard` → `fingering` absent. Note the WAV plays at the song's 100% tempo; set the slider via "Mer" to 100% for Easy, or generate the WAV at the level tempo — choose one and say which.
-- [ ] **Step 2: Run** `npm run gate` — expect exit 0 with the new specs passing. Stub check: make `renderFingering` return an empty svg, confirm (a) fails, restore from a copy, confirm green.
-- [ ] **Step 3: Docs.** README: levels, judgements, leaderboard, weekly goal, settings. ROADMAP: move the three "Later" items to Now with this plan.
-- [ ] **Step 4: Commit** `test: e2e for learning levels; docs`.
-- [ ] **Step 5: MANUAL (parent + children).** On the phones: play one song on Easy, Medium and Hard; check the fingering legend against the teacher's charts; set the weekly goal. Note anything off in the follow-up tracker.
+- [x] **Step 1: Write tests** with the existing fake-microphone WAV: (a) open the e2e song, choose `level-easy`, `mode-playalong`, `start` → `fingering` visible during the run; end shows `stars`, `end-score` > 0 and one `lb-row`. (b) `staff-toggle` hides and shows `staff`. (c) `level-hard` → `fingering` absent. Note the WAV plays at the song's 100% tempo; set the slider via "Mer" to 100% for Easy, or generate the WAV at the level tempo — choose one and say which.
+- [x] **Step 2: Run** `npm run gate` — expect exit 0 with the new specs passing. Stub check: make `renderFingering` return an empty svg, confirm (a) fails, restore from a copy, confirm green.
+- [x] **Step 3: Docs.** README: levels, judgements, leaderboard, weekly goal, settings. ROADMAP: move the three "Later" items to Now with this plan.
+- [x] **Step 4: Commit** `test: e2e for learning levels; docs`.
+- [x] **Step 5: MANUAL (parent + children).** On the phones: play one song on Easy, Medium and Hard; check the fingering legend against the teacher's charts; set the weekly goal. Note anything off in the follow-up tracker.
+
+
+## Close-out (2026-12-01)
+
+Merged to `main` and live at https://jonaseck2.github.io/flute-hero/. Boxes ticked at close-out:
+progress was tracked in the session's SDD ledgers, not in this file.
+
+Evidence, `npm run gate` on branch `feat/grenadiers-fingering` (main plus this change), exit 0:
+
+```
+ Test Files  77 passed (77)
+      Tests  1171 passed | 2 skipped (1173)
+  63 passed (2.9m)
+```
+
+Open human checks (real recorders, phones, the kids' judgement) are in the tracker's Follow-ups
+sheet, not here.

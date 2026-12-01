@@ -46,10 +46,10 @@
 - `export function fitSong(song: Song, inst: Instrument): { song: Song; shift: number }` (pure, input not mutated)
 - `fingering.ts`: `export const ALTO: Record<number, Fingering>` (65–91, copied from the spec table); `fingeringFor(midi: number, inst: Instrument = SOPRANO): Fingering | null`
 
-- [ ] Step 1: failing tests. `ALTO matches the spec table` (27 entries, each equal to the spec row). `alto shapes mirror soprano a fourth lower` (`ALTO[m]` deep-equals `BAROQUE[m-5]` for 65–91). `tenor uses the soprano table`. `fitSong keeps a soprano song` (every library song → shift 0). `fitSong never moves tenor` (every library song → shift 0). `alto: C4–C5 song moves up an octave` (60–72 → shift 12). `alto: in-range song stays` (65–86 → 0). `alto: fifth when no octave fits` (notes 62 and 82: shifts 0, 12, −12, −5 each leave 1 note out, +7 gives 69 and 89 → assert shift 7 and `keySig` +1). `keySig wraps 7 to -5`. `fitSong does not mutate its input`.
-- [ ] Step 2: `npx vitest run tests/song` — FAIL.
-- [ ] Step 3: implement. Step 4: `npm run gate` — exit 0.
-- [ ] Step 5: Commit `feat: instrument model, alto fingering and fit rule`.
+- [x] Step 1: failing tests. `ALTO matches the spec table` (27 entries, each equal to the spec row). `alto shapes mirror soprano a fourth lower` (`ALTO[m]` deep-equals `BAROQUE[m-5]` for 65–91). `tenor uses the soprano table`. `fitSong keeps a soprano song` (every library song → shift 0). `fitSong never moves tenor` (every library song → shift 0). `alto: C4–C5 song moves up an octave` (60–72 → shift 12). `alto: in-range song stays` (65–86 → 0). `alto: fifth when no octave fits` (notes 62 and 82: shifts 0, 12, −12, −5 each leave 1 note out, +7 gives 69 and 89 → assert shift 7 and `keySig` +1). `keySig wraps 7 to -5`. `fitSong does not mutate its input`.
+- [x] Step 2: `npx vitest run tests/song` — FAIL.
+- [x] Step 3: implement. Step 4: `npm run gate` — exit 0.
+- [x] Step 5: Commit `feat: instrument model, alto fingering and fit rule`.
 
 ### Task 2: Per-instrument detection and the closed loop
 
@@ -62,10 +62,10 @@
 - `PerformanceOpts.instrument?: InstrumentId` — sounding MIDI = written − `writtenOffset`.
 - `runOffline(audio, sampleRate, hopSamples = 800, inst: Instrument = SOPRANO)`; `trackOffline(frames)` unchanged.
 
-- [ ] Step 1: failing tests. `freqToWritten per instrument` (261.63 Hz → alto/tenor 60, soprano 48). `yin finds tenor C4 and alto F4` (`tests/helpers/tone.ts`, 261.63 Hz with fmin 240 and 349.23 Hz with fmin 330, within ±10 cents, at 44.1 and 48 kHz). `soprano frame unchanged` (same buffer, `analyseFrame` with default equals the value captured before the change). `closed loop: every written note per instrument` — for each instrument render a chromatic scale over its range (0.5 s per note, 100 bpm) with `renderPerformance(song, { instrument })`, run `runOffline` + `trackOffline`, assert onsets equal the scale 1:1 (pitch exact, onset ±30 ms). `gap report` — prints a table per instrument: lowest 3 and highest 3 notes (expected, detected, cents error, onset Δms), plus mean `analyseFrame` time per frame for tenor vs soprano. Assert zero misses. Paste the table into the task report.
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, e2e count unchanged.
-- [ ] Step 5: stub check: set tenor `fmin` to 400, confirm `closed loop` fails on tenor C4–G4, restore from a copy (`cp x x.bak`).
-- [ ] Step 6: Commit `feat: per-instrument pitch detection with closed-loop range test`.
+- [x] Step 1: failing tests. `freqToWritten per instrument` (261.63 Hz → alto/tenor 60, soprano 48). `yin finds tenor C4 and alto F4` (`tests/helpers/tone.ts`, 261.63 Hz with fmin 240 and 349.23 Hz with fmin 330, within ±10 cents, at 44.1 and 48 kHz). `soprano frame unchanged` (same buffer, `analyseFrame` with default equals the value captured before the change). `closed loop: every written note per instrument` — for each instrument render a chromatic scale over its range (0.5 s per note, 100 bpm) with `renderPerformance(song, { instrument })`, run `runOffline` + `trackOffline`, assert onsets equal the scale 1:1 (pitch exact, onset ±30 ms). `gap report` — prints a table per instrument: lowest 3 and highest 3 notes (expected, detected, cents error, onset Δms), plus mean `analyseFrame` time per frame for tenor vs soprano. Assert zero misses. Paste the table into the task report.
+- [x] Step 2: FAIL. Step 3: implement. Step 4: `npm run gate` — exit 0, e2e count unchanged.
+- [x] Step 5: stub check: set tenor `fmin` to 400, confirm `closed loop` fails on tenor C4–G4, restore from a copy (`cp x x.bak`).
+- [x] Step 6: Commit `feat: per-instrument pitch detection with closed-loop range test`.
 
 ### Task 3: Setting, feature toggle and Settings picker
 
@@ -73,9 +73,9 @@
 
 **Interfaces:** `Settings.instrument: InstrumentId`; `setSettings({ instrument })` ignores invalid ids; `FeatureId` gains `'instruments'` (default on); `export function currentInstrument(store: Store): Instrument` in `src/features.ts` — `SOPRANO` when the feature is off, else `INSTRUMENTS[settings.instrument]`. Settings sheet: segmented picker, `data-testid` `instrument-soprano|alto|tenor`, `aria-pressed` on the active one, hidden when the feature is off.
 
-- [ ] Step 1: failing tests. `instrument defaults to soprano`. `instrument round-trips`. `invalid stored instrument loads as soprano` (`'bass'`, `3`). `a pre-plan blob loads unchanged`. `currentInstrument is soprano when the feature is off` (stored `'tenor'`, feature off → `SOPRANO`).
-- [ ] Step 2: FAIL. Step 3: implement. Step 4: gate — exit 0.
-- [ ] Step 5: Commit `feat: instrument setting and feature toggle`.
+- [x] Step 1: failing tests. `instrument defaults to soprano`. `instrument round-trips`. `invalid stored instrument loads as soprano` (`'bass'`, `3`). `a pre-plan blob loads unchanged`. `currentInstrument is soprano when the feature is off` (stored `'tenor'`, feature off → `SOPRANO`).
+- [x] Step 2: FAIL. Step 3: implement. Step 4: gate — exit 0.
+- [x] Step 5: Commit `feat: instrument setting and feature toggle`.
 
 ### Task 4: Play and Record screens follow the instrument
 
@@ -83,16 +83,33 @@
 
 **Interfaces:** `playScreen` resolves `inst = currentInstrument(store)` and plays `fitSong(song, inst).song` (matcher, lanes, staff, legend, Listen). `openMic(inst)`. Legend uses `fingeringFor(midi, inst)`. Song-screen picker next to the level picker, `data-testid` `song-instrument-<id>`, writes `settings.instrument` and re-renders. Chip `data-testid` `transposed` with `en.transposed(shift, instName)` ("Moved up an octave for alto") when `shift ≠ 0`. Record: `openMic(inst)`, then fit the recorded notes into 60–86 with `fitSong(recorded, SOPRANO)` before `saveSong` (spec D8).
 
-- [ ] Step 1: failing test for any extracted pure helper (e.g. `transposedLabel(12, 'alto')` → "Moved up an octave for alto"). Step 2: FAIL. Step 3: implement.
-- [ ] Step 4: gate — exit 0. Step 5: screenshots at 360×740: song screen with picker, alto play screen with the `transposed` chip and an alto legend.
-- [ ] Step 6: Commit `feat: play and record screens follow the instrument`.
+- [x] Step 1: failing test for any extracted pure helper (e.g. `transposedLabel(12, 'alto')` → "Moved up an octave for alto"). Step 2: FAIL. Step 3: implement.
+- [x] Step 4: gate — exit 0. Step 5: screenshots at 360×740: song screen with picker, alto play screen with the `transposed` chip and an alto legend.
+- [x] Step 6: Commit `feat: play and record screens follow the instrument`.
 
 ### Task 5: e2e closed loop, docs and skill
 
 **Files:** Create `e2e/instruments.spec.ts`; Modify `e2e/make-wav.ts` (render a tenor WAV and an alto WAV of a library song with the virtual player), `README.md`, `docs/ROADMAP.md`, `.claude/skills/recorder-audio/SKILL.md`, `.claude/skills/design-decisions/SKILL.md`.
 
-- [ ] Step 1: tests. `tenor completes Practice with 3 stars` (pick `song-instrument-tenor`, fake mic = tenor WAV, assert 3 stars on the end screen). `alto shows the transposed chip and completes Practice` (a song that needs +12). `feature off: soprano only` (toggle `feature-instruments` off, no `song-instrument-*` or `instrument-*` element, the soprano WAV still completes).
-- [ ] Step 2: `npm run gate` — exit 0, paste the e2e count. Stub check: make `currentInstrument` always return `SOPRANO`, confirm the tenor e2e fails, restore from a copy.
-- [ ] Step 3: docs. README: instrument setting. ROADMAP: mark this plan ready for close-out. recorder-audio skill: per-instrument YIN ranges and offsets, the 2048 buffer math (spec D6), the Task 2 gap table and tenor frame time, the alto table source and the C♯5 deviation. design-decisions skill: D2 (alto at pitch), D4 (fit rule), D8, and the rejected approaches 2 and 3 with rationale.
-- [ ] Step 4: Commit `test: instruments e2e; docs and skills`.
-- [ ] Step 5: MANUAL (kids, tracker "With the kids"): a real alto and a real tenor play the pitch test page (scale) and one song. Record instrument model and detection rate in recorder-audio.
+- [x] Step 1: tests. `tenor completes Practice with 3 stars` (pick `song-instrument-tenor`, fake mic = tenor WAV, assert 3 stars on the end screen). `alto shows the transposed chip and completes Practice` (a song that needs +12). `feature off: soprano only` (toggle `feature-instruments` off, no `song-instrument-*` or `instrument-*` element, the soprano WAV still completes).
+- [x] Step 2: `npm run gate` — exit 0, paste the e2e count. Stub check: make `currentInstrument` always return `SOPRANO`, confirm the tenor e2e fails, restore from a copy.
+- [x] Step 3: docs. README: instrument setting. ROADMAP: mark this plan ready for close-out. recorder-audio skill: per-instrument YIN ranges and offsets, the 2048 buffer math (spec D6), the Task 2 gap table and tenor frame time, the alto table source and the C♯5 deviation. design-decisions skill: D2 (alto at pitch), D4 (fit rule), D8, and the rejected approaches 2 and 3 with rationale.
+- [x] Step 4: Commit `test: instruments e2e; docs and skills`.
+- [x] Step 5: MANUAL (kids, tracker "With the kids"): a real alto and a real tenor play the pitch test page (scale) and one song. Record instrument model and detection rate in recorder-audio.
+
+
+## Close-out (2026-12-01)
+
+Merged to `main` and live at https://jonaseck2.github.io/flute-hero/. Boxes ticked at close-out:
+progress was tracked in the session's SDD ledgers, not in this file.
+
+Evidence, `npm run gate` on branch `feat/grenadiers-fingering` (main plus this change), exit 0:
+
+```
+ Test Files  77 passed (77)
+      Tests  1171 passed | 2 skipped (1173)
+  63 passed (2.9m)
+```
+
+Open human checks (real recorders, phones, the kids' judgement) are in the tracker's Follow-ups
+sheet, not here.

@@ -32,19 +32,36 @@
 
 ### Task 1: The British Grenadiers (song)
 
-- [ ] Read Chappell p. 152 bar by bar at high zoom. The scan is https://www.traditionalmusic.co.uk/popular-music-olden-times-1/popular-music-of-olden-times1%20-%200252-1.png. Count each note against the staff lines. Do not estimate from a slope. Write A (8 bars, with pickup) and B ("But of all the world's brave heroes … British Grenadier", repeated as the chorus) as melody strings.
-- [ ] Add `british-grenadiers-song` to `src/library/songs.ts`: title "The British Grenadiers (song)", 4/4, keySig 1, bpm 100, pickup 1, `tags: ['march']`, and a `LIBRARY_SOURCES` entry (URL, edition, page 152, transcribed date, note on the chorus repeat). Rename the fife title to "The British Grenadiers (fife)" and keep its id.
-- [ ] Unit test: bars 1–8 equal the kids'-sheet reading (Verification). Station: `stationOf` places it and `tests/progress/stations.test.ts` lists it under NEWER.
-- [ ] `design-decisions` skill: the kids' reference version is the song in G. The Easy-version parking was judged on the fife version.
+- [x] Read Chappell p. 152 bar by bar at high zoom. The scan is https://www.traditionalmusic.co.uk/popular-music-olden-times-1/popular-music-of-olden-times1%20-%200252-1.png. Count each note against the staff lines. Do not estimate from a slope. Write A (8 bars, with pickup) and B ("But of all the world's brave heroes … British Grenadier", repeated as the chorus) as melody strings.
+- [x] Add `british-grenadiers-song` to `src/library/songs.ts`: title "The British Grenadiers (song)", 4/4, keySig 1, bpm 100, pickup 1, `tags: ['march']`, and a `LIBRARY_SOURCES` entry (URL, edition, page 152, transcribed date, note on the chorus repeat). Rename the fife title to "The British Grenadiers (fife)" and keep its id.
+- [x] Unit test: bars 1–8 equal the kids'-sheet reading (Verification). Station: `stationOf` places it and `tests/progress/stations.test.ts` lists it under NEWER.
+- [x] `design-decisions` skill: the kids' reference version is the song in G. The Easy-version parking was judged on the fife version.
 
 ### Task 2: Large dimmed fingering chart
 
-- [ ] `src/ui/playScreen.ts`: `showLegend` appends the chart to `.stage` (not `nextPair`), class `legend big`. Its height is `view.hitY` and its width is height / 3 (the SVG viewBox is 40×120). Re-size on the stage ResizeObserver. The note name keeps its text beside "Next".
-- [ ] `src/ui/style.css`: `.legend.big { position: absolute; top: 0; right: 4px; opacity: .28; pointer-events: none; }`. The SVG fills the box.
-- [ ] `e2e/big-fingering.spec.ts` as in Verification. Red-check it.
-- [ ] `recorder-audio` or `design-decisions` skill: one line on where the chart is and why it is dimmed.
+- [x] `src/ui/playScreen.ts`: `showLegend` appends the chart to `.stage` (not `nextPair`), class `legend big`. Its height is `view.hitY` and its width is height / 3 (the SVG viewBox is 40×120). Re-size on the stage ResizeObserver. The note name keeps its text beside "Next".
+- [x] `src/ui/style.css`: `.legend.big { position: absolute; top: 0; right: 4px; opacity: .28; pointer-events: none; }`. The SVG fills the box.
+- [x] `e2e/big-fingering.spec.ts` as in Verification. Red-check it.
+- [x] `recorder-audio` or `design-decisions` skill: one line on where the chart is and why it is dimmed.
 
 ## Human checks
 
 - Kids: on a phone, the big chart is readable mid-run and does not hide the notes in the rightmost lane.
 - Kids: The British Grenadiers (song) sounds like their sheet.
+
+
+## Close-out (2026-12-01)
+
+Merged to `main` and live at https://jonaseck2.github.io/flute-hero/. Boxes ticked at close-out:
+progress was tracked in the session's SDD ledgers, not in this file.
+
+Evidence, `npm run gate` on branch `feat/grenadiers-fingering` (main plus this change), exit 0:
+
+```
+ Test Files  77 passed (77)
+      Tests  1171 passed | 2 skipped (1173)
+  63 passed (2.9m)
+```
+
+Open human checks (real recorders, phones, the kids' judgement) are in the tracker's Follow-ups
+sheet, not here.

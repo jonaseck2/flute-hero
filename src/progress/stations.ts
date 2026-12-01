@@ -1,5 +1,5 @@
 /**
- * The Path: 13 stations (spec: docs/plans/2026-12-01-progression-design.md, "Station table"), song credit,
+ * The Path: 13 stations (spec: docs/plans/archive/2026-12-01-progression-design.md, "Station table"), song credit,
  * the first-launch backfill and the generated skill exercises.
  */
 import { makeDrill, type Drill, type WeaknessInput } from '../game/drills';

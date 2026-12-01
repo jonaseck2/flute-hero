@@ -40,7 +40,6 @@ type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 import { LEAD_BEATS, barLength } from '../song/constants';
 const LONG_PRESS_MS = 500;
 const LEGEND_S = 3;
-const LEGEND_PX = 72;
 const FLUSH_S = 10;
 const CLOSE_INK = '#a6abd6';
 /** Notes per unit of a transition drill (the pair four times). */
@@ -273,7 +272,10 @@ export function renderPlayScreen(
   const staffView = new StaffView(staffCanvas);
   const n = active.notes.length;
   const firstBeat = active.notes[0]?.beat ?? 0;
-  const ro = new ResizeObserver(() => view.resize());
+  const ro = new ResizeObserver(() => {
+    view.resize();
+    sizeLegend();
+  });
   ro.observe(canvas);
 
   // ---- state
@@ -418,8 +420,26 @@ export function renderPlayScreen(
     legendEl = null;
     const f = midi === null ? null : fingeringFor(midi, inst);
     if (!f) return;
-    legendEl = el('span', { class: 'legend', testid: 'fingering' }, renderFingering(f, LEGEND_PX));
-    nextPair.append(legendEl);
+    // Drawn large and dimmed on the right of the lanes, from the top to the hit line.
+    legendEl = el('span', { class: 'legend big', testid: 'fingering', 'aria-hidden': 'true' }, renderFingering(f, legendHeight()));
+    stage.append(legendEl);
+  }
+
+  /** The chart spans the lanes above the hit line; before the first draw, 80 % of the stage. */
+  function legendHeight(): number {
+    return Math.max(120, Math.round(view.hitY > 0 ? view.hitY : stage.clientHeight * 0.8));
+  }
+
+  let legendSized = 0;
+  /** Follows the hit line: the stage grows after the run starts, and hitY is known only after a draw. */
+  function sizeLegend(): void {
+    const svg = legendEl?.querySelector('svg');
+    if (!svg) return;
+    const h = legendHeight();
+    if (h === legendSized && svg.getAttribute('height') === String(h)) return;
+    legendSized = h;
+    svg.setAttribute('height', String(h));
+    svg.setAttribute('width', (h / 3).toFixed(1));
   }
 
   // ---- judgement label above the hit line
@@ -791,6 +811,7 @@ export function renderPlayScreen(
       }
       const legendOn = legendFeature && (LEVELS[level].legend || t < legendUntil);
       showLegend(legendOn && ds.current >= 0 ? active.notes[ds.current]!.midi : null);
+      sizeLegend();
       if (clock.elapsed(t) > FLUSH_S) flushSeconds(false);
     }
 

@@ -5,7 +5,7 @@ description: Use when touching the skill map, Path stations, Explorer, Ear mode 
 
 # Progression facts (2026-12-01)
 
-Spec: `docs/plans/2026-12-01-progression-design.md`. Code: `src/progress/` (skills, evidence, stations, placement, cards, echo), screens in `src/ui/` (welcome, pathScreen, stationScreen, exploreScreen, placementScreen, earScreen). One feature id, `progression`, switches off Path, Explorer, Ear and the welcome. Evidence pauses on alto and tenor (the map follows soprano fingering).
+Spec: `docs/plans/archive/2026-12-01-progression-design.md`. Code: `src/progress/` (skills, evidence, stations, placement, cards, echo), screens in `src/ui/` (welcome, pathScreen, stationScreen, exploreScreen, placementScreen, earScreen). One feature id, `progression`, switches off Path, Explorer, Ear and the welcome. Evidence pauses on alto and tenor (the map follows soprano fingering).
 
 ## The mastery rule
 A node records its last 20 occurrences, the total count and the distinct dates. Mastered: at least 85 % hits over those 20, at least 8 occurrences, on at least 2 dates. P1 is mastered by 3 stars at 100 % tempo on 2 songs on 2 dates. Credited (song, backfill, placement) and mastered never revert. Known = mastered or credited. A gap is a node that is not known, has every prerequisite known and is not ignored.

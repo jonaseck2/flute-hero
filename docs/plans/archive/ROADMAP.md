@@ -5,4 +5,13 @@ records — what shipped, and the verification evidence that it worked. Newest f
 
 <!-- close-out appends: - YYYY-MM-DD [<feature>](<file>.md) — one-line outcome -->
 
+- 2026-12-01 [The British Grenadiers (song) and a large dimmed fingering chart](2026-12-01-grenadiers-song-big-fingering.md) — The British Grenadiers (song) and a large dimmed fingering chart
+- 2026-12-01 [Path & Explorer](2026-12-01-progression.md) — skill map, stations, placement, challenge cards, ear mode
+- 2026-12-01 [Fife & drum](2026-12-01-fife-drum.md) — optional field drums with masked detection
+- 2026-12-01 [Your goals](2026-12-01-goals.md) — song entry, MIDI/MusicXML import, goal songs, phrases, transpose, march drills, concert
+- 2026-12-01 [Instruments](2026-12-01-instruments.md) — alto and tenor
+- 2026-12-01 [Drills and tone](2026-12-01-drills-and-tone.md) — feature toggles, virtual player, tone rings, targeted drills
+- 2026-12-01 [Learning levels](2026-11-30-learning-levels.md) — Easy/Medium/Hard, grades, leaderboard, staff, fingering legend, weekly goal
+- 2026-12-01 [Flute Hero v1](2026-11-30-flute-hero.md) — recorder practice game, mic detection, Practice and Play along
+
 -

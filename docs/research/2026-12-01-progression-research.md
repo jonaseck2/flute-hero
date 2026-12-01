@@ -137,7 +137,7 @@ Computed from `src/library/songs.ts`: a song sits at the first station that has 
 
 - **Persona per profile.** "Who's playing?" sets the home: Path for a child, Explorer for an adult. Both stay one tap away.
 - **One skill map, separate evidence.** Each profile has its own node states. Nothing shows one profile's map, stars or stations to another. This continues the rejected sibling leaderboard ([gamification research](2026-11-30-gamification-research.md)).
-- **"No songs locked behind progress" stays.** The rule is in [learning-levels design](../plans/2026-11-30-learning-levels-design.md), line 43. Path is a recommended order over an open library:
+- **"No songs locked behind progress" stays.** The rule is in [learning-levels design](../plans/archive/2026-11-30-learning-levels-design.md), line 43. Path is a recommended order over an open library:
   - All stations are visible and tappable. A station ahead of the player shows "ahead of your path — try it anyway" and opens normally.
   - Completing a station earns a stamp. It never gates a song, level or theme.
   - Explorer has no locks at all.
