@@ -71,8 +71,12 @@ export function toImportedSong(line: ImportLine, title: string, origin: Extract<
   const s0 = first.start;
   const pickup = (((bar - (s0 % bar)) % bar) + bar) % bar;
 
-  const lo = Math.min(...lattice.map((n) => n.midi));
-  const hi = Math.max(...lattice.map((n) => n.midi));
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const n of lattice) {
+    if (n.midi < lo) lo = n.midi;
+    if (n.midi > hi) hi = n.midi;
+  }
   let shift: number | null = null;
   for (const k of [0, 12, -12, 24, -24, 36, -36, 48, -48]) {
     if (lo + k >= RANGE.low && hi + k <= RANGE.high) {

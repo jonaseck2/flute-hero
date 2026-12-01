@@ -75,7 +75,12 @@ export function openImportSheet(onOpen: (song: Song) => void): void {
       const b = el('button', { type: 'button', class: 'theme-btn', testid: `import-line-${i}`, 'aria-pressed': 'false', text: en.importLine(line.label, line.noteCount) });
       b.addEventListener('click', () => {
         for (const o of btns) o.setAttribute('aria-pressed', String(o === b));
-        const song = toImportedSong(line, title || line.label, origin);
+        let song: Song | null = null;
+        try {
+          song = toImportedSong(line, title || line.label, origin);
+        } catch {
+          // Anything unexpected in a hostile file: the calm message below.
+        }
         status.textContent = song ? en.importPick : en.importNoFit;
         choose(song);
       });

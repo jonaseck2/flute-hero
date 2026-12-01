@@ -57,14 +57,32 @@ describe('parseMusicXml hostile input', () => {
   const doc = (notes: string) =>
     `<score-partwise><part-list><score-part id="P1"><part-name>x</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>${notes}</measure></part></score-partwise>`;
 
-  it('imports 100000 tied notes in under a second', () => {
+  const tiedDoc = (pairs: number) => {
     const one = (tie: string) => `<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>${tie}</note>`;
-    const pair = one('<tie type="start"/>') + one('<tie type="stop"/>');
+    return doc((one('<tie type="start"/>') + one('<tie type="stop"/>')).repeat(pairs));
+  };
+  const timeOf = (xml: string) => {
     const t = performance.now();
-    const lines = parseMusicXml(doc(pair.repeat(50_000)));
-    expect(performance.now() - t).toBeLessThan(1000);
-    expect(lines[0]!.noteCount).toBe(50_000);
-    expect(lines[0]!.notes[0]!.lenQ).toBe(2);
+    const lines = parseMusicXml(xml);
+    return { ms: performance.now() - t, lines };
+  };
+
+  it('imports 100000 tied notes in linear time', () => {
+    // A ratio, not a wall-clock limit: O(n^2) takes about 16x as long at 4x the size, linear about 4x.
+    const small = tiedDoc(12_500);
+    const big = tiedDoc(50_000);
+    timeOf(small); // warm up
+    const s = Math.min(timeOf(small).ms, timeOf(small).ms);
+    const r = timeOf(big);
+    expect(r.lines[0]!.noteCount).toBe(50_000);
+    expect(r.lines[0]!.notes[0]!.lenQ).toBe(2);
+    expect(r.ms).toBeLessThan(8 * s + 300);
+  });
+
+  it('turns a line of 200000 notes into a song without a stack overflow', () => {
+    const notes = Array.from({ length: 200_000 }, (_, i) => ({ midi: 60 + (i % 12), startQ: i, lenQ: 1 }));
+    const song = toImportedSong({ label: 'x', noteCount: notes.length, notes, bpm: 100, timeSig: [4, 4], keySig: 0 }, 'x', 'musicxml');
+    expect(song === null || song.notes.length > 0).toBe(true);
   });
 
   it('gives [] for a prototype-name step instead of reading Object.prototype', () => {

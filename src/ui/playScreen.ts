@@ -23,7 +23,7 @@ import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { starRow } from './stars';
 import { playHref, loopHref, type BarRange } from './router';
-import { RunToneLog, TempoSteps } from './toneModel';
+import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
 import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
@@ -469,7 +469,7 @@ export function renderPlayScreen(
     resetNotes();
     const tr = new NoteTracker({ range: inst.range });
     tracker = tr;
-    toneLog = new RunToneLog(active.notes, fit.shift);
+    toneLog = new RunToneLog(active.notes, statsShift(keyShift, fit.shift, !!drill));
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
     combo = new Combo();
     score = 0;

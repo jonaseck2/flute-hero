@@ -5,6 +5,13 @@ import type { NoteStat } from '../game/weakness';
 import type { Note } from '../song/types';
 
 /**
+ * Semitones from the stored song to the notes played, for RunToneLog. A drill's shift is already the total.
+ * Otherwise the user key and the instrument fit add up. Stats are kept in the stored song's pitch.
+ */
+export const statsShift = (keyShift: number, fitShift: number, isDrill: boolean): number =>
+  isDrill ? fitShift : keyShift + fitShift;
+
+/**
  * Tone and note stats of one run. The note that a hit starts owns the frames the tracker hands over
  * when that note ends (NoteTracker.endedFrames). A wrong note or a release clears the owner.
  * Call onEnded before the events of the same push(): the ended frames belong to the earlier note.

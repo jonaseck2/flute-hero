@@ -35,8 +35,12 @@ function outOfKey(song: Song, keySig: number): number {
  * Otherwise: fewest sharps or flats, then fewest out-of-key notes, then smallest |k|. Null when no k fits.
  */
 export function bestKey(song: Song, range: Range): number | null {
-  const lo = Math.min(...song.notes.map((n) => n.midi));
-  const hi = Math.max(...song.notes.map((n) => n.midi));
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const n of song.notes) {
+    if (n.midi < lo) lo = n.midi;
+    if (n.midi > hi) hi = n.midi;
+  }
   const fits = (k: number): boolean => lo + k >= range.low && hi + k <= range.high;
   if (fits(0)) return 0;
   let best: { k: number; sig: number; out: number } | null = null;
