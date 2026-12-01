@@ -1,4 +1,6 @@
 import type { Song } from '../song/types';
+import { fitSong, INSTRUMENTS, type Instrument } from '../song/instruments';
+import { transposeSong } from '../song/transpose';
 import type { Performance } from '../concert/store';
 import { shareAudio, concertFilename } from '../concert/share';
 import { en } from '../i18n/en';
@@ -6,9 +8,15 @@ import { el, backLink, showToast } from './dom';
 import { LaneView, type DrawState } from './lanes';
 import { concertHref } from './router';
 
-const LEAD_BEATS = 4;
+import { LEAD_BEATS } from '../song/constants';
 /** A timeline entry belongs to a note when the pitch matches and the onset is this close (s). */
 const MATCH_S = 0.45;
+
+/** The song as the recording was played: its key and its recorder, not today's settings. Old records without an instrument use the current one. */
+export function playbackSong(stored: Song, perf: Pick<Performance, 'transpose' | 'instrument'>, current: Instrument): Song {
+  const inst = (perf.instrument && INSTRUMENTS[perf.instrument]) || current;
+  return fitSong(transposeSong(stored, perf.transpose), inst).song;
+}
 
 /** For each note, whether the player resolved it: the graded onsets of the timeline, matched to the nearest note of the same pitch. */
 export function matchNotes(song: Song, p: Pick<Performance, 'timeline' | 'tempo'>): boolean[] {

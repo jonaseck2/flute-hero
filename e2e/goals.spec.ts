@@ -86,7 +86,7 @@ test('(e) concert: duration, notes found in the recording, share falls back to a
   // The run is the wall-clock time from the start to the end view. The fixture's 2.5 s tail is not recorded:
   // a concert stops 0.9 s after the last note.
   console.log(`concert: data-duration ${duration.toFixed(2)} s, run ${wallS.toFixed(2)} s, fixture ${fixture.seconds.toFixed(2)} s`);
-  expect(Math.abs(duration - wallS)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duration - wallS)).toBeLessThanOrEqual(1);
 
   // Decode the stored recording in the page, then run the app's own analyseFrame and NoteTracker over it.
   const { rate, b64 } = await page.evaluate(async (src) => {

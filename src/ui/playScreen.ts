@@ -31,7 +31,7 @@ import type { Drill } from '../game/drills';
 import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
-const LEAD_BEATS = 4;
+import { LEAD_BEATS, barLength } from '../song/constants';
 const LONG_PRESS_MS = 500;
 const LEGEND_S = 3;
 const LEGEND_PX = 72;
@@ -424,7 +424,7 @@ export function renderPlayScreen(
 
   /** The click runs in the song's time: click beat i is song beat (firstBeat - LEAD_BEATS + i), the accent on each bar's beat 1. */
   function startClick(): void {
-    const perBar = song.timeSig[0] * (song.timeSig[1] === 8 ? 0.5 : 1);
+    const perBar = barLength(song.timeSig);
     const lead = t0 + (firstBeat - LEAD_BEATS) / bps() - now(); // seconds until click beat 0, the first lead-in beat
     const beats = Math.ceil(active.notes.reduce((m, x) => Math.max(m, x.beat + x.beats), 0) - firstBeat) + LEAD_BEATS + 1;
     const phase = (((firstBeat - LEAD_BEATS - song.pickupBeats) % perBar) + perBar) % perBar;

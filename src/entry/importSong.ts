@@ -1,4 +1,5 @@
 import type { Note, Song, SongOrigin, TimeSig } from '../song/types';
+import { SIGS, BPM_MIN, BPM_MAX } from '../song/constants';
 import { isValidSong } from '../song/validate';
 import { SOPRANO } from '../song/instruments';
 import { bestKey, rangeOf, transposeSong } from '../song/transpose';
@@ -16,7 +17,6 @@ export type RawNote = ImportLine['notes'][number];
 
 /** A stored song must lie in the validator's window, which is the soprano's written range. */
 const RANGE = rangeOf(SOPRANO);
-const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 
 /** A time signature the game supports. 2/2 and 12/8 map to the same bar length family; others to 4/4. */
 export function supportedSig(num: number, den: number): TimeSig {
@@ -99,7 +99,7 @@ export function toImportedSong(line: ImportLine, title: string, origin: Extract<
   const song: Song = {
     id: crypto.randomUUID(),
     title: title.trim().slice(0, 60) || line.label,
-    bpm: Math.min(300, Math.max(20, Math.round(line.bpm))),
+    bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(line.bpm))),
     notes: moved.notes,
     timeSig: line.timeSig,
     pickupBeats: pickup / 12,

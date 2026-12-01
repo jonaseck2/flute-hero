@@ -1,5 +1,6 @@
 import type { Level } from '../game/levels';
 import type { Grade } from '../game/grading';
+import type { InstrumentId } from '../song/instruments';
 import { prune } from './prune';
 
 export type Performance = {
@@ -12,6 +13,8 @@ export type Performance = {
   level: Level;
   tempo: number;
   transpose: number;
+  /** The recorder the timeline was played on. Absent in records from before v-goals. */
+  instrument?: InstrumentId;
   timeline: { t: number; midi: number; grade: Grade | null }[];
 };
 
@@ -27,6 +30,9 @@ function open(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+  });
+  dbPromise.catch(() => {
+    dbPromise = null;
   });
   return dbPromise;
 }
@@ -62,8 +68,13 @@ export async function savePerformance(p: Performance, blob: Blob): Promise<void>
   tx.objectStore('meta').put(p);
   tx.objectStore('audio').put(blob, p.id);
   await done(tx);
-  const all = await request(db.transaction('meta').objectStore('meta').getAll() as IDBRequest<Performance[]>);
-  for (const id of prune(all)) await deletePerformance(id);
+  // The recording is stored. A failure below must not report the save as failed.
+  try {
+    const all = await request(db.transaction('meta').objectStore('meta').getAll() as IDBRequest<Performance[]>);
+    for (const id of prune(all)) await deletePerformance(id);
+  } catch {
+    /* pruning retries at the next save */
+  }
 }
 
 /** Recordings of one song, newest first. */

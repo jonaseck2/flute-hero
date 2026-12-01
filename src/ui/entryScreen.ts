@@ -1,5 +1,6 @@
 import type { Song, TimeSig } from '../song/types';
 import type { Store } from '../storage/store';
+import { SIGS, BPM_MIN, BPM_MAX } from '../song/constants';
 import { initialState, reduce, toSong, ENTRY_LENGTHS, ENTRY_LOW, ENTRY_HIGH, type EditorAction, type EditorState } from '../entry/editorModel';
 import { deriveKeySig } from '../song/keySig';
 import { hintName } from '../song/noteNames';
@@ -10,7 +11,6 @@ import { laneHue } from './lanes';
 import { StaffView } from './staff';
 import { openImportSheet } from './importSheet';
 
-const SIGS: TimeSig[] = [[2, 4], [3, 4], [4, 4], [6, 8]];
 const LEN_TEXT: Record<string, string> = { 4: '1', 2: '½', 1: '¼', 0.5: '⅛', 0.25: '1/16' };
 const lenId = (b: number): string => (Math.abs(b - 1 / 3) < 1e-9 ? '1/3' : String(b));
 
@@ -24,7 +24,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
     edit?.origin === 'midi' || edit?.origin === 'musicxml' ? { origin: edit.origin, keySig: edit.keySig } : null;
 
   const title = el('input', { type: 'text', id: 'entry-title', testid: 'entry-title', value: edit?.title ?? en.untitled, maxlength: 60 });
-  const bpm = el('input', { type: 'number', id: 'entry-bpm', testid: 'entry-bpm', min: 40, max: 200, step: 1, value: Math.round(edit?.bpm ?? 100), inputmode: 'numeric' });
+  const bpm = el('input', { type: 'number', id: 'entry-bpm', testid: 'entry-bpm', min: BPM_MIN, max: BPM_MAX, step: 1, value: Math.round(edit?.bpm ?? 100), inputmode: 'numeric' });
   const sigIndex = Math.max(0, SIGS.findIndex(([a, b]) => edit && edit.timeSig[0] === a && edit.timeSig[1] === b));
   const sig = el('select', { id: 'entry-sig', testid: 'entry-timesig' },
     ...SIGS.map(([a, b], i) => el('option', { value: i, selected: i === (edit ? sigIndex : 2), text: `${a}/${b}` })));
@@ -73,7 +73,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
       id,
       origin: edit?.origin === 'mic' ? 'mic' : undefined,
       title: title.value.trim() || en.untitled,
-      bpm: Number.isFinite(b) ? Math.min(200, Math.max(40, b)) : 100,
+      bpm: Number.isFinite(b) ? Math.min(BPM_MAX, Math.max(BPM_MIN, b)) : 100,
       timeSig: [num, den] as TimeSig,
       pickupBeats: Number.isFinite(p) && p >= 0 ? Math.round(p * 12) / 12 : 0,
     });
@@ -123,7 +123,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
     state = initialState(song.notes);
     imported = { origin: song.origin, keySig: song.keySig };
     title.value = song.title;
-    bpm.value = String(Math.min(200, Math.max(40, Math.round(song.bpm))));
+    bpm.value = String(Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(song.bpm))));
     sig.value = String(Math.max(0, SIGS.findIndex(([a, b]) => song.timeSig[0] === a && song.timeSig[1] === b)));
     pickup.value = String(song.pickupBeats);
     draw();

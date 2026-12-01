@@ -1,6 +1,7 @@
 import type { Song, Mode, Result } from '../song/types';
 import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
+import { MAX_TRANSPOSE } from '../song/constants';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
@@ -100,7 +101,6 @@ type Data = {
   weekly: Record<string, WeeklyEntry[]>;
 };
 
-const MAX_TRANSPOSE = 12;
 const MAX_PHRASES = 200;
 export const MAX_GOALS = 3;
 const MAX_WEEKS = 52;
@@ -244,6 +244,9 @@ export function createStore(storage: Storage | null): Store {
       delete data.transposes[id];
       data.goals = data.goals.filter((g) => g !== id);
       delete data.goalMilestones[id];
+      delete data.phrases[id];
+      delete data.weekly[id];
+      for (const k of Object.keys(data.phraseStreaks)) if (k.startsWith(`${id}:`)) delete data.phraseStreaks[k];
       flush();
     },
     getProgress: (songId, mode) => data.progress[`${songId}:${mode}`],

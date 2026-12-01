@@ -62,15 +62,6 @@ export function applyShift(song: Song, shift: number): Song {
 }
 
 /**
- * A song drill is played with its source song's shift, never fitted on its own note subset,
- * so the drill asks for the same fingering as the song.
- */
-export function fitDrill(drillSong: Song, source: Song, inst: Instrument): { song: Song; shift: number } {
-  const shift = fitSong(source, inst).shift;
-  return { song: applyShift(drillSong, shift), shift };
-}
-
-/**
  * Stored songs stay in 60-86 (the validator's window). Whole-song shift first, then each
  * remaining note folded by octaves as a last resort.
  */

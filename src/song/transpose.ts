@@ -1,10 +1,11 @@
 import type { Song } from './types';
 import type { Store } from '../storage/store';
 import { fitSong, shiftKeySig, type Instrument } from './instruments';
+import { MAX_TRANSPOSE } from './constants';
 import { currentInstrument, isOn } from '../features';
 
 export type Range = { low: number; high: number };
-export const MAX_TRANSPOSE = 12;
+export { MAX_TRANSPOSE };
 
 /** The written range of an instrument as bestKey takes it. */
 export const rangeOf = (inst: Instrument): Range => ({ low: inst.range[0], high: inst.range[1] });

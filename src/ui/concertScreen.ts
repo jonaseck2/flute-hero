@@ -13,11 +13,11 @@ import { el, backLink, showToast } from './dom';
 import { starRow } from './stars';
 import { holdWakeLock } from './wakeLock';
 import { concertHref } from './router';
-import { renderConcertPlayback } from './concertPlayback';
+import { renderConcertPlayback, playbackSong } from './concertPlayback';
 import { deletePerformance, getAudio, getPerformance, listPerformances, savePerformance, type Performance } from '../concert/store';
 import { concertFilename, shareAudio } from '../concert/share';
 
-const LEAD_BEATS = 4;
+import { LEAD_BEATS, barLength } from '../song/constants';
 /** A concert stops by itself here. */
 export const MAX_CONCERT_S = 6 * 60;
 const MIMES = ['audio/webm;codecs=opus', 'audio/mp4'];
@@ -59,7 +59,7 @@ export function renderConcertScreen(root: HTMLElement, store: Store, storedSong:
   const bps = (song.bpm * tempo) / 60;
   const firstBeat = song.notes[0]?.beat ?? 0;
   const n = song.notes.length;
-  const perBar = song.timeSig[0] * (song.timeSig[1] === 8 ? 0.5 : 1);
+  const perBar = barLength(song.timeSig);
   const endBeat = song.notes.reduce((m, x) => Math.max(m, x.beat + x.beats), 0);
   const totalBars = Math.max(1, Math.ceil((endBeat - song.pickupBeats) / perBar));
 
@@ -78,11 +78,7 @@ export function renderConcertScreen(root: HTMLElement, store: Store, storedSong:
       location.hash = concertHref(storedSong.id);
       return;
     }
-    cleanup = renderConcertPlayback(root, fitSong(playedSong(perf), inst).song, perf, blob);
-  }
-  function playedSong(perf: Performance): Song {
-    // The key the recording was played in, not today's setting.
-    return transposeSong(storedSong, perf.transpose);
+    cleanup = renderConcertPlayback(root, playbackSong(storedSong, perf, inst), perf, blob);
   }
 
   if (playId) {
@@ -311,6 +307,7 @@ export function renderConcertScreen(root: HTMLElement, store: Store, storedSong:
           level,
           tempo,
           transpose: userShift(store, storedSong),
+          instrument: inst.id,
           timeline,
         };
         await savePerformance(perf, blob);

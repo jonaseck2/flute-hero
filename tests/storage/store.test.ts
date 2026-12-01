@@ -46,6 +46,30 @@ describe('store', () => {
     expect(s.listSongs().map((x) => x.id)).not.toContain('a');
   });
 
+  it('deleting a song removes everything stored for its id and nothing for others', () => {
+    const st = fake();
+    const s = createStore(st);
+    s.saveSong(song('a', 1));
+    s.saveSong(song('b', 2));
+    for (const id of ['a', 'b']) {
+      s.setTranspose(id, 2);
+      s.markPhraseLearned(id, 1);
+      s.setPhraseStreak(id, 0, 1);
+      s.setGoals([id]);
+      s.recordWeekly(id, '2026-11-30', 'easy', 0.5);
+    }
+    s.deleteSong('a');
+    const r = createStore(st);
+    expect(r.getTranspose('a')).toBe(0);
+    expect(r.getPhraseProgress('a')).toEqual([]);
+    expect(r.getPhraseStreak('a', 0)).toBe(0);
+    expect(r.getWeekly('a')).toEqual([]);
+    expect(r.getTranspose('b')).toBe(2);
+    expect(r.getPhraseProgress('b')).toEqual([false, true]);
+    expect(r.getPhraseStreak('b', 0)).toBe(1);
+    expect(r.getWeekly('b')).toHaveLength(1);
+  });
+
   it('tracks progress: best only improves, improvedBy vs last', () => {
     const st = fake();
     const s = createStore(st);

@@ -1,6 +1,7 @@
 import { hintName as nameOf } from '../song/noteNames';
 import { shiftKeySig } from '../song/instruments';
 import type { Note, Song } from '../song/types';
+import { barLength } from '../song/constants';
 
 /** Structurally compatible with Weakness in weakness.ts. */
 export type WeaknessInput = {
@@ -26,7 +27,7 @@ const MAX_MIDI = 86;
 const LATTICE = 12;
 const clampMidi = (m: number): number => Math.max(MIN_MIDI, Math.min(MAX_MIDI, Math.round(m)));
 const snap = (b: number): number => Math.round(b * LATTICE) / LATTICE;
-const barLen = (s: Song): number => s.timeSig[0] * (s.timeSig[1] === 8 ? 0.5 : 1);
+const barLen = (s: Song): number => barLength(s.timeSig);
 
 /** Repeats a unit (notes from beat 0, length `len`) until it lasts at least MIN_S, never beyond MAX_S. */
 function fill(unit: Note[], len: number, bpm: number): Note[] {

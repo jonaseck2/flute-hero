@@ -9,7 +9,15 @@ test('concert records, lists and plays back a recording', async ({ page }) => {
   await page.getByTestId('concert-stop').click();
   // The end view offers the listen-back link.
   await expect(page.getByTestId('concert-stars')).toBeAttached({ timeout: 15_000 });
-  await page.getByTestId('concert-listen').click();
+  const listen = page.getByTestId('concert-listen');
+  try {
+    await expect(listen).toBeVisible({ timeout: 10_000 });
+  } catch (e) {
+    const failed = page.getByTestId('concert-failed');
+    const text = (await failed.count()) ? await failed.innerText() : '(no concert-failed element)';
+    throw new Error(`concert-listen not visible after 10 s. concert-failed: ${text}\n${String(e)}`);
+  }
+  await listen.click();
   const playback = page.getByTestId('concert-playback');
   await expect(playback).toBeAttached();
   const duration = Number(await playback.getAttribute('data-duration'));
