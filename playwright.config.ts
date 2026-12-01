@@ -17,7 +17,8 @@ const PORT = Number(process.env.E2E_PORT ?? 4173);
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results/artifacts',
-  workers: 1,
+  // Each worker launches its own browser, so each gets its own fake microphone. E2E_WORKERS=1 to serialise.
+  workers: Number(process.env.E2E_WORKERS ?? 4),
   timeout: 120_000,
   reporter: [['list']],
   use: {
