@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; }
 }
 .song:active { background: var(--surface); }
 .song-main { display: flex; flex-direction: column; min-width: 0; }
-.song-name { font-size: 21px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.song-name { font-size: 21px; font-weight: 650; line-height: 1.2; overflow-wrap: break-word; }
 .song-meta { font-size: 15px; color: var(--muted); white-space: pre; }
 .strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .strip i { display: block; width: 5px; border-radius: 3px; }
@@ -178,7 +178,9 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 
 /* ---- share, record, import */
 .song-row { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; }
-.song-row > .song { flex: 1 1 0; min-width: 0; }
+/* The title keeps at least 300 px: past that the edit, pin and share buttons wrap below it.
+   With 0 px a saved song's buttons squeezed its title to two letters a line on a 412 px phone. */
+.song-row > .song { flex: 1 1 300px; min-width: 0; }
 .song-row > .phrases-link { flex-basis: 100%; }
 /* Narrow phones: the pin, share and edit buttons go on a second line so the title keeps the full row. */
 @media (max-width: 399px) {
