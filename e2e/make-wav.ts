@@ -9,6 +9,8 @@ import { drumHits, mixHits, renderVoices, type Tier } from '../src/audio/drums';
 import { DRUM_GAIN } from '../src/audio/drumConfig';
 import { Combo } from '../src/game/grading';
 import { barLength } from '../src/song/constants';
+import { exerciseById } from '../src/progress/stations';
+import { ECHO_RUNGS } from '../src/progress/echo';
 
 const RATE = 48000;
 /** Drum level in the drums fixture, in dB against the recorder's sustained RMS (accent peak over 10 ms windows). */
@@ -99,6 +101,19 @@ writeFileSync(`test-results/fixtures/${testSong.id}-goal.wav`, wav(padded));
   const hits = drumHits(testSong, 1, tiers).map((h) => ({ ...h, t: h.t + songStart, gain: h.gain * scale }));
   const drums = mixHits(hits, voices, RATE, clean.length);
   writeFileSync(`test-results/fixtures/${testSong.id}-drums.wav`, wav(Int16Array.from(clean, (v, i) => Math.round(Math.max(-1, Math.min(1, v + drums[i]!)) * 32767))));
+}
+// Progression: the first exercise of station 1, played as written (the 'path' project), and the echo item of rung 0 with seed 1
+// (the 'ear' project; the spec pins Date.now to 1 so the screen draws seed 1). The echo WAV opens with silence: the synth plays
+// the item first and the screen ignores the microphone until 0.4 s after it.
+{
+  const ex = exerciseById('ex-1-1');
+  if (!ex) throw new Error('exercise ex-1-1 is missing');
+  writeFileSync(`test-results/fixtures/${testSong.id}-path.wav`, wav(pcm16(renderPerformance(ex, { sampleRate: RATE }))));
+  const echo = pcm16(renderPerformance(ECHO_RUNGS[0]!.make(1), { sampleRate: RATE }));
+  const silence = new Int16Array(Math.round(RATE * 6.5));
+  const withLead = new Int16Array(silence.length + echo.length);
+  withLead.set(echo, silence.length);
+  writeFileSync(`test-results/fixtures/${testSong.id}-ear.wav`, wav(withLead));
 }
 writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 // The pinned song as score files, for the import e2e (lattice-exact, so the note count is the song's).

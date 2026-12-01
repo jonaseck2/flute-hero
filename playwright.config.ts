@@ -28,7 +28,7 @@ export default defineConfig({
   projects: [
     {
       name: 'clean',
-      testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts|practice-wait\.spec\.ts|drums\.spec\.ts/,
+      testIgnore: /tone-sharp\.spec\.ts|goal-ladder\.spec\.ts|drill-song\.spec\.ts|instrument-(tenor|alto)\.spec\.ts|practice-wait\.spec\.ts|drums\.spec\.ts|progression(-ear)?\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}.wav`] } },
     },
     {
@@ -55,6 +55,16 @@ export default defineConfig({
       name: 'drums',
       testMatch: /drums\.spec\.ts/,
       use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-drums.wav`] } },
+    },
+    {
+      name: 'path',
+      testMatch: /progression\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-path.wav`] } },
+    },
+    {
+      name: 'ear',
+      testMatch: /progression-ear\.spec\.ts/,
+      use: { launchOptions: { args: [...MIC, `--use-file-for-fake-audio-capture=${fixtures}/${id}-ear.wav`] } },
     },
     {
       name: 'tenor',

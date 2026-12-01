@@ -8,6 +8,12 @@ import { test as base, expect } from '@playwright/test';
 export const test = base.extend<{ welcome: boolean }>({
   welcome: [false, { option: true }],
   page: async ({ page, welcome }, use) => {
+    // index.html links a Google Fonts stylesheet, and `page.goto` waits for the load event, so one stalled request to
+    // fonts.googleapis.com holds the first navigation of a run until the 120 s test timeout (measured 2026-12-01:
+    // a held request gave a 15 s goto timeout, an answered or empty one 17-290 ms, 36 busy loops on 12 cores 290 ms).
+    // The app falls back to its system font, so the tests never need the network.
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     if (!welcome) {
       const goto = page.goto.bind(page);
       let seeded = false;

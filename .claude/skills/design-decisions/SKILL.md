@@ -52,3 +52,32 @@ Each row: decision, why, cost if wrong. All were "my call, 2026-12-01, revisit" 
 - **Tasks 1 and 2 ran in parallel and share `DRUM_MASK_MS`** (ruling). Why: disjoint files, and the controller reconciles one constant. Cost: one merge.
 - **`getOutputTimestamp` already includes output latency** (ruling), so the mask time adds none to it. The fallback adds `outputLatency + baseLatency`. Cost if wrong: mask offset by one output latency. The phone test settles it.
 - **Cap 0.125 and default volume 0.6 x cap.** Why: 0.125 is the -10 dB pass level at 0 dB speaker loss. Cost if wrong: drums too quiet on a phone speaker, or too loud if speaker loss is below 0 dB. The kids test it.
+
+## Progression: Path, Explorer, Ear (2026-12-01)
+
+Every entry below is "my call, 2026-12-01, revisit". Facts and measured tables are in the `progression` skill.
+
+- **No profiles. A per-device `persona` (`path`, `explorer`, `free`) from a skippable welcome, default `free`.** Why: one phone is one player (standing decision). Cost if wrong: a shared phone shows one player's path.
+- **Baroque fingering, no setup question.** Why: the children use the teacher's baroque drawings. Cost if wrong: German-fingering players get false gaps at F, B flat.
+- **The library stays open. Stamps are visual. Free play counts as evidence.** Why: a lock would punish a child who wants a song. Nothing is hidden and no value is shown lower than before.
+- **The first Path launch credits stations from stored runs and stats.** Why: both children have played for weeks. Replay of stored stats only when the evidence map is empty. Cost if wrong: a player who played before choosing Path keeps only live evidence.
+- **PD tunes only from opened sources. Stations still empty get 2 generated exercises.** Why: five songs written from memory were removed as unreliable. Stations 3 and 12 stay exercises-only until a source is opened (tracker row 51). Inventing a source is rejected.
+- **Placement in 4 steps, 3 minutes at most. 3 challenge cards at a time.** Why: a child's attention. Cost if wrong: placement misses a gap the card rule then finds in play.
+- **Ear mode for both personas, scored by `Practice`. Echo items only in v1.** Why: one code path (`EchoRun`) serves the screen and the loop test. Timing is ignored, so a rhythm slip never fails an ear item.
+- **Evidence per node from `NoteStat`. New detectors: articulation (slur) and `listened`.** Why: the research names exactly these two as missing. No other detector was added.
+- **Song credit replaces "3 songs per station".** Why: stations 1, 3, 12 and 13 had no library song. Medium or Hard, 2 stars or more, either mode.
+- **Mastery window: last 20 occurrences, 85 %, 8 occurrences, 2 dates.** Why: the threshold form of knowledge tracing. Cost if wrong: too slow or too fast a stamp, tuned from the kids' data.
+- **K1, T2, T3, T5, P1, E1, E2 do not gate stations. N12 sits at station 11.** Why: they measure style, not a first step. kling-klang reaches F5.
+- **Rhythm evidence only from Play-along. Placement rhythm only from the sight-read.** Why: Practice ignores timing, so a Practice note says nothing about rhythm.
+- **Evidence pauses on alto and tenor.** Why: the map follows soprano fingering. Path shows "Path follows soprano fingering".
+- **One feature id `progression` covers Path, Explorer, Ear and the welcome.** Why: a partial switch leaves half a screen set. Off means no welcome, no tabs, no stamps, no evidence.
+- **Ruling: judged Play-along hits keep the judgement's own `firstTry`.** Why: a wrong note before the hit is struggle, and existing drill offers must not change. Cost if wrong: progression evidence slightly stricter than the research rule.
+- **Ruling: P1 tracks `{date, songId}` hits.** Why: the spec asks for 2 songs on 2 dates. Cost if wrong: a slightly larger store slice.
+- **Ruling: R7 is not counted in 6/8 and R1 counts whole-beat lengths only.** Why: the spec table is silent. Cost if wrong: a few rhythm occurrences uncounted.
+- **Ruling: T4 only from the slur detector, T1 by song.** Why: see the progression skill. A song credit would bypass the detector, and station 1 has no other route.
+- **Ruling: at a 15 ms tongue gap 27 % of tongued notes read as slurred, accepted.** Why: it errs toward credit and never marks a correct slur wrong. Cost if wrong: T4 mastered early for very legato tonguers. Measure real tongue gaps.
+- **Ruling: a timed-out Ear item records nothing for notes never reached.** Why: silence is not evidence and never shames. Cost if wrong: E-node evidence accumulates slower.
+- **Ruling: the sight-read credits a node only when that node's own notes reach the threshold.** Why: the by-ear parent got R5 to R7 credited at 87 % overall while lacking them. Cost if wrong: slower placement credit.
+- **Ruling: the cards may point at R5 beside R4 and E2.** Why: R5 is a real, measured gap once withheld correctly. Cost if wrong: none, the card names a true gap.
+- **Ruling: the welcome's non-primary options are ghost buttons with the same left alignment as the primary one.** Why: a screenshot showed greyed options read as disabled and text alignment differed per button.
+
