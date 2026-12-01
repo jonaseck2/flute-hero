@@ -415,6 +415,13 @@ describe('persona and progression slice', () => {
     const p = createStore(stored('{"progression":{"evidence":{"A":{"recent":"x","n":1,"days":[]},"B":{"recent":"1","n":1,"days":["2026-12-01"]}}}}')).getProgression();
     expect(Object.keys(p.evidence)).toEqual(['B']);
   });
+  it('prototype keys in the evidence map are ignored', () => {
+    const ev = '{"recent":"1","n":1,"days":["2026-12-01"]}';
+    const p = createStore(stored(`{"progression":{"evidence":{"__proto__":${ev},"constructor":${ev},"prototype":${ev},"B":${ev}}}}`)).getProgression();
+    expect(Object.keys(p.evidence)).toEqual(['B']);
+    expect(Object.getPrototypeOf(p.evidence)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).recent).toBeUndefined();
+  });
   it('a v1 blob without the slice loads unchanged', () => {
     const s = createStore(stored('{"songs":[],"settings":{"staff":false,"latencyMs":40}}'));
     expect(s.getSettings().staff).toBe(false);

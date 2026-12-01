@@ -11,7 +11,8 @@ export type RunJudgement = GradedJudgement & { dtMs?: number | null };
  * Per-note stats of one run, one entry per `song.notes[i]` in order. `judgements` holds the resolved
  * ones (the last per index wins), `tones[i]` the tone of note i or null. `shift` is the semitone
  * shift of the notes played against the stored song: stats are kept in the stored song's pitch.
- * firstTry: Practice needs `perfect`; Play-along any graded note except `close`.
+ * firstTry: Practice needs `perfect`. Play-along takes the judgement's own firstTry (false after a neighbour or wrong
+ * note came before the hit); a note with no judgement is false.
  */
 export function statsOfRun(
   song: Pick<Song, 'notes'>, judgements: RunJudgement[], tones: (ToneSample | null)[], mode: Mode, shift = 0,
@@ -31,7 +32,7 @@ export function statsOfRun(
       clean: s ? isClean(s) : false,
       dtMs: j?.dtMs ?? null,
       beats: n.beats,
-      firstTry: mode === 'practice' ? grade === 'perfect' : grade !== null && grade !== 'close',
+      firstTry: mode === 'practice' ? grade === 'perfect' : j ? j.firstTry : false,
       squeak: s ? s.squeak : false,
     };
   });

@@ -94,10 +94,11 @@ const isEv = (e: unknown): e is Ev =>
   Array.isArray(e.days) && e.days.length <= DAYS_KEPT && e.days.every((d) => typeof d === 'string' && ISO_DATE.test(d)) &&
   (e.masteredAt === undefined || (typeof e.masteredAt === 'string' && ISO_DATE.test(e.masteredAt)));
 /** A malformed slice loads as defaults; a malformed entry inside a good slice is dropped alone. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 function cleanProgression(v: unknown): Progression {
   const out = emptyProgression();
   if (!isObj(v)) return out;
-  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (isEv(e)) out.evidence[k] = { ...e, days: [...e.days] };
+  if (isObj(v.evidence)) for (const [k, e] of Object.entries(v.evidence)) if (!UNSAFE_KEYS.has(k) && isEv(e)) out.evidence[k] = { ...e, days: [...e.days] };
   if (isObj(v.credited)) for (const [k, c] of Object.entries(v.credited)) if (c === 'song' || c === 'backfill' || c === 'placement') out.credited[k] = c;
   if (isObj(v.stamps)) for (const [k, d] of Object.entries(v.stamps)) if (/^\d+$/.test(k) && typeof d === 'string' && ISO_DATE.test(d)) out.stamps[Number(k)] = d;
   if (Array.isArray(v.ignored)) out.ignored = [...new Set(v.ignored.filter((x): x is string => typeof x === 'string'))];

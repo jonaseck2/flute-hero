@@ -27,7 +27,7 @@ export class RunToneLog {
     this.tone = notes.map(() => null);
   }
 
-  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry = true): void {
+  onHit(index: number, grade: Grade | null, dtMs: number | null, firstTry: boolean): void {
     this.owner = index;
     const midi = this.notes[index]!.midi;
     this.judged.push({ kind: 'hit', index, expected: midi, played: midi, firstTry, grade, points: 0, multiplier: 1, dtMs });
@@ -57,7 +57,7 @@ export class RunToneLog {
   }
 
   /** Note stats of the run, built by statsOfRun in the stored song's pitch. */
-  stats(mode: Mode = 'practice'): NoteStat[] {
+  stats(mode: Mode): NoteStat[] {
     return statsOfRun({ notes: this.notes }, this.judged, this.tone, mode, this.shift);
   }
 }

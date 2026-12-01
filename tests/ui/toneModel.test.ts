@@ -22,11 +22,11 @@ function held(midi: number, t0: number, cents = 0, clarity = 0.99): ToneFrame[] 
 describe('RunToneLog', () => {
   it('credits an ended note to the note whose hit started it, and builds one stat per song note', () => {
     const log = new RunToneLog(notes);
-    log.onHit(0, 'perfect', null);
+    log.onHit(0, 'perfect', null, true);
     expect(log.onEnded(held(67, 0))).toEqual({ index: 0, clean: true });
-    log.onHit(1, 'great', 140);
+    log.onHit(1, 'great', 140, true);
     expect(log.onEnded(held(66, 1, 40))).toEqual({ index: 1, clean: false });
-    const st = log.stats();
+    const st = log.stats('practice');
     expect(st).toHaveLength(3);
     expect(st[0]).toMatchObject({ midi: 67, prevMidi: null, grade: 'perfect', clean: true, dtMs: null, beats: 1, firstTry: true });
     expect(st[1]).toMatchObject({ midi: 66, prevMidi: 67, grade: 'great', clean: false, dtMs: 140, beats: 2 });
@@ -37,7 +37,7 @@ describe('RunToneLog', () => {
 
   it('gives no tone to frames after a wrong note or a release', () => {
     const log = new RunToneLog(notes);
-    log.onHit(0, 'perfect', null);
+    log.onHit(0, 'perfect', null, true);
     log.onRelease();
     expect(log.onEnded(held(67, 0))).toBeNull();
     log.onWrong();
@@ -47,13 +47,13 @@ describe('RunToneLog', () => {
 
   it('ignores ended frames at another pitch than the credited note', () => {
     const log = new RunToneLog(notes);
-    log.onHit(0, 'perfect', null);
+    log.onHit(0, 'perfect', null, true);
     expect(log.onEnded(held(72, 0))).toBeNull();
   });
 
   it('ignores an empty frame list', () => {
     const log = new RunToneLog(notes);
-    log.onHit(0, 'perfect', null);
+    log.onHit(0, 'perfect', null, true);
     expect(log.onEnded([])).toBeNull();
     expect(log.onEnded(held(67, 0))).toEqual({ index: 0, clean: true });
   });
@@ -129,19 +129,19 @@ describe('RunToneLog firstTry', () => {
   it('stores whether a hit needed retries', () => {
     const log = new RunToneLog([{ midi: 67, beat: 0, beats: 1 }, { midi: 69, beat: 1, beats: 1 }]);
     log.onHit(0, 'good', null, false);
-    log.onHit(1, 'perfect', null);
-    expect(log.stats().map((s) => s.firstTry)).toEqual([false, true]);
+    log.onHit(1, 'perfect', null, true);
+    expect(log.stats('practice').map((s) => s.firstTry)).toEqual([false, true]);
   });
 });
 
 describe('RunToneLog stats pitch', () => {
   it('stores stats in original pitch by subtracting the fit shift', () => {
-    const s = new RunToneLog(notes, 12).stats();
+    const s = new RunToneLog(notes, 12).stats('practice');
     expect(s.map((x) => x.midi)).toEqual([55, 54, 54]);
     expect(s.map((x) => x.prevMidi)).toEqual([null, 55, 54]);
   });
   it('shift defaults to 0', () => {
-    expect(new RunToneLog(notes).stats()[0]!.midi).toBe(67);
+    expect(new RunToneLog(notes).stats('practice')[0]!.midi).toBe(67);
   });
 });
 
@@ -152,7 +152,7 @@ describe('run stats in stored pitch', () => {
     const run = (key: number) => {
       const fit = fitSong(transposeSong(stored, key), alto);
       const log = new RunToneLog(fit.song.notes, statsShift(key, fit.shift, false));
-      return log.stats();
+      return log.stats('practice');
     };
     expect(run(2)).toEqual(run(0));
     expect(run(0).map((s) => s.midi)).toEqual(notes.map((n) => n.midi));
