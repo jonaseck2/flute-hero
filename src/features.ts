@@ -4,7 +4,7 @@ import { INSTRUMENTS, SOPRANO, type Instrument } from './song/instruments';
 
 export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 'themes' | 'leaderboard' | 'instruments'
   | 'songEntry' | 'goals' | 'phrases' | 'transpose' | 'marchDrills' | 'concert' | 'fifeDrum'
-  | 'progression' | 'easyVersion';
+  | 'progression' | 'easyVersion' | 'followTempo';
 
 /** parked: built but withdrawn. Always off, no settings row, whatever an old install stored. */
 export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean; parked?: true }[] = [
@@ -26,6 +26,7 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'progression', ...en.features.progression, default: true },
   // Parked 2026-12-01: folding dropped main notes and made The British Grenadiers unrecognisable.
   { id: 'easyVersion', ...en.features.easyVersion, default: false, parked: true },
+  { id: 'followTempo', ...en.features.followTempo, default: true },
 ];
 
 const PARKED = new Set(FEATURES.filter((f) => f.parked).map((f) => f.id));

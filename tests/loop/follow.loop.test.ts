@@ -60,4 +60,23 @@ describe('closed loop: the song clock follows the virtual player', () => {
     console.log(`guard follow off, ${IDS[0]}, 1.3: stars ${r.stars}  wrong ${r.wrong}`);
     expect(r.stars).toBeLessThan(2);
   });
+
+  // Ruling 2026-12-01: with Follow on, timing grades measure steadiness. The clock follows the player, so a
+  // constant lag is absorbed like microphone delay (a +150 ms constant lag grades 39/40 Perfect, Follow off 0/40).
+  // What must still cost grades is unsteady timing: ±120 ms jitter against ±15 ms, same song and tempo.
+  it('steadiness: an unsteady player gets clearly fewer Perfects than a steady one (Medium)', () => {
+    const song = LIBRARY.find((s) => s.id === IDS[0]) as Song;
+    const take: Song = { ...song, notes: song.notes.slice(0, NOTES) };
+    const share = (jitterMs: number): number => {
+      const audio = renderPerformance(take, { tempo: START, jitterMs, tongueAll: true, seed: 5, sampleRate: 48000 });
+      const out = playOffline(take, audio, 48000, 'playalong', 'medium', new SongClock(take, LEVELS.medium.tempo, START, true));
+      const hits = out.grades.filter((g) => g !== null);
+      return hits.filter((g) => g === 'perfect').length / Math.max(1, hits.length);
+    };
+    const steady = share(15);
+    const unsteady = share(120);
+    console.log(`steadiness, medium: Perfect share steady ${(steady * 100).toFixed(0)} %, unsteady ${(unsteady * 100).toFixed(0)} %`);
+    expect(steady).toBeGreaterThanOrEqual(0.8);
+    expect(unsteady).toBeLessThanOrEqual(steady - 0.3);
+  });
 });

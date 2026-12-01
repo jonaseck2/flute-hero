@@ -17,7 +17,7 @@ function fake(init?: string): Storage {
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
   'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'progression',
-  'easyVersion'];
+  'easyVersion', 'followTempo'];
 
 describe('features', () => {
   it('registers the ids, all on by default except fifeDrum and the parked easyVersion, each with label and help', () => {

@@ -4,6 +4,7 @@ import type { SongClock } from '../../src/game/songClock';
 import { Practice } from '../../src/game/practice';
 import { LEVELS, type Level } from '../../src/game/levels';
 import { RunToneLog } from '../../src/ui/toneModel';
+import type { Grade } from '../../src/game/grading';
 import type { NoteStat } from '../../src/game/weakness';
 import type { Mode, Result, Song } from '../../src/song/types';
 import { SOPRANO } from '../../src/song/instruments';
@@ -15,7 +16,7 @@ import { runOffline } from './offline';
  * PlayAlong -> RunToneLog (the one evidence path). Render `audio` at LEVELS[level].tempo for Play-along, or pass a SongClock (fed onsets at latency 0) for a player who is not at that tempo. Test helper only.
  */
 export function playOffline(song: Song, audio: Float32Array, sampleRate: number, mode: Mode, level: Level, clock?: SongClock):
-  { result: Result; stars: number; stats: NoteStat[]; wrong: number } {
+  { result: Result; stars: number; stats: NoteStat[]; wrong: number; grades: (Grade | null)[] } {
   const frames = runOffline(audio, sampleRate);
   const tracker = new NoteTracker({ range: SOPRANO.range });
   const engine = mode === 'practice' ? new Practice(song) : new PlayAlong(song, LEVELS[level].tempo, { perfectMs: LEVELS[level].perfectMs, latencyMs: 0 });
@@ -26,12 +27,10 @@ export function playOffline(song: Song, audio: Float32Array, sampleRate: number,
     log.onEnded(tracker.endedFrames());
     for (const e of events) {
       if (e.type === 'release') log.onRelease();
-      const st = clock ? clock.songTime(e.t - LEAD_S) : e.t - LEAD_S;
-      if (clock && e.type === 'onset') {
-        clock.onOnset(e.midi, e.t - LEAD_S);
-      }
-      const songT = clock && e.type === 'onset' ? clock.songTime(e.t - LEAD_S) : st;
+      // Judge before pulling: the clock moves toward the note only after PlayAlong has graded the onset.
+      const songT = clock ? clock.songTime(e.t - LEAD_S) : e.t - LEAD_S;
       const j = engine instanceof Practice ? engine.onEvent(e) : engine.onEvent(e, songT);
+      if (clock && e.type === 'onset') clock.onOnset(e.midi, e.t - LEAD_S);
       if (!j) {
         if (e.type === 'onset') log.onWrong();
         continue;
@@ -50,5 +49,5 @@ export function playOffline(song: Song, audio: Float32Array, sampleRate: number,
   }
   log.onEnded(tracker.heldFrames());
   const result = engine.result();
-  return { result, stars: result.stars, stats: log.stats(mode), wrong };
+  return { result, stars: result.stars, stats: log.stats(mode), wrong, grades: engine instanceof PlayAlong ? engine.summary().grades : [] };
 }
