@@ -10,7 +10,7 @@ _Actively building. Link the active plan._
 
 - [Flute Hero v1](plans/2026-11-30-flute-hero.md) — recorder practice game, spec [here](plans/2026-11-30-flute-hero-design.md). Live; awaiting the kids' phone test before close-out.
 - [Learning levels](plans/2026-11-30-learning-levels.md) — Easy/Medium/Hard ladder, positive grades, personal leaderboard, staff, baroque fingering legend, weekly goal, English UI. Spec [here](plans/2026-11-30-learning-levels-design.md). Merged and live; awaiting the kids' phone test before close-out.
-- [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md). Implementation complete on branch feat/drills-tone; not yet merged.
+- [Drills and tone](plans/2026-12-01-drills-and-tone.md) — feature toggles, virtual player + closed-loop harness, tone rings, targeted drills. Spec [here](plans/2026-12-01-drills-and-tone-design.md). Merged and live 2026-12-01; awaiting the kids' real-recorder check.
 
 ## Next
 
