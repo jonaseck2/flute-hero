@@ -129,6 +129,7 @@ export const en = {
     concert: { label: 'Concert', help: 'Record a full song and listen to it again.' },
     fifeDrum: { label: 'Fife & drum', help: 'Field drums in Play along. They grow with your combo and step down on a miss.' },
     progression: { label: 'Path and Explorer', help: 'A guided Path of stations, or an Explorer view of skills, built from what you play. Off: the song list only.' },
+    easyVersion: { label: 'Easy version', help: 'On Easy, very short notes between the main beats fold away. Medium and Hard keep every note.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {
@@ -332,4 +333,6 @@ export const en = {
   stationBreakCrisp: 'Crisp short notes',
   stampNew: (n: number) => `Station ${n} stamp`,
   stampNewText: 'Every skill of this station is on your map.',
+  easyVersionChip: 'Easy version',
+  easyVersionInfo: (n: number) => `Easy version: ${n} very short notes are folded into the notes before them.`,
 };

@@ -8,28 +8,21 @@
   },
   "permissions": {
     "allow": [
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git branch:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git stash:*)",
-      "Bash(git mv:*)",
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(mkdir:*)",
-      "Bash(git push)",
-      "Bash(git push origin main)",
-      "Bash(git push -q origin main)"
+      "Bash(git:*)"
     ],
     "deny": [
+      "Bash(git -c:*)",
+      "Bash(git * -c *)",
+      "Bash(git --config-env*)",
+      "Bash(git * --config-env*)",
+      "Bash(git config:*)",
+      "Bash(git * config *)",
       "Bash(git push *--receive-pack*)",
-      "Bash(git push *--exec*)",
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Read(./**/.env)",
-      "Read(./**/secrets/**)"
+      "Bash(git push *--upload-pack*)",
+      "Bash(git push *--exec*)"
     ]
   }
 }

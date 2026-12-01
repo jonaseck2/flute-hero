@@ -13,9 +13,39 @@ import { deriveKeySig } from '../song/keySig';
 import { LIBRARY } from '../library/songs';
 import { en } from '../i18n/en';
 import { el, backLink, showToast } from './dom';
-import { noteStrip } from './songList';
+import { LaneView, type DrawState } from './lanes';
 import { shareSong } from './shareImport';
 import { holdWakeLock } from './wakeLock';
+
+const REVIEW_PPB = 54;
+
+/** Static lane view of a whole song: the play screen's drawing, scrolled instead of falling. */
+function reviewLanes(song: Song): HTMLElement & { draw(): void } {
+  const canvas = el('canvas', { class: 'rec-lanes-canvas' });
+  const first = Math.min(0, ...song.notes.map((n) => n.beat));
+  const end = Math.max(1, ...song.notes.map((n) => n.beat + n.beats));
+  canvas.style.height = `${Math.ceil((end - first) * REVIEW_PPB) + 90}px`;
+  const box = Object.assign(el('div', { class: 'rec-lanes', testid: 'rec-lanes', 'data-notes': song.notes.length }, canvas), { draw: () => {} });
+  const view = new LaneView(canvas, song);
+  const ds: DrawState = {
+    pos: first,
+    status: song.notes.map(() => 'pending'),
+    changedAt: song.notes.map(() => 0),
+    current: -1,
+    played: null,
+    marker: null,
+    now: 0,
+    ppb: REVIEW_PPB,
+  };
+  box.draw = () => {
+    view.resize();
+    view.draw(ds);
+    // Start of the song is at the bottom, as on the play screen.
+    box.scrollTop = box.scrollHeight;
+  };
+  void document.fonts?.ready.then(() => view.draw(ds));
+  return box;
+}
 
 const COUNT_IN = 4;
 const DEFAULT_COUNT_BPM = 80;
@@ -192,11 +222,12 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       );
     }
 
+    const lanesBox = reviewLanes(song);
     body.replaceChildren(
       el(
         'div',
         { class: 'rec-preview' },
-        noteStrip(song),
+        lanesBox,
         el('p', { class: 'rec-meta', text: `${song.timeSig[0]}/${song.timeSig[1]}   ${en.notes(song.notes.length)}   ${Math.round(song.bpm)} bpm` }),
       ),
       ...(box ? [box] : []),
@@ -205,6 +236,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
       el('div', { class: 'actions' }, listen, save),
       el('div', { class: 'actions' }, again, share),
     );
+    lanesBox.draw();
   }
 
   showSetup();

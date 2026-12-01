@@ -11,6 +11,7 @@ import { DAYS_KEPT, RECENT_N, type SkillId } from '../progress/config';
 import { isSkillId } from '../progress/skills';
 import { occurrences, addOccurrences, type RunMeta } from '../progress/evidence';
 import { creditRun, stampDone } from '../progress/stations';
+import { ECHO_RUNG_COUNT } from '../progress/echo';
 import { MAX_RUNS, type NoteStat } from '../game/weakness';
 import {
   insertRun, counts, nextMastery, DEFAULT_GOAL, GOAL_MINUTES, THEMES, LATENCY_LIMIT, TOP_N,
@@ -117,7 +118,7 @@ function cleanProgression(v: unknown): Progression {
   out.welcomed = v.welcomed === true;
   out.backfilled = v.backfilled === true;
   out.placed = v.placed === true;
-  if (typeof v.earRung === 'number' && Number.isInteger(v.earRung) && v.earRung >= 0 && v.earRung <= 7) out.earRung = v.earRung;
+  if (typeof v.earRung === 'number' && Number.isInteger(v.earRung) && v.earRung >= 0 && v.earRung <= ECHO_RUNG_COUNT - 1) out.earRung = v.earRung;
   return out;
 }
 const copyProgression = (p: Progression): Progression => ({

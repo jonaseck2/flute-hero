@@ -3,8 +3,7 @@ import { createStore } from './storage/store';
 import { parseRoute } from './ui/router';
 import { renderSongList, renderPlaceholder } from './ui/songList';
 import { renderPlayScreen } from './ui/playScreen';
-import { exerciseById } from './progress/stations';
-import { cardDrillById } from './progress/cards';
+import { songById } from './progress/songById';
 import { en } from './i18n/en';
 import { renderRecordScreen } from './ui/recordScreen';
 import { renderDrillScreen } from './ui/drillScreen';
@@ -60,7 +59,7 @@ function render(): void {
   }
   switch (r.name) {
     case 'play': {
-      const song = store.listSongs().find((s) => s.id === r.id) ?? exerciseById(r.id) ?? cardDrillById(r.id);
+      const song = songById(store, r.id);
       if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
       else cleanup = renderPlayScreen(root, store, song, r.mode, r.bars);
       break;
@@ -79,7 +78,7 @@ function render(): void {
         renderSongList(root, store);
         break;
       }
-      const song = store.listSongs().find((s) => s.id === r.id);
+      const song = songById(store, r.id);
       if (!song) renderPlaceholder(root, en.appName, en.songNotFound);
       else cleanup = renderConcertScreen(root, store, song, r.play);
       break;

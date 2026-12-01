@@ -11,8 +11,8 @@ import { SILENCE_DB } from '../audio/pitch';
 import { PlayAlong } from '../game/playalong';
 import { Combo, type GradedJudgement } from '../game/grading';
 import { LEVELS, LEVEL_ORDER, type Level } from '../game/levels';
+import { easyVersion } from '../game/easyVersion';
 import { latencyAfterRun } from '../game/progress';
-import { skillRunInput } from '../progress/evidence';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
 import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
@@ -26,7 +26,7 @@ import { isOn, currentInstrument } from '../features';
 import { renderFingering } from './fingering';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
-import { newStamps } from '../progress/stations';
+import { saveRunEvidence } from './runEvidence';
 import { starRow } from './stars';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
@@ -60,6 +60,7 @@ export function renderPlayScreen(
   initialMode: Mode,
   bars?: BarRange,
   drill?: DrillRun,
+  listened = false,
 ): () => void {
   const inst = currentInstrument(store);
   // Key shift first (stored per song id, progress is shared across keys), then the instrument octave fit.
@@ -68,11 +69,16 @@ export function renderPlayScreen(
   const keyFeature = isOn(store, 'transpose') && !drill;
   const keyShift = userShift(store, storedSong);
   const fit = drill ? { song: applyShift(songIn, drill.shift), shift: drill.shift } : fitSong(songIn, inst);
-  const song = fit.song;
+  let level: Level = store.getLevel(drill ? drill.sourceId : fit.song.id);
+  // Easy folds very short notes away (a drill keeps its notes). Medium and Hard play the song whole.
+  const easyFeature = isOn(store, 'easyVersion') && !drill;
+  const easyAt = (song: Song) => easyVersion(song, LEVELS.easy.tempo);
+  const easyFolds = easyFeature && easyAt(fit.song).folded > 0;
+  const easy = easyFolds && level === 'easy' ? easyAt(fit.song) : null;
+  const song = easy ? easy.song : fit.song;
   const loop = bars ? loopSong(song, bars) : null;
   const active = loop ?? song;
   let mode: Mode = loop || drill ? 'practice' : initialMode;
-  let level: Level = store.getLevel(drill ? drill.sourceId : song.id);
   const toneFeature = isOn(store, 'tone');
   let tempo = LEVELS[level].tempo;
   const staffFeature = isOn(store, 'staff');
@@ -250,7 +256,8 @@ export function renderPlayScreen(
       'header',
       { class: 'topbar' },
       backLink(),
-      el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), best),
+      el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), best,
+        easy && el('p', { class: 'transposed', testid: 'easy-version', title: en.easyVersionInfo(easy.folded), text: en.easyVersionChip })),
       hud,
     ),
     setup,
@@ -289,6 +296,10 @@ export function renderPlayScreen(
   let practice: Practice | null = null;
   let along: PlayAlong | null = null;
   const listenFlag = new ListenFlag();
+  // Listen on this song before an Easy rebuild still counts: the rebuilt screen keeps the flag.
+  if (listened) listenFlag.press();
+  const markListened = () => listenBtn.setAttribute('data-listened', String(listenFlag.value));
+  markListened();
   let tracker: NoteTracker | null = null;
   let toneLog: RunToneLog | null = null;
   let steps: TempoSteps | null = null;
@@ -359,8 +370,15 @@ export function renderPlayScreen(
 
   function setLevel(l: Level): void {
     if (phase !== 'idle') return;
-    level = l;
     if (!drill) store.setLevel(song.id, l);
+    // The notes differ between Easy and the other levels, so the screen is built again.
+    if (easyFolds && (l === 'easy') !== (level === 'easy')) {
+      const heard = listenFlag.value;
+      dispose();
+      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill, heard);
+      return;
+    }
+    level = l;
     tempo = LEVELS[l].tempo;
     showTempo();
     levelBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(LEVEL_ORDER[i] === l)));
@@ -502,6 +520,7 @@ export function renderPlayScreen(
     resetNotes();
     phase = 'listening';
     listenFlag.press();
+    markListened();
     listenBtn.textContent = en.stopListen;
     startBtn.disabled = true;
     const s = playSong(active, tempo, inst.writtenOffset);
@@ -681,17 +700,14 @@ export function renderPlayScreen(
     const result = engine.result();
     const summary = along?.summary();
     stopAll();
-    let stamps: number[] = [];
-    if (toneLog) {
-      const stampsBefore = store.getProgression();
-      const stats = toneLog.stats(mode);
-      store.addRunStats(song.id, stats);
-      // Evidence reads the song as played (key shift and fit). A bar loop has fewer notes than the song and records nothing.
-      const run = skillRunInput(song, stats, statsShift(keyShift, fit.shift, !!drill),
-        { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) });
-      store.recordSkillRun(run.song, run.stats, run.meta);
-      stamps = newStamps(stampsBefore, store.getProgression());
-    }
+    // Evidence reads the song as played (key shift, fit, Easy fold), so `song`, never `fit.song` or `storedSong`.
+    // A bar loop has fewer notes than the song and records nothing. The end screen shows a stamp only on the Path.
+    const stamps = toneLog
+      ? saveRunEvidence(store, {
+        song, folded: !!easy, stats: toneLog.stats(mode), shift: statsShift(keyShift, fit.shift, !!drill),
+        meta: { mode, level, tempo, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) },
+      })
+      : [];
     const tone = toneFeature && toneLog ? toneLog.samples() : undefined;
     const { improvedBy } = store.recordResult(song.id, mode, result);
     if (summary) store.setSettings({ latencyMs: latencyAfterRun(store.getSettings().latencyMs, summary.dts, runMasked) });

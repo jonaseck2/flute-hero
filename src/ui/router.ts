@@ -1,4 +1,5 @@
 import type { Mode } from '../song/types';
+import { STATION_COUNT } from '../progress/stations';
 
 export type BarRange = { fromBeat: number; toBeat: number };
 export type Route =
@@ -38,7 +39,7 @@ export function parseRoute(hash: string): Route {
   const st = /^\/path\/(\d+)$/.exec(h);
   if (st) {
     const n = Number(st[1]);
-    return n >= 1 && n <= 13 ? { name: 'station', n } : { name: 'path' };
+    return n >= 1 && n <= STATION_COUNT ? { name: 'station', n } : { name: 'path' };
   }
   const air = /^\/air\/(\d+)$/.exec(h);
   if (air) return { name: 'air', midi: Number(air[1]) };

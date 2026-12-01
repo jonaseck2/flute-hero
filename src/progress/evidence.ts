@@ -100,7 +100,7 @@ const isRhythm = (id: SkillId): boolean => id.startsWith('R') || id.startsWith('
 
 /**
  * Occurrences of one run, in note order. `stats[i]` belongs to `song.notes[i]`. A length mismatch (a bar loop) gives none.
- * Rhythm nodes (R*, M*) count only in Play-along, and only for notes with dtMs non-null. P1 is one occurrence per Play-along run at full tempo (hit = 3 stars).
+ * Rhythm nodes (R*, M*) count only in Play-along, and only for notes with dtMs non-null. P1 is one occurrence per Play-along run at full tempo (hit = 3 stars). "3★ at 100 %" in the spec means 100 % tempo (research table).
  * E1 is one occurrence per Ear or placement item. E2 counts the notes of runs without Listen.
  */
 export function occurrences(song: Song, stats: NoteStat[], meta: RunMeta): { id: SkillId; hit: boolean }[] {

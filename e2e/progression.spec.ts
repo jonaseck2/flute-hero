@@ -50,6 +50,9 @@ test.describe('Listen', () => {
     const listened = await store(page);
     expect(listened.progression.evidence.E2).toBeUndefined();
     expect(listened.progression.evidence.N1).toBeDefined(); // the run itself was recorded
+    // The default persona 'free' completed station 1: the stamp is stored, the end screen shows none.
+    expect(listened.progression.stamps['1']).toBeDefined();
+    await expect(page.getByTestId('stamp-new')).toHaveCount(0);
   });
 
   test('a run without Listen records E2 evidence', async ({ page }) => {

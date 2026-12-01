@@ -5,6 +5,7 @@ import { LIBRARY } from '../../src/library/songs';
 import { playableKeys, totalShift } from '../../src/song/transpose';
 import { hintName } from '../../src/song/noteNames';
 import { shiftKeySig, SOPRANO } from '../../src/song/instruments';
+import { exerciseById } from '../../src/progress/stations';
 import type { NoteStat } from '../../src/game/weakness';
 
 const stat = (midi: number, prevMidi: number): NoteStat => ({ midi, prevMidi, grade: 'close', cents: 0, wobble: 0, clean: true, dtMs: 0, beats: 1, firstTry: true });
@@ -20,6 +21,13 @@ describe('endDrill', () => {
     const shift = totalShift(store, song, SOPRANO);
     expect(shift).toBe(1);
     expect(endDrill(store, song.id)?.title).toBe(`Note: ${hintName(m + shift, shiftKeySig(song.keySig, shift))}`);
+  });
+  it('offers a drill for a station exercise, which #/drill/ then resolves', () => {
+    const store = createStore(null);
+    const ex = exerciseById('ex-1-1')!;
+    const m = ex.notes[1]!.midi;
+    for (const p of [m - 1, m - 2, m - 3]) store.addRunStats(ex.id, [stat(m, p)]);
+    expect(endDrill(store, ex.id)).not.toBeNull();
   });
   it('offers nothing for an unknown id or with drills off', () => {
     const store = createStore(null);

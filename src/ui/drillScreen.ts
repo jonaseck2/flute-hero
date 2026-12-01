@@ -9,13 +9,14 @@ import { renderAirNeedle } from './airNeedle';
 import { renderPlaceholder } from './songList';
 import { playHref } from './router';
 import { totalShift } from '../song/transpose';
+import { songById } from '../progress/songById';
 
 /**
  * The drill for the weakest spot of a song, from its stored note stats. A song drill runs on the
  * play screen in Practice; the air drill has its own needle screen. Returns cleanup.
  */
 export function renderDrillScreen(root: HTMLElement, store: Store, songId: string): () => void {
-  const song = store.listSongs().find((s) => s.id === songId);
+  const song = songById(store, songId);
   if (!song) {
     renderPlaceholder(root, en.appName, en.songNotFound);
     return () => undefined;
