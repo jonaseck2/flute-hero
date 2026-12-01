@@ -123,7 +123,13 @@ describe('Explorer placement: closed loop', () => {
       if (m.name === 'by-ear parent') {
         const nodes = cards.map((c) => c.node);
         expect(nodes.some((n) => n === 'N8' || n === 'N9')).toBe(true);
-        expect(nodes.some((n) => n === 'R4' || n === 'E2')).toBe(true);
+        // Review Focus 3 names R4 or E2. Per-node credit withholds R5 (its sixteenths were late), and R5 then outranks R4
+        // (same depth, R5 has sight-read evidence), so a rhythm gap the parent lacks is R4 or R5.
+        expect(nodes.some((n) => n === 'R4' || n === 'R5' || n === 'E2')).toBe(true);
+        // R1 is shown: its one late note is the R7 syncopation, charged to R7. Not station 1.
+        expect(placed.credited).toContain('R1');
+        expect(placed.credited).not.toContain('R5');
+        expect(placed.station).toBeGreaterThan(1);
         expect(placed.credited).not.toContain('N8');
         expect(placed.credited).not.toContain('N9');
       }

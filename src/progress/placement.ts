@@ -18,7 +18,7 @@ import type { Song } from '../song/types';
 import type { Store } from '../storage/store';
 import { RunToneLog, statsShift } from '../ui/toneModel';
 import { ECHO_RUNGS, type EchoRun } from './echo';
-import { known, pitchNodes, skillRunInput } from './evidence';
+import { known, nodesOfNote, pitchNodes, skillRunInput } from './evidence';
 import type { SkillId } from './skills';
 import { STATION_COUNT, STATIONS, creditNodes, exerciseById, stationExercises, stationOf } from './stations';
 
@@ -48,7 +48,8 @@ export type PlacementResult = {
   range: { low: number; high: number } | null;
   echo: { rung: number; ok: boolean }[];
   heard: number[];
-  sight: { songId: string; hitRate: number; onTimeRate: number } | null;
+  /** `nodes`: each node's own hit and on-time share over the excerpt notes that carry it. Absent: the overall rates stand for every node. */
+  sight: { songId: string; hitRate: number; onTimeRate: number; nodes?: Record<string, { hit: number; onTime: number }> } | null;
 };
 
 /**
@@ -142,13 +143,39 @@ export function sightSong(credited: SkillId[]): Song {
 
 const sightById = (id: string): Song | null => LIBRARY.find((s) => s.id === id) ?? exerciseById(id);
 
+const isRhythm = (id: SkillId): boolean => id[0] === 'R' || id[0] === 'M';
+/** The station that teaches a node (its place in the progression's order). Nodes no station teaches: 0. */
+const stationOfNode = (id: SkillId): number => STATIONS.find((s) => s.done.includes(id))?.n ?? 0;
+
 /** Hit and on-time share of a sight-read. Null when no note was graded (silence), so nothing is judged. */
 export function sightRates(stats: NoteStat[], songId: string): PlacementResult['sight'] {
   if (stats.length === 0 || stats.every((s) => s.grade === null)) return null;
   const n = stats.length;
   const hit = stats.filter((s) => s.grade !== null && s.grade !== 'close').length;
   const onTime = stats.filter((s) => s.grade !== null && s.dtMs !== null && Math.abs(s.dtMs) <= DT_LIMIT).length;
-  return { songId, hitRate: hit / n, onTimeRate: onTime / n };
+  const full = sightById(songId);
+  const ex = full ? excerpt(full) : null;
+  const acc: Record<string, { n: number; hit: number; timed: number; onTime: number }> = {};
+  if (ex) {
+    stats.forEach((st, i) => {
+      if (i >= ex.notes.length) return;
+      const h = st.grade !== null && st.grade !== 'close' ? 1 : 0;
+      const o = st.grade !== null && st.dtMs !== null && Math.abs(st.dtMs) <= DT_LIMIT ? 1 : 0;
+      const ids = nodesOfNote(ex, i);
+      // A late note is charged only to its most advanced rhythm nodes (the latest station): R7 for a syncopated
+      // whole beat that is also R1, R5 for a sixteenth pickup that is also R3. An on-time note counts for every node.
+      const top = Math.max(0, ...ids.filter(isRhythm).map(stationOfNode));
+      for (const id of ids) {
+        const a = (acc[id] ??= { n: 0, hit: 0, timed: 0, onTime: 0 });
+        a.n++; a.hit += h;
+        if (o === 1 || !isRhythm(id) || stationOfNode(id) === top) { a.timed++; a.onTime += o; }
+      }
+    });
+  }
+  const nodes: Record<string, { hit: number; onTime: number }> = {};
+  // a node whose every note was charged to a more advanced node has no timing of its own: the overall share stands
+  for (const [id, a] of Object.entries(acc)) nodes[id] = { hit: a.hit / a.n, onTime: a.timed > 0 ? a.onTime / a.timed : onTime / n };
+  return { songId, hitRate: hit / n, onTimeRate: onTime / n, nodes };
 }
 
 /** Step 4 on the microphone frames: Easy Play-along without Listen, through the one evidence path. `t0` = clock seconds at beat 0. */
@@ -200,12 +227,19 @@ export function place(r: PlacementResult): { credited: SkillId[]; station: numbe
   for (const m of r.heard) for (const id of pitchNodes(m)) out.add(id);
   const full = r.sight ? sightById(r.sight.songId) : null;
   const passed = !!r.sight && !!full && r.sight.hitRate >= SIGHT_PASS && r.sight.onTimeRate >= SIGHT_PASS;
+  let withheld = false;
   if (passed) {
-    for (const id of creditNodes(excerpt(full!))) out.add(id);
+    for (const id of creditNodes(excerpt(full!))) {
+      const own = r.sight!.nodes?.[id];
+      // a rhythm or meter node is judged on its own notes' timing, a pitch node on its own notes' hits
+      const share = own ? (isRhythm(id) ? own.onTime : own.hit) : 1;
+      if (share >= SIGHT_PASS) out.add(id);
+      else withheld = true;
+    }
     out.add('E2');
   }
   let station: number;
-  if (full) station = stationOf(full) + (passed ? 1 : 0);
+  if (full && !withheld) station = stationOf(full) + (passed ? 1 : 0);
   else station = STATIONS.find((s) => !s.done.every((id) => out.has(id)))?.n ?? STATION_COUNT + 1;
   return { credited: [...out], station };
 }

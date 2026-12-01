@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { TrackEvent } from '../../src/audio/tracker';
 import type { ToneSample } from '../../src/game/tone';
 import { LIBRARY } from '../../src/library/songs';
-import { heardNotes, place, rangeOf, sightSong, type PlacementResult } from '../../src/progress/placement';
+import { excerpt, heardNotes, place, rangeOf, sightRates, sightSong, type PlacementResult } from '../../src/progress/placement';
+import { nodesOfNote } from '../../src/progress/evidence';
+import type { NoteStat } from '../../src/game/weakness';
 import { stationOf } from '../../src/progress/stations';
 import { parseMelody } from '../../src/song/notation';
 import type { Song } from '../../src/song/types';
@@ -34,6 +36,37 @@ describe('heardNotes', () => {
   });
 });
 
+describe('sightRates', () => {
+  // oh-susanna's excerpt: one note carries R1 and R7 (a whole beat starting off the beat), the first carries R3 and R5
+  // (a sixteenth pickup). A player who does not know syncopation or sixteenths plays them late. That lateness is
+  // charged to the most advanced node on the note (R7 station 13, R5 station 10), not to R1 or R3.
+  it('a late note is charged to its most advanced rhythm node only', () => {
+    const ex = excerpt(LIBRARY.find((s) => s.id === 'oh-susanna')!);
+    const late = ex.notes.findIndex((_, i) => nodesOfNote(ex, i).includes('R7'));
+    expect(nodesOfNote(ex, late)).toContain('R1');
+    const stats: NoteStat[] = ex.notes.map((n, i) => ({
+      midi: n.midi, prevMidi: null, grade: i === late || i === 0 ? 'good' : 'perfect', cents: 0, wobble: 0, clean: true,
+      dtMs: i === late || i === 0 ? 400 : 10, beats: n.beats, firstTry: true,
+    }));
+    expect(nodesOfNote(ex, 0)).toEqual(expect.arrayContaining(['R3', 'R5']));
+    const r = sightRates(stats, 'oh-susanna')!;
+    expect(r.nodes!.R7!.onTime).toBe(0);
+    expect(r.nodes!.R1!.onTime).toBe(1);
+    // R3's only note is charged to R5: R3 has no timing of its own, so the overall share stands
+    expect(r.nodes!.R3!.onTime).toBe(r.onTimeRate);
+    expect(r.nodes!.R5!.onTime).toBeLessThan(1);
+  });
+  it('an on-time note counts for every rhythm node it carries', () => {
+    const ex = excerpt(LIBRARY.find((s) => s.id === 'oh-susanna')!);
+    const stats: NoteStat[] = ex.notes.map((n) => ({
+      midi: n.midi, prevMidi: null, grade: 'perfect', cents: 0, wobble: 0, clean: true, dtMs: 10, beats: n.beats, firstTry: true,
+    }));
+    const r = sightRates(stats, 'oh-susanna')!;
+    expect(r.nodes!.R7!.onTime).toBe(1);
+    expect(r.nodes!.R1!.onTime).toBe(1);
+  });
+});
+
 describe('place', () => {
   it('range credits the diatonic nodes inside it and none of the chromatic ones', () => {
     const { credited } = place({ ...none, range: { low: 62, high: 76 } });
@@ -52,6 +85,17 @@ describe('place', () => {
     const pass = place({ ...none, sight: { songId: song.id, hitRate: 0.9, onTimeRate: 0.88 } });
     expect(pass.credited).toEqual(expect.arrayContaining(['N1', 'N2', 'N3', 'R1', 'E2']));
     expect(pass.station).toBe(stationOf(song) + 1);
+  });
+  it('a node whose own notes are late is not credited even when the excerpt passes overall', () => {
+    const song = LIBRARY.find((s) => s.id === 'var-tupp-ar-dod')!;
+    const nodes = { R5: { hit: 1, onTime: 0.5 }, R2: { hit: 1, onTime: 0.9 }, N1: { hit: 0.9, onTime: 0.5 }, R1: { hit: 1, onTime: 1 } };
+    const r = place({ ...none, sight: { songId: song.id, hitRate: 0.95, onTimeRate: 0.9, nodes } });
+    expect(r.credited).not.toContain('R5');
+    expect(r.credited).toEqual(expect.arrayContaining(['R2', 'R1', 'N1', 'E2']));
+    expect(r.station).toBeLessThan(stationOf(song) + 1);
+    // a pitch node is judged on its own hits, not its timing
+    const pitch = place({ ...none, sight: { songId: song.id, hitRate: 0.95, onTimeRate: 0.9, nodes: { N1: { hit: 0.5, onTime: 1 } } } });
+    expect(pitch.credited).not.toContain('N1');
   });
   it('a failed sight-read (hits or timing under 85 %) credits nothing from it and keeps the song station', () => {
     const song = LIBRARY.find((s) => s.id === 'jingle-bells')!;
