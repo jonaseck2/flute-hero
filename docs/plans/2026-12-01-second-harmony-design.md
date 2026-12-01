@@ -3,6 +3,18 @@
 Date: 2026-12-01. Status: the parent's goal ("I sang a second harmony naturally in a choir as a kid —
 can I learn it back?"). The technical choices are mine; each is a row in the tracker's Decisions sheet.
 
+## One feature with Play together (parent, 2026-12-01)
+
+Second harmony and the Play-together Duet mode are the same feature: a song with 2+ parts, each part
+played by a person or by the app. Solo second harmony = the app plays the melody, you play the second
+part. Two players = one plays the melody, the other the second part, the app plays nothing (Duet).
+The parts, the harmony generator, the lanes and the per-part scoring are shared; only detection differs:
+a part the app plays is a known signal (easier, this design), two human parts need the Duet judge
+(play-together plan, Task 6 spike). Build order: the app-plays-melody case first, because it is the
+same detection problem as the band and ships without the Duet spike; the two-human case follows once
+that spike passes. The play-together plan (docs/plans/2026-12-01-play-together.md) carries the
+implementation; its Duet tasks gain a 'part played by the app' option.
+
 ## Intent
 
 The app plays the melody. The player plays a second voice under it on the recorder. Two tracks:

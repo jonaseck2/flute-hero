@@ -41,6 +41,13 @@ alto, a tenor soon) and must not need a second phone.
 | **Duet parts** | Players play different parts at the same time. The app checks that each part's expected pitch is present (score-informed verification, research section 4). Swapped parts still score. | **Behind a toggle, after a spike.** Needs new detection. |
 | Two phones, synced | Each phone listens to its own player. | Rejected: each phone also hears the other player, so it needs duet detection anyway, plus a sync protocol. |
 
+## Second harmony is Duet with the app as a player (parent, 2026-12-01)
+
+In Duet parts any part can be assigned to the app instead of a person. One person + the app playing the
+melody is the second-harmony mode (docs/plans/2026-12-01-second-harmony-design.md); two people is Duet.
+The app-played case ships first: its detection (a known signal at a known level) does not depend on
+the Duet spike.
+
 ## Design
 
 - **Mode picker** on the song screen: Solo (today), Take turns, Team, Duet. Feature id `playTogether`,
