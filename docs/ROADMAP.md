@@ -29,6 +29,7 @@ _Decided, not started. A spec may exist; the plan doesn't yet._
 
 _Ideas worth keeping, not yet committed to._
 
+- Recording: note lengths under tempo drift. 79 % right at 6 % drift (99 % without drift). Three ways of following the tempo were tried and rejected; see `.claude/skills/recorder-audio/reference/record-tempo.md`.
 - Band chimes in and duets on one phone: score-informed detection, decided by the poly-test results (2026-11-30).
 
 ---

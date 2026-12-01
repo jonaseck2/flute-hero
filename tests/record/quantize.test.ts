@@ -128,3 +128,27 @@ describe('estimateBpm hint window', () => {
     expect(bpm).toBeGreaterThan(130);
   });
 });
+
+describe('estimateBpm on humanised takes (tempo drift 6 %, jitter 30 ms, rushed short notes)', () => {
+  // Measured 2026-12-01 over 37 library songs x 80/110 bpm x 4 seeds: old estimator 279/296 right,
+  // 271/444 take pairs within 8 % of each other; this one 294/296 and 410/444.
+  it('gets the tempo right (or x2, /2) and two takes of a song agree', async () => {
+    const { humanRaws, HUMAN } = await import('./humanise');
+    let right = 0, total = 0, agree = 0, pairs = 0;
+    for (const s of LIBRARY) {
+      for (const bpm of [80, 110]) {
+        const ests = [1, 2, 3, 4].map((seed) => estimateBpm(humanRaws(s.notes.slice(0, 40), bpm, { ...HUMAN, seed })));
+        for (const e of ests) {
+          total++;
+          if ([bpm, bpm * 2, bpm / 2].some((c) => Math.abs(e / c - 1) <= 0.08)) right++;
+        }
+        ests.forEach((e, i) => ests.slice(i + 1).forEach((f) => {
+          pairs++;
+          if (Math.abs(e / f - 1) <= 0.08) agree++;
+        }));
+      }
+    }
+    expect(right / total).toBeGreaterThanOrEqual(0.97);
+    expect(agree / pairs).toBeGreaterThanOrEqual(0.88);
+  });
+});

@@ -6,6 +6,9 @@ import { mulberry32 } from './tone';
 export interface PerformanceOpts {
   /** Speed factor: 1.5 plays 50 % faster than the song's bpm. */
   tempo?: number;
+  /** Slow tempo drift like a person's: the beat length swings ±driftPct % over driftPeriodS seconds. */
+  driftPct?: number;
+  driftPeriodS?: number;
   /** Each note starts uniformly within ±jitterMs of its beat. */
   jitterMs?: number;
   /** Every note starts this much late. */
@@ -62,6 +65,16 @@ function plan(song: Song, opts: PerformanceOpts): Plan[] {
   const { tempo = 1, jitterMs = 0, lateMs = 0, shiftMs = {}, wrongAt = {}, mergeRepeats = false, slurAt = [], seed = 1 } = opts;
   const rand = mulberry32(seed);
   const spb = 60 / (song.bpm * tempo);
+  const { driftPct = 0, driftPeriodS = 12 } = opts;
+  // Seconds from beat 0 to `beat`, integrating the drifting beat length.
+  const at = (beat: number): number => {
+    if (!driftPct) return beat * spb;
+    let t = 0;
+    for (let b = 0; b < beat - 1e-9; b += 0.05) {
+      t += Math.min(0.05, beat - b) * spb * (1 + (driftPct / 100) * Math.sin((2 * Math.PI * t) / driftPeriodS));
+    }
+    return t;
+  };
   const sorted = [...song.notes].sort((a, b) => a.beat - b.beat);
   const shift = sorted.map((_, i) => (lateMs + (shiftMs[i] ?? 0) + (jitterMs ? (rand() * 2 - 1) * jitterMs : 0)) / 1000);
   const out: Plan[] = [];
@@ -69,8 +82,8 @@ function plan(song: Song, opts: PerformanceOpts): Plan[] {
     const next = sorted[i + 1];
     const adjacent = next !== undefined && next.beat <= n.beat + n.beats + 1e-6;
     const sameNext = adjacent && next.midi === n.midi;
-    const start = LEAD_S + n.beat * spb + shift[i]!;
-    const end = adjacent ? LEAD_S + next.beat * spb + shift[i + 1]! : LEAD_S + (n.beat + n.beats) * spb + shift[i]!;
+    const start = LEAD_S + at(n.beat) + shift[i]!;
+    const end = adjacent ? LEAD_S + at(next.beat) + shift[i + 1]! : LEAD_S + at(n.beat + n.beats) + shift[i]!;
     const prev = out[i - 1];
     out.push({
       i,
