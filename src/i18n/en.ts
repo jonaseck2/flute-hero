@@ -128,6 +128,7 @@ export const en = {
     marchDrills: { label: 'March drills', help: 'Drills for dotted and quick repeated notes.' },
     concert: { label: 'Concert', help: 'Record a full song and listen to it again.' },
     fifeDrum: { label: 'Fife & drum', help: 'Field drums in Play along. They grow with your combo and step down on a miss.' },
+    easyVersion: { label: 'Easy version', help: 'On Easy, very short notes between the main beats fold away. Medium and Hard keep every note.' },
   },
   toneLine: (pct: number) => `Tone: ${pct} % clean`,
   toneTips: {
@@ -244,4 +245,6 @@ export const en = {
   drumHeadphonesNote: 'The microphone hears the speaker. With headphones the drums cannot reach it.',
   waitingFor: (note: string) => `Waiting for ${note} — play it to go on`,
   cantHear: "Can't hear you — check the microphone",
+  easyVersionChip: 'Easy version',
+  easyVersionInfo: (n: number) => `Easy version: ${n} very short notes are folded into the notes before them.`,
 };

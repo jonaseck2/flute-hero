@@ -16,10 +16,10 @@ function fake(init?: string): Storage {
   };
 }
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
-  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum'];
+  'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'easyVersion'];
 
 describe('features', () => {
-  it('registers the fifteen ids, all on by default except fifeDrum, each with label and help', () => {
+  it('registers the sixteen ids, all on by default except fifeDrum, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
       expect(f.default).toBe(f.id !== 'fifeDrum');
