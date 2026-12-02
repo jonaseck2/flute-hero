@@ -5,6 +5,7 @@ import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { FEATURES, isOn } from '../features';
 import { DRUM_VOLUME_CAP, HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import type { Persona } from '../storage/store';
+import { canInstall, promptInstall } from '../pwa';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
 export function applyTheme(name: string): void {
@@ -92,6 +93,11 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     return f.id === 'fifeDrum' && s.features.fifeDrum ? [row, ...drumExtras] : [row];
   });
 
+  const installBtn = isOn(store, 'install') && canInstall()
+    ? el('button', { type: 'button', class: 'btn small', testid: 'install-app', text: en.installApp })
+    : null;
+  installBtn?.addEventListener('click', () => { void promptInstall().then(() => installBtn.remove()); });
+
   const close = (): void => {
     backdrop.remove();
     document.removeEventListener('keydown', onKey);
@@ -110,6 +116,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'instruments') && el('div', { class: 'field' }, el('span', { text: en.instrumentHeading }), el('div', { class: 'themes' }, ...instBtns)),
     isOn(store, 'progression') && el('div', { class: 'field' }, el('span', { text: en.persona }), el('div', { class: 'themes' }, ...personaBtns), el('small', { class: 'help', text: en.personaHelp })),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
+    installBtn,
     el('h3', { text: en.featuresHeading }),
     ...featureRows,
     closeBtn);

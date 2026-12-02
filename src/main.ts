@@ -25,6 +25,7 @@ import { renderShareImport, decodeShared } from './ui/shareImport';
 import { showToast } from './ui/dom';
 import { isOn } from './features';
 import { applyTheme } from './ui/settingsSheet';
+import { registerSw } from './pwa';
 
 function safeStorage(): Storage | null {
   try {
@@ -155,3 +156,4 @@ function render(): void {
 
 window.addEventListener('hashchange', render);
 render();
+registerSw(store);

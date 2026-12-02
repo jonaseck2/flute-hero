@@ -4,7 +4,7 @@ import { INSTRUMENTS, SOPRANO, type Instrument } from './song/instruments';
 
 export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 'themes' | 'leaderboard' | 'instruments'
   | 'songEntry' | 'goals' | 'phrases' | 'transpose' | 'marchDrills' | 'concert' | 'fifeDrum'
-  | 'progression' | 'easyVersion' | 'playTogether' | 'duetParts' | 'secondHarmony' | 'followTempo';
+  | 'progression' | 'easyVersion' | 'playTogether' | 'duetParts' | 'secondHarmony' | 'followTempo' | 'install';
 
 /** parked: built but withdrawn. Always off, no settings row, whatever an old install stored. */
 export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean; parked?: true }[] = [
@@ -31,6 +31,7 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'duetParts', ...en.features.duetParts, default: true },
   { id: 'secondHarmony', ...en.features.secondHarmony, default: true },
   { id: 'followTempo', ...en.features.followTempo, default: true },
+  { id: 'install', ...en.features.install, default: true },
 ];
 
 const PARKED = new Set(FEATURES.filter((f) => f.parked).map((f) => f.id));
