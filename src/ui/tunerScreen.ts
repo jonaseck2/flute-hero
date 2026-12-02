@@ -77,6 +77,8 @@ export function renderTunerScreen(root: HTMLElement, store: Store): () => void {
   let selected = Math.min(Math.max(DEFAULT_WRITTEN, lo), hi);
   let disposed = false;
   let playing = false;
+  const stopRef = new AbortController();
+  const play = (m: number): Promise<void> => defaultPlayRef(m, undefined, stopRef.signal);
 
   const note = el('div', { class: 'tuner-note', testid: 'tuner-note', text: '–', 'aria-live': 'polite' });
   const hz = el('div', { class: 'tuner-hz', testid: 'tuner-hz', text: '' });
@@ -144,7 +146,10 @@ export function renderTunerScreen(root: HTMLElement, store: Store): () => void {
   }
 
   start.addEventListener('click', async () => {
+    // Starting during a reference tone would attach the mic to the speaker's note.
+    if (playing) return;
     start.disabled = true;
+    ref.disabled = true; // visible: no reference tone while the mic opens
     err.hidden = true;
     try {
       mic = await openMic(inst);
@@ -152,23 +157,29 @@ export function renderTunerScreen(root: HTMLElement, store: Store): () => void {
       err.textContent = micErrorMessage(e) || en.earMicError;
       err.hidden = false;
       start.disabled = false;
+      ref.disabled = false;
       return;
+    } finally {
+      if (!playing) ref.disabled = false;
     }
     if (disposed) return mic.close();
     start.hidden = true;
-    session = createTunerSession({ mic, tuner: createTuner({ writtenOffset: offset }), onState: paint, playRef: defaultPlayRef });
+    session = createTunerSession({ mic, tuner: createTuner({ writtenOffset: offset }), onState: paint, playRef: play });
   });
   ref.addEventListener('click', async () => {
-    if (playing) return;
+    // Also refused while the mic is still opening: it would attach in the middle of the tone.
+    if (playing || (start.disabled && !session)) return;
     playing = true;
     ref.disabled = true;
+    start.disabled = true;
     paint({ midi: null, cents: 0, hz: 0, wobble: 0, steady: false, level: 'idle' });
     try {
       if (session) await session.playReference(selected + offset);
-      else await defaultPlayRef(selected + offset);
+      else await play(selected + offset);
     } finally {
       playing = false;
       ref.disabled = false;
+      start.disabled = false;
     }
   });
   up.addEventListener('click', () => {
@@ -192,6 +203,7 @@ export function renderTunerScreen(root: HTMLElement, store: Store): () => void {
   );
   return () => {
     disposed = true;
+    stopRef.abort();
     session?.dispose();
     mic?.close();
   };

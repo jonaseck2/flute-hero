@@ -4,7 +4,9 @@ const ATTACK_S = 0.02;
 const RELEASE_S = 0.08;
 
 /** Plays a 2 s sine with two quiet harmonics at the sounding MIDI note. Resolves when it ends. */
-export async function playRef(midiSounding: number, ctx: AudioContext = new AudioContext()): Promise<void> {
+/** `signal` stops the tone early (leaving the screen) and resolves at once. */
+export async function playRef(midiSounding: number, ctx: AudioContext = new AudioContext(), signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) { void ctx.close().catch(() => undefined); return; }
   if (ctx.state === 'suspended') await ctx.resume();
   const t0 = ctx.currentTime + 0.02;
   const f0 = 440 * 2 ** ((midiSounding - 69) / 12);
@@ -24,6 +26,9 @@ export async function playRef(midiSounding: number, ctx: AudioContext = new Audi
     osc.start(t0);
     osc.stop(t0 + REF_SECONDS + 0.01);
   }
-  await new Promise<void>((resolve) => setTimeout(resolve, (t0 + REF_SECONDS - ctx.currentTime) * 1000 + 30));
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, (t0 + REF_SECONDS - ctx.currentTime) * 1000 + 30);
+    signal?.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
   void ctx.close().catch(() => undefined);
 }

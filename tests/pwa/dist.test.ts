@@ -23,6 +23,10 @@ describe.skipIf(!built)('built service worker', () => {
     }
   });
 
+  it('precaches past the HTTP cache, so a deploy never stores the previous index.html', () => {
+    expect(sw).toContain("cache: 'reload'");
+  });
+
   it('omits the two test pages', () => {
     expect(sw).not.toContain('pitch-test.html');
     expect(sw).not.toContain('poly-test.html');

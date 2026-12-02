@@ -23,6 +23,15 @@ test('tuner: the reference tone disables its button for about 2 s', async ({ pag
   expect(ms).toBeLessThan(4500);
 });
 
+// Final review 2026-12-02: Start tapped during the tone attached the mic to the speaker's note.
+test('tuner: Start waits while the reference tone plays', async ({ page }) => {
+  await page.goto('/#/tuner');
+  const start = page.getByTestId('tuner-start');
+  await page.getByTestId('tuner-ref').click();
+  await expect(start).toBeDisabled();
+  await expect(start).toBeEnabled({ timeout: 6000 });
+});
+
 test('feature-tuner off: no tuner link and #/tuner shows the song list', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('flute-hero.v1')) {

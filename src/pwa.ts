@@ -1,13 +1,16 @@
 import type { Store } from './storage/store';
 import { en } from './i18n/en';
 import { el } from './ui/dom';
+import { isOn } from './features';
 
 type InstallEvent = Event & { prompt(): Promise<unknown> };
 let deferred: InstallEvent | null = null;
 
 /** Keeps the browser's install prompt for the settings button. Call once at start. */
-export function installPrompt(): void {
+export function installPrompt(on: () => boolean = () => true): void {
   window.addEventListener('beforeinstallprompt', (e) => {
+    // Switched off: leave the browser's own install banner alone.
+    if (!on()) return;
     e.preventDefault();
     deferred = e as InstallEvent;
   });
@@ -38,8 +41,8 @@ function showUpdateToast(worker: ServiceWorker): void {
 }
 
 /** Registers `./sw.js` in production. A new worker waits until the child presses Reload. */
-export function registerSw(_store: Store): void {
-  installPrompt();
+export function registerSw(store: Store): void {
+  installPrompt(() => isOn(store, 'install'));
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!reloadAsked) return;

@@ -4,7 +4,9 @@ const FILES = __PRECACHE__;
 
 self.addEventListener('install', (event) => {
   // No skipWaiting here: the Reload button sends SKIP_WAITING.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['./', ...FILES])));
+  // cache: 'reload' skips the HTTP cache. Pages sends max-age=600, so a plain fetch could store the
+  // previous deploy's index.html next to this deploy's hashed files: a blank app after Reload.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['./', ...FILES].map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
