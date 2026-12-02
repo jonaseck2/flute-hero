@@ -1,19 +1,11 @@
 import { barLength } from '../song/constants';
 import type { Note, Song } from '../song/types';
+import { mainBeats } from './recognise';
 
 /** A note shorter than this at Easy tempo, in seconds, may fold away. */
 export const FOLD_BELOW_S = 0.25;
 
 const EPS = 1e-3;
-
-/** Beat positions inside a bar (in quarter-note beats) that carry the pulse. */
-function mainBeats(timeSig: Song['timeSig']): number[] {
-  const [num, den] = timeSig;
-  if (den === 8) return [0, 1.5]; // 6/8: two dotted-quarter pulses
-  if (num === 2) return [0, 1];
-  if (num === 4) return [0, 2];
-  return [0]; // 3/4
-}
 
 /**
  * The Easy version of a song: very short notes on weak beats fold into the note before them
