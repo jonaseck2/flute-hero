@@ -163,7 +163,7 @@ export const en = {
   airIn: 'Steady — hold it',
   airHeld: (s: number, total: number) => `${s.toFixed(1)} of ${total} s`,
   masteryLabel: (level: string, pct: number) => `${level} mastery: ${pct}%`,
-  newSong: 'New song',
+  newSong: 'New',
   entryTitle: 'Write a song',
   entryEditTitle: 'Edit song',
   entryLengths: 'Length',
