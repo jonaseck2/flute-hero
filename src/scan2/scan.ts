@@ -151,7 +151,7 @@ export async function findStaves(full: Gray, staff: Session, opts: ScanOptions =
   const { img, top, left } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
   const back = invert(M);
   const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x - left, y - top); return [a + ox, b + oy]; };
-  const side = opts.staffIn ?? STAFF_IN;
+  const side = opts.staffIn ?? staff.side ?? STAFF_IN;
   const lb = letterbox(img, side, side);
   const sOut = await staff.run('images', lb.data, [1, 3, side, side]);
   const staffDets = mergeStaves(decode(sOut, sOut.length / 6, 1, lb.r, STAFF_CONF, NMS_IOU));

@@ -24,7 +24,7 @@ let found = 0, music = 0, extra = 0, missed = 0;
 for (const p of photos) {
   const [w, h] = readFileSync(`${dir}/${p}.dim`, 'utf8').trim().split(' ').map(Number);
   const img: Gray = { w: w!, h: h!, data: new Uint8Array(readFileSync(`${dir}/${p}.gray`)) };
-  const res = await scanSheetSeq(img, models, { staffIn: Number(process.env.STAFF_IN ?? 640) });
+  const res = await scanSheetSeq(img, models);
   const counts = new Map(scanStaves(res.tokens).map((s) => [s.staff, s.notes]));
   const rows = res.staves.map((s, i) => {
     const y = Math.round(s.pts[0]!.y), d = s.pts[0]!.d;

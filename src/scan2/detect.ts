@@ -3,6 +3,8 @@ import { resizeLinear, type Gray } from './image';
 
 export interface Session {
   run(name: string, input: Float32Array, dims: number[]): Promise<Float32Array>;
+  /** Square input side of a detector exported at a fixed size other than STAFF_IN (v2: Nano at 960). */
+  side?: number;
 }
 
 export type Det = { x0: number; y0: number; x1: number; y1: number; cls: number; score: number };
