@@ -103,6 +103,10 @@ test('song list at 390 x 844: six rows visible, share left of the goal star, no 
   expect(Math.max(...present) - Math.min(...present), 'actions on one line').toBeLessThan(8);
   const first = (await page.getByTestId('new-song').boundingBox())!;
   expect(first.x, 'actions start at the left').toBeLessThan(brand.x + 4);
+  // Three stars on every row, their right edges in one column (parent, 2026-12-02).
+  const rights = await page.locator('.song-sub .stars').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+  expect(rights.length).toBeGreaterThan(6);
+  expect(Math.max(...rights) - Math.min(...rights), 'stars aligned').toBeLessThanOrEqual(1);
 });
 
 test('Tuner and Mic check are rows in Settings, Quick drill is a song-shaped row', async ({ page }) => {
@@ -113,4 +117,12 @@ test('Tuner and Mic check are rows in Settings, Quick drill is a song-shaped row
   const sheet = page.getByTestId('settings-sheet');
   await expect(sheet.getByTestId('tuner-link')).toHaveAttribute('href', /tuner/);
   await expect(sheet.getByTestId('mic-test-link')).toHaveAttribute('href', 'pitch-test.html');
+});
+
+test('song list at 360 px: the three stars line up in one column on every row', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/#/');
+  await expect(page.locator('.song-sub .stars').first()).toBeVisible();
+  const rights = await page.locator('.song-sub .stars').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+  expect(Math.max(...rights) - Math.min(...rights), `star right edges ${[...new Set(rights)].join(',')}`).toBeLessThanOrEqual(1);
 });

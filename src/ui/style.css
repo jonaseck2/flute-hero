@@ -77,9 +77,14 @@ button { font: inherit; color: inherit; }
 .song-meta { font-size: 15px; color: var(--muted); white-space: pre; }
 .strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .strip i { display: block; width: 5px; border-radius: 3px; }
-.song-sub { display: flex; align-items: center; gap: 12px; }
-.song-sub .strip { margin-left: 4px; }
-.song-sub .strip i { width: 6px; }
+/* Text sits on the bottom of the note bars; the stars line up at the right end (parent, 2026-12-02). */
+.song-sub { display: flex; align-items: baseline; gap: 12px; }
+.song-sub .stars { margin-left: auto; }
+.song-sub .song-meta { flex: none; }
+.song-sub .stars { flex: none; }
+/* On a narrow phone the bars get thinner rather than pushing the stars out of their column. */
+.song-sub .strip { flex: 0 1 auto; min-width: 0; gap: 2px; }
+.song-sub .strip i { flex: 0 1 6px; min-width: 2px; }
 .stars-gap { width: 48px; }
 .list-foot { margin-top: 32px; font-size: 15px; color: var(--muted); }
 
