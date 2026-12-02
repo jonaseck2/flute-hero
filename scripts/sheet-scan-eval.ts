@@ -82,8 +82,15 @@ function score(det: GtNote[], gt: GtNote[]) {
 
 const P_FLAG = 0.4, D_FLAG = 0.6;
 
-const dir = process.argv[2]!;
-const outJson = process.argv[3];
+// --engine classic (spike 1, default) | detector (spike 2: ONNX models from ~/flute-hero-private/models)
+const argv = process.argv.slice(2);
+const ei = argv.indexOf('--engine');
+const engine = ei >= 0 ? argv.splice(ei, 2)[1]! : 'classic';
+if (engine !== 'classic' && engine !== 'detector') throw new Error(`unknown --engine ${engine}`);
+const models = engine === 'detector' ? await (await import('./scan2-models')).loadModels() : undefined;
+const { scanSheetDetector } = await import('../src/scan2/scan');
+const dir = argv[0]!;
+const outJson = argv[1];
 const rows: string[] = [];
 const cal = { fl: 0, flWrong: 0, un: 0, unWrong: 0 };
 const dump: unknown[] = [];
@@ -96,7 +103,8 @@ for (const c of CASES) {
   const song = LIBRARY.find((s) => s.id === c.song)!;
   const gt = printedForm(song);
   const t0 = performance.now();
-  const res = scanSheet(img, { crop: c.crop, voicesPerSystem: c.voices ?? 1 });
+  const opts = { crop: c.crop, voicesPerSystem: c.voices ?? 1 };
+  const res = models ? await scanSheetDetector(img, models, opts) : scanSheet(img, opts);
   const ms = performance.now() - t0;
   const det: GtNote[] = res.notes.map((n) => ({ midi: n.midi, beats: n.beats }));
   const base = score(det, gt.notes);
