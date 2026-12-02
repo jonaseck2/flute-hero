@@ -25,6 +25,13 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   and run `wsl -d Ubuntu -- bash /mnt/c/Users/JONASA~1/.../script.sh`. Read/Write/Edit work on
   `\\wsl.localhost\Ubuntu\home\devcontainers\...`. ⚠️ An inline `rm -rf $P/x` becomes `rm -rf /x` this way
   (happened, harmlessly). Any command with a variable goes in a script that checks it is set (`set -u`).
+- **Long jobs die with the machine.** On the night of 2026-12-01 both trainings died about 2 minutes in,
+  and the logs simply stop. The owner reported "Windows might have restarted"; the cause is unconfirmed (reading
+  the Windows event log was refused). Run training only through `scan-train/train_all.sh`: it is resumable
+  (step markers in `~/flute-hero-private/logs/steps/`, YOLOX `--resume` from `latest_ckpt.pth`). Start it
+  detached (`setsid nohup bash train_all.sh > logs/pipeline.log 2>&1 < /dev/null &`), and keep one Claude
+  background session attached that waits for the next step marker (WSL may stop a distro with no attached
+  session). After a restart, just launch it again.
 - `gh auth login` device flow hangs (it launches snap Firefox). `gh auth login --with-token` worked.
 - Git identity in WSL is the owner's own (set by the owner). Don't borrow it with `git -c` from another clone, and
   don't read credentials out of a helper; both were refused.
@@ -81,6 +88,13 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **Note-type crops** (`notetype.py`): 4 spacings left and right, 5 above and below, in the strip, resized to
   64x48; input `(255 - px) / 255`. CPMS line images can't give crops (no positions); CPMS
   `label/*.json` page photos can, once staves are detected.
+
+- **TypeScript twins** live in `src/scan2/`, tests in `tests/scan2/` (`vite.config.ts` includes only
+  `tests/**`; `npx vitest run tests/scan2`). `image.ts` has an exact cv2 INTER_AREA port; Python `round()`
+  (half to even) is ported as `roundHalfEven`. Parity vs Python fixtures (`make_parity_fixtures.py`):
+  skew 0.000 deg, spacing 0.0000 px, strips mean |diff| <= 0.007. `letterbox` returns `{data, r}`;
+  YOLOX scales **up** as well as down (r = min(H/h, W/w), no cap at 1). Pitch logic takes
+  `Sym = {name, x, y}`; key signature = accidentals between clef and the first head or time signature.
 
 ## Testing gotchas
 

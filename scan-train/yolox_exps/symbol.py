@@ -24,7 +24,7 @@ class Exp(BaseExp):
         self.mosaic_prob, self.mixup_prob, self.enable_mixup = 0.0, 0.0, False
         self.hsv_prob, self.flip_prob = 0.0, 0.0
         self.eval_interval, self.print_interval = 10, 100
-        self.data_num_workers = 10
+        self.data_num_workers = 6
         self.test_conf, self.nmsthre = 0.25, 0.5
         self.exp_name = "symbol"
         self.output_dir = f"{PRIVATE}/yolox_out"

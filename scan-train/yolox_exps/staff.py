@@ -20,7 +20,7 @@ class Exp(BaseExp):
         self.mosaic_prob, self.mixup_prob, self.enable_mixup = 0.0, 0.0, False
         self.hsv_prob, self.flip_prob = 0.0, 0.5
         self.eval_interval, self.print_interval = 5, 50
-        self.data_num_workers = 8
+        self.data_num_workers = 6
         self.test_conf, self.nmsthre = 0.3, 0.45
         self.exp_name = "staff"
         self.output_dir = f"{PRIVATE}/yolox_out"
