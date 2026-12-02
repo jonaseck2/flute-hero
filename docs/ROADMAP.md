@@ -13,7 +13,7 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- Sheet scanner in the app — spike 2 passed (97 % pitch on 5 frozen photos, report docs/research/2026-12-01-sheet-scan-spike-2.md). Plan to write: camera screen, correction editor, feature flag, on the sequence arm (branch `spike/sheet-scan-2`). Waits on the owner: may the CRNN trained on CPMS lines ship? First tasks: extra staves (~120 extra notes on 185), scale augmentation.
+- Sheet scanner in the app — spike 2 passed (97 % pitch on 5 frozen photos, report docs/research/2026-12-01-sheet-scan-spike-2.md). Plan to write: camera screen, correction editor, feature flag, on the sequence arm (branch `spike/sheet-scan-2`). Models: GitHub release `sheet-scan-models-2026-12-02` (CRNN ships as is, citing CPMS). First tasks: extra staves (~120 extra notes on 185), scale augmentation.
 - [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 

@@ -33,10 +33,11 @@ Before it can ship, three findings need work. All three go into the follow-up pl
    stage and the crop, so the cause is there. Pitch and length are scored over aligned notes, so the extras
    do not lower those numbers, but a player sees them. Fix and measure on the dev set: the test set is
    spent.
-2. **CRNN licence.** The CRNN trained on 535 CPMS lines, and CPMS has no licence. Either the owner
-   clears that use, or the model is retrained without CPMS and measured again. If the retrained model
-   reads below 90% on the dev set, use the detector arm, whose models train only on DeepScoresV2
-   (CC BY 4.0) and synthetic pages.
+2. **CRNN licence: decided 2026-12-02.** The CRNN trained on 535 CPMS lines, and CPMS has no
+   licence. The owner decided to ship it as it is, with a reference to the CPMS repository
+   (https://github.com/itec-hust/CPMS) in the release notes. If that decision is reversed, retrain
+   without CPMS and measure on the dev set; below 90%, use the detector arm (DeepScoresV2 CC BY 4.0
+   and synthetic pages only).
 3. **CRNN horizontal scale.** On a page squeezed horizontally to 0.55 of its width (relative to line
    spacing), the CRNN read 17 of 25 notes; the detector arm read all 25. Real photos keep their aspect,
    but closely spaced engraving can come near this. Add horizontal-scale augmentation to the retrain.
@@ -71,7 +72,7 @@ comparisons in this report use the numbers from this machine (64.7% / 52.7%).
 | dataset | source | licence | use |
 |---|---|---|---|
 | DeepScoresV2 (dense, 0.74 GB) | Zenodo record 4012193 | CC BY 4.0 | training the staff and symbol detectors |
-| CPMS | https://github.com/itec-hust/CPMS | no licence file; used by the owner's decision | note-type evaluation (test split held out) |
+| CPMS | https://github.com/itec-hust/CPMS | no licence file; used by the owner's decision | note-type evaluation (test split held out); CRNN training (train split), shipped as is by the owner's decision 2026-12-02 |
 
 ## Data (Task 1)
 

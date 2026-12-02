@@ -158,7 +158,8 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   are absolute, so the harness's "key right" column is meaningless for it. **Weakness:** horizontally
   squeezed strips (0.55 width relative to spacing) lose notes (17/25; detector arm 25/25). The timing page's
   3000x4000 stretch of the landscape fixture triggers it, so its seq note count is not a bug.
-  **Licence:** trained on CPMS lines (no licence). Its weights stay private until the owner decides.
+  **Licence:** trained on CPMS lines (no licence). Owner decision 2026-12-02: ship as is, citing
+  github.com/itec-hust/CPMS. All seven models are in GitHub release `sheet-scan-models-2026-12-02`.
 - **Extra notes, both arms:** ~120 extra on 185 test notes; one Genom eld photo (6ac2b19d) yields 6 staves in a
   1-song crop. Shared stage = staff detection/crop. Fix on the dev set only.
 - **Robustness for either arm:** `npx tsx scripts/robust-eval.ts --engine detector|seq` (same fixtures and
