@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flute Hero scan timing</title>
+<style>
+  body { margin:0; padding:16px; font:14px/1.5 ui-monospace, monospace; background:#fff; color:#111; }
+</style>
+</head>
+<body>
+<!-- Spike 2 (sheet scan): times the three ONNX models in onnxruntime-web. Driven by e2e/scan-timing.spec.ts,
+     which serves the private models and the onnxruntime-web WASM files by route; nothing private is built in. -->
+<pre id="out">loading</pre>
+<script type="module" src="/src/scan2/timing-page.ts"></script>
+</body>
+</html>
