@@ -18,7 +18,11 @@ const SP = STRIP_SPACING;           // all symbol geometry is in strip pixels, l
 const POS_MIN = -6, POS_MAX = 16;   // heads further off the staff belong to a neighbouring staff
 const REST_BEATS: Record<string, number> = { restWhole: 4, restHalf: 2, restQuarter: 1, rest8th: 0.5, rest16th: 0.25 };
 const HEAD = new Set(['noteheadBlack', 'noteheadHalf', 'noteheadWhole']);
-const KEY_FIRST_GAP = 5;            // spacings from the clef centre to the first key accidental, at most
+// Bar-sum repair (change note lengths until each bar sums to the time signature) is OFF: it made lengths worse.
+// Dev clear pages 90.3% -> 95.1% without it (94.8% when gated on a detected time signature); CPMS note type
+// 85.5% -> 93.2%. A missed or extra bar line, or a missed rest, makes it "fix" correct notes.
+export const BAR_REPAIR = false;
+const KEY_FIRST_GAP = 5;           // spacings from the clef centre to the first key accidental, at most
 
 export type DetectorDebug = { skewDeg: number; staves: Det[]; symbols: { staff: number; dets: Det[] }[] };
 
@@ -218,7 +222,9 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
       ...rests.map((r) => ({ x: r.x, beats: r.beats, probs: NOTE_TYPE_BEATS.map((b) => (b === r.beats ? 1 : 0)), note: -1 })),
     ].sort((a, b) => a.x - b.x);
     const ts = timeSig ?? [4, 4];
-    const repaired = repairBars(events.map((e) => ({ x: e.x, beats: e.beats })), barXs, { num: ts[0], den: ts[1] }, events.map((e) => e.probs));
+    const repaired = BAR_REPAIR
+      ? repairBars(events.map((e) => ({ x: e.x, beats: e.beats })), barXs, { num: ts[0], den: ts[1] }, events.map((e) => e.probs))
+      : events.map((e) => e.beats);
 
     events.forEach((e, j) => {
       if (e.note < 0) return;
