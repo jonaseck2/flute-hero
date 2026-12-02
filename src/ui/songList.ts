@@ -42,6 +42,14 @@ function shareBtn(song: Song): HTMLElement {
   return b;
 }
 
+/** Edit for a saved song: an icon the size of share, so the row stays one line and the title keeps its room. */
+function editBtn(song: Song): HTMLElement {
+  const a = el('a', { class: 'share-btn edit-btn', href: entryHref(song.id), testid: `edit-${song.id}`, 'aria-label': `${en.entryEditTitle}: ${song.title}` });
+  a.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 19l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L9 18l-4 1zM14 7l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return a;
+}
+
 function masteryBar(song: Song, store: Store): HTMLElement | null {
   const m = bestMastery(store, song.id);
   if (!m) return null;
@@ -143,7 +151,7 @@ function row(song: Song, store: Store, root: HTMLElement, editable = false): HTM
       ),
       bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
     ),
-    editable && el('a', { class: 'btn ghost small', href: entryHref(song.id), testid: `edit-${song.id}`, text: en.entryEditTitle }),
+    editable && editBtn(song),
     shareBtn(song),
     goalsOn && pinBtn(song, store, root),
   );

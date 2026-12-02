@@ -621,11 +621,12 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .song-row { flex-wrap: nowrap; }
 .song-row > .song { flex: 1 1 0; }
 .song-row > .share-btn, .song-row > .pin-btn { flex: 0 0 auto; width: 44px; height: 48px; }
+.song-row > .song .song-name { overflow-wrap: normal; }
 @media (max-width: 399px) {
   .song-row { justify-content: flex-start; }
   .song-row > .song { flex-basis: 0; }
 }
-/* Phones: the note strip goes, so a title stays on one line next to the share and goal buttons. */
+/* Phones: a smaller title, so it stays on one line next to the edit, share and goal icons. */
 @media (max-width: 480px) {
   .song-row .song-name { font-size: 19px; }
 }
