@@ -175,6 +175,11 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **WSL from Git Bash:** `wsl -d Ubuntu -- bash -lc '...$VAR...'` gets `$VAR` expanded by Git Bash first
   (syntax errors, empty paths). Write a script to the scratchpad and run `wsl -d Ubuntu -- bash /mnt/c/...`.
 
+## v2 models (size, whole photos, squeezed pages)
+
+- Facts and rejections: `reference/v2-models.md`. Key: CRNN int8 4.44 MB is lossless; the app reads WHOLE photos,
+  where the risk is missed staves (dense pages, top staff under a title), measured by `scripts/fullpage-staves.ts`.
+
 ## In the app (plan `docs/plans/archive/2026-12-02-sheet-scanner-app.md`)
 
 - Path: `importSheet.ts` photo field → `import('../scan2/runtime')` (`scanPhoto`: `onnxruntime-web/wasm`, one thread,
