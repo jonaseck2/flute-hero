@@ -79,26 +79,34 @@ function timeSigOf(syms: Sym[]): [number, number] | undefined {
   return den === 4 || den === 8 || den === 2 ? [num, den] : undefined;
 }
 
-export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOptions = {}, debug?: DetectorDebug): Promise<ScanResult & { timeSig?: [number, number] }> {
+/**
+ * The front both readers share (detector arm and sequence arm): crop, deskew, pad one-line crops, staff
+ * detector, and the top staff of each system. toImage maps working-image points back to the photo.
+ */
+export async function findStaves(full: Gray, staff: Session, opts: ScanOptions = {}) {
   const { img: cropped, ox, oy } = cropGray(full, opts.crop ?? { x0: 0, y0: 0, x1: 1, y1: 1 });
   const up = deskew(cropped);
   const { M, deg } = up;
   const { img, top } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
   const back = invert(M);
   const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x, y - top); return [a + ox, b + oy]; };
-
   const lb = letterbox(img, STAFF_IN, STAFF_IN);
-  const sOut = await models.staff.run('images', lb.data, [1, 3, STAFF_IN, STAFF_IN]);
+  const sOut = await staff.run('images', lb.data, [1, 3, STAFF_IN, STAFF_IN]);
   const staffDets = decode(sOut, sOut.length / 6, 1, lb.r, STAFF_CONF, NMS_IOU).sort((a, b) => a.y0 - b.y0);
   const n = Math.max(1, opts.voicesPerSystem ?? 1);
   const used = staffDets.map((_, i) => i).filter((i) => i % n === 0);
-  if (debug) { debug.skewDeg = deg; debug.staves = staffDets; debug.symbols = []; }
-
-  const notes: ScanNote[] = [];
   const staves: Staff[] = staffDets.map((d) => {
     const [x0, y0] = toImage(d.x0, d.y0), [x1] = toImage(d.x1, d.y0);
     return { pts: [{ x: x0, y: y0, d: (d.y1 - d.y0) / 4 }], x0, x1 };
   });
+  return { img, deg, toImage, staffDets, used, staves };
+}
+
+export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOptions = {}, debug?: DetectorDebug): Promise<ScanResult & { timeSig?: [number, number] }> {
+  const { img, deg, toImage, staffDets, used, staves } = await findStaves(full, models.staff, opts);
+  if (debug) { debug.skewDeg = deg; debug.staves = staffDets; debug.symbols = []; }
+
+  const notes: ScanNote[] = [];
   let barlines = 0, keySig = 0;
   let timeSig: [number, number] | undefined;
 

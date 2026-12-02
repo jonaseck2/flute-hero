@@ -16,6 +16,12 @@ def test_tokens_to_notes_gives_midi_and_beats_and_skips_rests():
         (67, 3.0), (69, 0.5), (71, 0.375)]
 
 
+def test_vocab_anchors():
+    """Same anchors as tests/scan2/seq.test.ts: the ONNX output index depends on this order."""
+    assert len(VOCAB) == 371
+    assert [VOCAB[i] for i in (0, 1, 2, 11, 370)] == ["bar", "r_whole", "r_whole.", "n55_whole", "n90_sixteenth."]
+
+
 def test_every_token_is_in_the_vocabulary():
     assert all(t in VOCAB for t in ["n55_whole", "n90_sixteenth.", "r_half.", "bar"])
     assert len(VOCAB) == len(set(VOCAB))

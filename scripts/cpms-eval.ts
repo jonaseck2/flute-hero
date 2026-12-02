@@ -7,15 +7,24 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { NOTE_TYPES, NOTE_TYPE_BEATS } from '../src/scan2/classes';
+import type { Gray } from '../src/scan/omr';
 import { scanSheetDetector } from '../src/scan2/scan';
-import { loadModels } from './scan2-models';
+import { scanSheetSeq } from '../src/scan2/seq';
+import { loadModels, loadSeqModels } from './scan2-models';
 
 type Lab = { midi: number; type: string; dotted: boolean };
 type Item = { id: string; notes: Lab[] };
 
-const dir = process.argv[2] ?? `${homedir()}/flute-hero-private/data/cpms`;
+// --engine detector (default) | seq
+const argv = process.argv.slice(2);
+const ei = argv.indexOf('--engine');
+const engine = ei >= 0 ? argv.splice(ei, 2)[1]! : 'detector';
+const dir = argv[0] ?? `${homedir()}/flute-hero-private/data/cpms`;
 const items: Item[] = JSON.parse(readFileSync(`${dir}/sequences-test.json`, 'utf8'));
-const models = await loadModels();
+const scan = engine === 'seq'
+  ? await (async () => { const m = await loadSeqModels(); return (img: Gray) => scanSheetSeq(img, m); })()
+  : await (async () => { const m = await loadModels(); return (img: Gray) => scanSheetDetector(img, m); })();
+console.log(`engine ${engine}`);
 
 function typeOf(beats: number): { type: string; dotted: boolean } {
   for (let k = 0; k < NOTE_TYPES.length; k++) {
@@ -45,7 +54,7 @@ for (const it of items) {
   const [w, h] = readFileSync(`${dir}/test-gray/${it.id}.dim`, 'utf8').trim().split(' ').map(Number);
   const img = { w: w!, h: h!, data: new Uint8Array(readFileSync(`${dir}/test-gray/${it.id}.gray`)) };
   const t0 = performance.now();
-  const res = await scanSheetDetector(img, models);
+  const res = await scan(img);
   const ms = performance.now() - t0;
   const det = res.notes.map((n) => ({ midi: n.midi, ...typeOf(n.beats) }));
   const pairs = align(det.map((d) => d.midi), it.notes.map((g) => g.midi));

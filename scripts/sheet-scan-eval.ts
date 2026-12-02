@@ -89,7 +89,7 @@ const argv = process.argv.slice(2);
 const opt = (name: string, def: string) => { const i = argv.indexOf(name); return i >= 0 ? argv.splice(i, 2)[1]! : def; };
 const engine = opt('--engine', 'classic');
 const set = opt('--set', 'dev');
-if (engine !== 'classic' && engine !== 'detector') throw new Error(`unknown --engine ${engine}`);
+if (engine !== 'classic' && engine !== 'detector' && engine !== 'seq') throw new Error(`unknown --engine ${engine}`);
 if (set !== 'dev' && set !== 'test') throw new Error(`unknown --set ${set}`);
 const TESTSET = `${(await import('node:os')).homedir()}/flute-hero-private/testset`;
 const songs = new Map<string, Song>(LIBRARY.map((s) => [s.id, s]));
@@ -100,7 +100,9 @@ if (set === 'test') {
   for (const c of spec.cases) songs.set(c.song, JSON.parse(readFileSync(`${TESTSET}/${c.song}.json`, 'utf8')) as Song);
 }
 const models = engine === 'detector' ? await (await import('./scan2-models')).loadModels() : undefined;
+const seqModels = engine === 'seq' ? await (await import('./scan2-models')).loadSeqModels() : undefined;
 const { scanSheetDetector } = await import('../src/scan2/scan');
+const { scanSheetSeq } = await import('../src/scan2/seq');
 const dir = argv[0]!;
 const outJson = argv[1];
 const rows: string[] = [];
@@ -118,7 +120,7 @@ for (const c of cases) {
   const gt = printedForm(song);
   const t0 = performance.now();
   const opts = { crop: c.crop, voicesPerSystem: c.voices ?? 1 };
-  const res = models ? await scanSheetDetector(img, models, opts) : scanSheet(img, opts);
+  const res = models ? await scanSheetDetector(img, models, opts) : seqModels ? await scanSheetSeq(img, seqModels, opts) : scanSheet(img, opts);
   const ms = performance.now() - t0;
   const det: GtNote[] = res.notes.map((n) => ({ midi: n.midi, beats: n.beats }));
   const base = score(det, gt.notes);

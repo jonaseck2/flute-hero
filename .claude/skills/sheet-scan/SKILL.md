@@ -112,6 +112,17 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   YOLOX scales **up** as well as down (r = min(H/h, W/w), no cap at 1). Pitch logic takes
   `Sym = {name, x, y}`; key signature = accidentals between clef and the first head or time signature.
 
+- **One-line crops need padding.** The staff detector learned staves with page margins around them; on a
+  tight one-staff crop (CPMS lines, 2864x~210) it found none in 38 of 40. `pad_to_aspect` / `padToAspect`
+  pads to w/h <= 2 with paper colour before detection (78 of 80 found). Both arms go through
+  `findStaves` in `src/scan2/scan.ts`, so they share crop, deskew, padding, staves and strips.
+- **Sequence arm** (plan `docs/plans/2026-12-02-sheet-scan-seq-arm.md`, after the Fable review): CRNN-CTC
+  on the same strips (`seq_model.py`, `src/scan2/seq.ts`), tokens `bar`, `r_<type>[.]`, `n<midi>_<type>[.]`
+  in `seq_tokens.VOCAB` order (371 + blank; both sides test the same anchors). CPMS 32nds map to sixteenth.
+- **Evaluation sets:** `--set dev` = the 19 spike-1 photos (reused, not clean); `--set test` = 5 photos frozen
+  2026-12-02, cases and truth in `~/flute-hero-private/testset/` (only Genom eld och vatten checked by a
+  person). Run the test set once per arm, at the end. Never tune on it.
+
 ## Testing gotchas
 
 - **Stale bytecode in mutation tests.** A same-size mutation (`+` -> `-`) restored with `cp` in the same
