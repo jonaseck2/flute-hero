@@ -28,10 +28,11 @@ describe('freqToWritten per instrument', () => {
 });
 
 describe('soprano frame unchanged', () => {
-  // Captured from analyseFrame before instruments existed (2026-12-01).
+  // Captured from analyseFrame before instruments existed (2026-12-01). Cents re-captured 2026-12-02
+  // after YIN interpolates on the raw difference (was +0.25 / +0.22, see tests/audio/yinBias.test.ts).
   const before = [
-    { t: 1.25, db: -16.279888526695963, midi: 62, cents: 0.2520719844625319, clarity: 0.9940531104803085, masked: false },
-    { t: 1.25, db: -16.273700417879112, midi: 72, cents: 0.2168619995273957, clarity: 0.9942728858441114, masked: false },
+    { t: 1.25, db: -16.279888526695963, midi: 62, cents: -0.018936330958752023, clarity: 0.9940531104803085, masked: false },
+    { t: 1.25, db: -16.273700417879112, midi: 72, cents: -0.33785608690095614, clarity: 0.9942728858441114, masked: false },
   ];
   [587.33, 1046.5].forEach((f, k) => {
     it(`analyseFrame with the default instrument equals the pre-plan value at ${f} Hz`, () => {

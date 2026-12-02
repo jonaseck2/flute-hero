@@ -28,6 +28,7 @@ export function yin(
     }
     d[tau] = s;
   }
+  const raw = d.slice();
   let run = 0;
   for (let tau = 1; tau <= tauMax; tau++) run += d[tau] ?? 0;
   if (run === 0) return null; // digital silence: every difference is zero
@@ -48,10 +49,13 @@ export function yin(
   }
   if (tau < 0) return null;
 
-  const b = d[tau] ?? 1;
-  const a = d[tau - 1] ?? b;
-  const c = d[tau + 1] ?? b;
+  // Interpolate on the raw difference function (YIN step 5). The normalised curve is tilted by
+  // its tau / running-sum factor, which pulls the vertex to a shorter period: +1.0 to +1.8 cents
+  // on a pure sine at 2349 Hz (2026-12-02, tests/audio/yinBias.test.ts).
+  const b = raw[tau] ?? 0;
+  const a = raw[tau - 1] ?? b;
+  const c = raw[tau + 1] ?? b;
   const denom = a + c - 2 * b;
-  const shift = denom ? (a - c) / (2 * denom) : 0;
-  return { freq: sampleRate / (tau + shift), clarity: 1 - b };
+  const shift = denom > 0 ? Math.max(-1, Math.min(1, (a - c) / (2 * denom))) : 0;
+  return { freq: sampleRate / (tau + shift), clarity: 1 - (d[tau] ?? 1) };
 }
