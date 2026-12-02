@@ -12,17 +12,23 @@ const KEY = 'flute-hero.v1';
 const store = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), KEY);
 const HAVE_MODELS = existsSync('dist/models/seq.onnx') && existsSync('dist/models/staff.onnx');
 
+// One sheet enters from the home Scan button, the other from the editor's Import sheet: both paths a player has.
 const FIXTURES = [
-  ['scan-blinka.png', 'image/png', 'blinka-lilla-stjarna'],
-  ['scan-joy-photo.jpg', 'image/jpeg', 'joy-to-the-world'],
+  ['scan-blinka.png', 'image/png', 'blinka-lilla-stjarna', 'home'],
+  ['scan-joy-photo.jpg', 'image/jpeg', 'joy-to-the-world', 'import'],
 ] as const;
 
-for (const [file, mime, id] of FIXTURES) {
-  test(`scan ${file}: at least 90 % of the pitches of ${id}`, async ({ page }) => {
+for (const [file, mime, id, via] of FIXTURES) {
+  test(`scan ${file} via ${via}: at least 90 % of the pitches of ${id}`, async ({ page }) => {
     test.skip(!HAVE_MODELS, 'models absent: run scripts/fetch-models.sh before the build');
     const want = LIBRARY.find((s) => s.id === id)!;
-    await page.goto('/#/entry');
-    await page.getByTestId('entry-import').click();
+    if (via === 'home') {
+      await page.goto('/#/');
+      await page.getByTestId('home-scan').click();
+    } else {
+      await page.goto('/#/entry');
+      await page.getByTestId('entry-import').click();
+    }
     await page.getByTestId('import-photo').setInputFiles({ name: file, mimeType: mime, buffer: readFileSync(`e2e/fixtures/${file}`) });
     await expect(page.getByTestId('import-open')).toBeEnabled({ timeout: 90_000 });
     const lines = await page.locator('[data-testid^="scan-line-"]').count();
@@ -36,14 +42,32 @@ for (const [file, mime, id] of FIXTURES) {
   });
 }
 
+test('home: Scan sits between New and Record and opens the scan-only sheet', async ({ page }) => {
+  await page.goto('/#/');
+  const ids = await page.locator('.list-head .head-actions [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect(ids.filter((i) => ['new-song', 'home-scan', 'record'].includes(i!))).toEqual(['new-song', 'home-scan', 'record']);
+  await page.getByTestId('home-scan').click();
+  await expect(page).toHaveURL(/#\/scan$/);
+  await expect(page.getByTestId('import-photo')).toBeVisible();
+  await expect(page.getByTestId('import-file')).toHaveCount(0);
+  await expect(page.getByTestId('import-photo')).toBeFocused();
+});
+
 test('the photo field is gone with Scan a sheet off', async ({ page }) => {
   await page.addInitScript(([k]) => {
     if (!localStorage.getItem(k!)) localStorage.setItem(k!, JSON.stringify({ settings: { features: { sheetScan: false } } }));
   }, [KEY]);
+  await page.goto('/#/');
+  await expect(page.getByTestId('new-song')).toBeVisible();
+  await expect(page.getByTestId('home-scan')).toHaveCount(0);
   await page.goto('/#/entry');
   await page.getByTestId('entry-import').click();
   await expect(page.getByTestId('import-file')).toBeVisible();
   await expect(page.getByTestId('import-photo')).toHaveCount(0);
+  // #/scan with the feature off is a plain editor: no sheet opens by itself.
+  await page.goto('/#/scan');
+  await expect(page.getByTestId('entry-save')).toBeVisible();
+  await expect(page.getByTestId('import-sheet')).toHaveCount(0);
 });
 
 test('the game bundle does not carry the scanner runtime', async () => {

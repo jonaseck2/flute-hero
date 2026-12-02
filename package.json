@@ -11,7 +11,8 @@
     "e2e": "tsx e2e/make-wav.ts && playwright test",
     "gate": "npm run typecheck && npm test && npm run build && npm run e2e",
     "icons": "tsx scripts/make-icons.ts",
-    "poly:verify": "tsx scripts/poly-verify.ts"
+    "poly:verify": "tsx scripts/poly-verify.ts",
+    "tune:report": "tsx scripts/tune-report.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

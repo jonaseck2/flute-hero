@@ -10,6 +10,7 @@ export default defineConfig({
         main: 'index.html',
         'pitch-test': 'pitch-test.html',
         'poly-test': 'poly-test.html',
+        'name-that-tune': 'name-that-tune.html',
         'scan-timing': 'scan-timing.html',
       },
     },

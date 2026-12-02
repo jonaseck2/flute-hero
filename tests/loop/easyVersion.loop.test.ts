@@ -4,6 +4,7 @@ import { easyVersion, FOLD_BELOW_S } from '../../src/game/easyVersion';
 import { LEVELS } from '../../src/game/levels';
 import { PlayAlong } from '../../src/game/playalong';
 import { Practice } from '../../src/game/practice';
+import { structuralNotes, recognisability } from '../../src/game/recognise';
 import { LIBRARY } from '../../src/library/songs';
 import { LEAD_S, renderPerformance } from '../helpers/virtualPlayer';
 import { runOffline, trackOffline } from '../helpers/offline';
@@ -18,8 +19,9 @@ const grenadiers = LIBRARY.find((s) => s.id === 'british-grenadiers')!;
 describe('easy version: closed loop', () => {
   const easy = easyVersion(grenadiers, T);
 
-  it('folds some of the grenadiers notes', () => {
+  it('folds some of the grenadiers notes and the version passes the gate', () => {
     expect(easy.folded).toBeGreaterThan(0);
+    expect(easy.self).toBeGreaterThanOrEqual(0.68);
     expect(easy.song.notes.length).toBe(grenadiers.notes.length - easy.folded);
   });
 
@@ -94,14 +96,28 @@ describe('easy version: closed loop', () => {
     for (const r of rows) expect(r.after, r.id).toBeLessThanOrEqual(r.before);
   });
 
-  it('folded counts per library song; a song with no fast notes folds 0', () => {
+  it('every library song: prints id, folded, self, identified; each fold passes the gate and keeps its skeleton', () => {
     const rows = LIBRARY.map((s) => {
       const r = easyVersion(s, T);
-      return { id: s.id, folded: r.folded, total: s.notes.length, fast: s.notes.some((n) => (n.beats * 60) / (s.bpm * T) < FOLD_BELOW_S) };
+      const g = r.folded > 0 ? recognisability(r.song, s, LIBRARY, T) : null;
+      return { s, r, g, fast: s.notes.some((n) => (n.beats * 60) / (s.bpm * T) < FOLD_BELOW_S) };
     });
-    console.log(rows.map((r) => `${r.id}: ${r.folded}/${r.total}`).join('\n'));
-    for (const r of rows.filter((x) => !x.fast)) expect(r.folded, r.id).toBe(0);
-    for (const r of rows) expect(r.folded, r.id).toBeLessThanOrEqual(Math.floor(r.total / 3));
+    console.log(
+      ['id | folded | self | identified', ...rows.map(({ s, r, g }) => `${s.id} | ${r.folded}/${s.notes.length} | ${r.self.toFixed(3)} | ${g ? g.identified : '-'}`)].join('\n'),
+    );
+    for (const { s, r, g, fast } of rows) {
+      if (!fast) expect(r.folded, s.id).toBe(0);
+      expect(r.folded, s.id).toBeLessThanOrEqual(Math.floor(s.notes.length / 3));
+      if (r.folded > 0) {
+        expect(g!.pass, `${s.id} gate`).toBe(true);
+        expect(g!.skeleton, `${s.id} skeleton`).toBe(true);
+        expect(g!.identified, `${s.id} identified`).toBe(true);
+        const kept = new Set(r.song.notes.map((n) => `${n.beat.toFixed(3)}:${n.midi}`));
+        for (const k of structuralNotes(s, T)) expect(kept.has(`${s.notes[k]!.beat.toFixed(3)}:${s.notes[k]!.midi}`), `${s.id} note ${k}`).toBe(true);
+      } else {
+        expect(r.song, s.id).toBe(s);
+      }
+    }
     // Medium and Hard keep every note: the caller never applies the fold there (see playScreen), and the song is untouched.
     expect(grenadiers.notes.length).toBeGreaterThan(easy.song.notes.length);
   });
