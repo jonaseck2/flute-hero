@@ -16,8 +16,15 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   resvg-py, opencv, pytest, YOLOX). Run `scan-train` tests as `$V -m pytest` from `scan-train/`.
   (`uv run` in `scan-train/` also works for the non-torch tests; it has no torch.)
 - **YOLOX** (Apache-2.0) source at `~/tools/YOLOX`, on the venv path via `site-packages/yolox-src.pth`.
-  `pip install -e` fails: no C++ compiler and no sudo. Only the optional fast COCOeval op needs it; YOLOX's
-  evaluator falls back to pycocotools.
+  `pip install -e` fails: no C++ compiler and no sudo. ⚠️ YOLOX's "fallback" to pycocotools does **not**
+  happen: `COCOeval_opt` imports fine and JIT-compiles on first eval, raising `RuntimeError` (Ninja), which
+  kills training at the first eval epoch while `train.py` still exits 0. The exp files set
+  `yolox.layers.COCOeval_opt = pycocotools COCOeval`; `train_all.sh` checks the log for
+  "Exception in training" and for `best_ckpt.pth`.
+- **YOLOX vs torch 2.6:** `tools/export_onnx.py` calls the removed `torch.onnx._export` — use
+  `scan-train/export_yolox.py` (public `torch.onnx.export`, decode in graph, input `images`, output `output`).
+  YOLOX checkpoints hold numpy scalars, which `torch.load`'s new `weights_only=True` default refuses: load
+  our own checkpoints with `weights_only=False` (or `TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1` for YOLOX tools).
 - Repo clone `~/flute-hero`, spike worktree `~/flute-hero-scan2` (branch `spike/sheet-scan-2`). Private data under
   `~/flute-hero-private/` (photos, `raw/`, `data/`, `models/`) — never in git.
 - **Driving WSL from Claude's Git Bash:** prefix `MSYS_NO_PATHCONV=1`, or `/mnt/c/...` gets rewritten. `$VAR` inside

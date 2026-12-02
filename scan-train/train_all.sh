@@ -29,11 +29,11 @@ yolox_train() {  # name batch
   grep -E "Average Precision  \(AP\) @\[ IoU=0.50 " "$P/logs/$name-train.log" | tail -1 || true
 }
 
-yolox_export() {  # name
+yolox_export() {  # name  (our own checkpoints: YOLOX stores numpy scalars, refused by torch>=2.6 weights_only)
+  export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
   local name=$1 exp=$HERE/yolox_exps/$1.py
-  cd ~/tools/YOLOX
-  $V tools/export_onnx.py --output-name "$M/$name.onnx" -f "$exp" -c "$OUT/$name/best_ckpt.pth" \
-     --opset 17 --decode_in_inference > "$P/logs/$name-export.log" 2>&1
+  cd "$HERE"
+  $V export_yolox.py "$exp" "$OUT/$name/best_ckpt.pth" "$M/$name.onnx" > "$P/logs/$name-export.log" 2>&1
   cd "$HERE" && $V verify_export.py "$exp" "$OUT/$name/best_ckpt.pth" "$M/$name.onnx"
   sha256sum "$M/$name.onnx"; stat -c '%s bytes' "$M/$name.onnx"
 }

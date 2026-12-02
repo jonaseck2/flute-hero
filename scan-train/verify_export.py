@@ -23,7 +23,8 @@ def main(exp_file, ckpt, onnx_path):
     spec.loader.exec_module(mod)
     exp = mod.Exp()
     model = exp.get_model()
-    model.load_state_dict(torch.load(ckpt, map_location="cpu")["model"])
+    # our own checkpoint; YOLOX stores numpy scalars, which torch>=2.6 refuses under weights_only=True
+    model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=False)["model"])
     model.eval()
     model.head.decode_in_inference = True
     val = json.load(open(os.path.join(exp.data_dir, "annotations", exp.val_ann)))
