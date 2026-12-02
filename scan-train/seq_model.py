@@ -127,7 +127,7 @@ def width_batches(rows, budget):
     return out
 
 
-def train(private, epochs=30, budget=24 * 1024):
+def train(private, epochs=30, budget=16 * 1024):
     dev = "cuda"
     rng = random.Random(0)
     tr = load_rows(private, "train")

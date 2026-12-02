@@ -3,6 +3,8 @@
 # Resumable by marker like train_all.sh. Start detached: setsid nohup bash train_seq_after.sh > LOG 2>&1 < /dev/null &
 set -euo pipefail
 V=$HOME/scan-venv-root/.venv/bin/python
+# varying batch widths fragment the caching allocator until VRAM spills to system memory (WSL): see sheet-scan skill
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 P=$HOME/flute-hero-private
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$P/logs/steps"

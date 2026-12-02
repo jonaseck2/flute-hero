@@ -138,9 +138,12 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   it "fix" correct notes. If either comes back, re-measure on both sets.
 - **Int8:** symbol and note-type models lose nothing (CPMS 96.72% vs 96.76%); the staff detector loses ~5
   points of pitch (boxes move). "Mixed" set = fp32 staff + int8 others, 45.6 MB.
-- **CRNN training:** batch by width (`width_batches`, 24x1024 padded columns). Random batches padded to the
-  2-3k px CPMS lines overflowed 16 GB; WSL then spills VRAM to system memory silently: `nvidia-smi` says
-  100% busy but power is low (79 of 285 W) and memory full. ~5 min per epoch after the fix, 40 before.
+- **CRNN training:** batch by width (`width_batches`, 16x1024 padded columns) AND
+  `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (set in `train_seq_after.sh`). Random batches padded to
+  the 2-3k px CPMS lines overflowed 16 GB; bucketing alone ran 2 epochs, then the caching allocator's
+  fragmentation over varying widths filled the card again. WSL then spills VRAM to system memory silently:
+  `nvidia-smi` says 100% busy but power is low (~80 of 285 W) and memory full. Fixed: 8.3 GB, ~168 W,
+  151 s per epoch (was 40 min).
 - **Debug helpers** (`scripts/`): `cpms-diag.ts` (staves found, pitch-diff histogram, worst lines),
   `staff-debug.ts` / `symbol-debug.ts` / `robust-diag.ts` (synthetic fixtures), `strip-debug.ts` (writes
   strips with the fitted lines as PGM; family photos: preview in the scratchpad only, delete after).

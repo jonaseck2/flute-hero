@@ -208,6 +208,6 @@ are within noise of each other on 14 dev pages; CPMS and the rotated pages decid
    over 4-spacing bands, piecewise-linear. The straight fit was off by up to 7 semitones along a staff.
 15. **Bar-sum repair switched off** (plan Task 5 had it on): it lowered length accuracy on both sets.
 16. **CRNN batches bucketed by width.** Mixed widths overflowed the GPU and the WSL driver spilled to system
-   memory (40 min per epoch); bucketed, about 5 min.
+   memory (40 min per epoch). Bucketed by width plus an expandable-segment allocator: 151 s per epoch.
 17. **Review Focus 1 test guards the measured level** (rotated within 15 points of flat) instead of the
    plan's 3 points, which is not met. The gap is a finding, not tuned away.
