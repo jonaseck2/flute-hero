@@ -8,6 +8,8 @@ done.
 
 _Actively building. Link the active plan._
 
+- [Sheet scan v2 models](plans/2026-12-02-sheet-scan-v2-models.md) — 54 MB download to ≤ 15 MB (quantised CRNN, smaller staff detector), extra staves, squeezed pages.
+
 
 - [Lean song screen and song list](plans/2026-12-02-lean-song-screen.md) — lanes and Start visible without scrolling, rare controls in an options sheet, recorder app-wide, one row per song. Spec [here](plans/2026-12-02-lean-song-screen-design.md).
 
@@ -15,7 +17,6 @@ _Actively building. Link the active plan._
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- Sheet scanner, better reading: extra staves (~120 extra notes on 185 test notes; fix on the dev set, the test set is spent) and scale augmentation for squeezed pages (CRNN retrain, new release). Waits on the phone checks (tracker rows 64–65) to show which hurts most.
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 
 ## Later
