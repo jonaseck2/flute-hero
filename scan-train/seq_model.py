@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import random
+import time
 
 import cv2
 import numpy as np
@@ -108,27 +109,49 @@ def evaluate(net, rows, dev, bs=32):
     return errs / max(1, toks)
 
 
-def train(private, epochs=30, bs=24):
+def width_batches(rows, budget):
+    """Batches of similar width, at most `budget` padded pixel columns each (batch size x widest strip).
+
+    Each batch is padded to its widest strip. Mixed at random, the 2-3k px CPMS lines padded most batches to
+    their width; full-resolution activations then overflowed the 16 GB card and the WSL driver spilled to
+    system memory (100% "busy" at 79 W, 40 min per epoch). Sorted by width, a batch stays within budget.
+    """
+    out, cur = [], []
+    for r in sorted(rows, key=lambda r: (r["w"], r["file"])):
+        if cur and (len(cur) + 1) * r["w"] > budget:
+            out.append(cur)
+            cur = []
+        cur.append(r)
+    if cur:
+        out.append(cur)
+    return out
+
+
+def train(private, epochs=30, budget=24 * 1024):
     dev = "cuda"
     rng = random.Random(0)
     tr = load_rows(private, "train")
     va = load_rows(private, "val")
     tr = [r for r in tr if r["src"] == "synth"] + [r for r in tr if r["src"] == "cpms"] * CPMS_OVERSAMPLE
+    for r in tr + va:
+        r["w"] = cv2.imread(r["path"], cv2.IMREAD_GRAYSCALE).shape[1]
     va_syn = [r for r in va if r["src"] == "synth"]
     va_cp = [r for r in va if r["src"] == "cpms"]
     net = CRNN().to(dev)
     print("params", sum(p.numel() for p in net.parameters()), flush=True)
     opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=1e-4)
-    steps = epochs * (len(tr) // bs + 1)
+    batches = width_batches(tr, budget)
+    print("train strips", len(tr), "batches", len(batches), "widest", max(r["w"] for r in tr), flush=True)
+    steps = epochs * len(batches)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=steps, pct_start=0.1)
     ctc = nn.CTCLoss(blank=0, zero_infinity=True)
     best = 1e9
     for ep in range(epochs):
         net.train()
-        tr.sort(key=lambda r: r["file"])
-        rng.shuffle(tr)
-        for k in range(0, len(tr), bs):
-            x, tgt, lens = batch(tr[k:k + bs], rng)
+        rng.shuffle(batches)
+        t0 = time.time()
+        for part in batches:
+            x, tgt, lens = batch(part, rng)
             lp = net(x.to(dev)).permute(1, 0, 2)                   # (T, B, C) for CTC
             loss = ctc(lp, torch.cat(tgt).to(dev), torch.tensor(lens), torch.tensor([len(t) for t in tgt]))
             opt.zero_grad()
@@ -137,7 +160,7 @@ def train(private, epochs=30, bs=24):
             opt.step()
             sched.step()
         s, c = evaluate(net, va_syn, dev), evaluate(net, va_cp, dev)
-        print(f"epoch {ep + 1}: loss {loss.item():.3f} token error synth val {100 * s:.2f}% cpms val {100 * c:.2f}%", flush=True)
+        print(f"epoch {ep + 1}: loss {loss.item():.3f} token error synth val {100 * s:.2f}% cpms val {100 * c:.2f}% ({time.time() - t0:.0f} s)", flush=True)
         if c + s < best:
             best = c + s
             torch.save(net.state_dict(), f"{private}/models/seq.pt")

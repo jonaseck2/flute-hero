@@ -23,7 +23,9 @@ async function session(buf: ArrayBuffer, ep: string, times: Record<string, numbe
 async function runTiming(ep: 'wasm' | 'webgpu', suffix = '') {
   ort.env.wasm.wasmPaths = '/ort/';
   ort.env.wasm.numThreads = 1;      // threads need cross-origin isolation; a phone page may not have it either
-  const bufs = await Promise.all(NAMES.map((n) => fetch(`/models/${n}${suffix}.onnx`).then((r) => r.arrayBuffer())));
+  // suffix '.mixed': fp32 staff detector (int8 moved staves), int8 symbol and note type (no CPMS loss)
+  const file = (n: string) => (suffix === '.mixed' ? (n === 'staff' ? '' : '.int8') : suffix);
+  const bufs = await Promise.all(NAMES.map((n) => fetch(`/models/${n}${file(n)}.onnx`).then((r) => r.arrayBuffer())));
   const times: Record<string, number[]> = {};
   const t0 = performance.now();
   const [staff, symbol, notetype] = await Promise.all(bufs.map((b, i) => session(b, ep, times, NAMES[i]!)));
