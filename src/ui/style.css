@@ -581,3 +581,21 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .hl-dots { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0; }
 .hl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); }
 .hl-dot.hit { background: var(--good, #3a9d5d); }
+
+/* Tuner: green inside ±10 cents, grey outside, never red. */
+.tuner-link { display: inline-block; margin: 0 16px 8px; padding: 8px 12px; min-height: 44px; line-height: 28px; color: var(--muted); font-weight: 650; text-decoration: none; border-radius: 12px; background: var(--surface); }
+.tuner-body { padding: 4px 16px 16px; display: grid; gap: 10px; justify-items: center; text-align: center; align-content: start; }
+.tuner-note { font-size: 72px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tuner-dial { width: min(100%, 320px); height: auto; }
+.tuner-band { fill: none; stroke: #5fd08a; stroke-width: 7; stroke-linecap: round; opacity: 0.45; }
+.tuner-needle { stroke: #8a90b8; stroke-width: 4; stroke-linecap: round; transition: transform 0.08s linear; }
+.tuner-needle[data-zone='in'] { stroke: #5fd08a; }
+.tuner-cents { min-height: 28px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tuner-hz { min-height: 20px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tuner-steady-label { font-size: 14px; color: var(--muted); }
+.tuner-steady { width: min(100%, 320px); height: 12px; border-radius: 6px; background: var(--surface); overflow: hidden; }
+.tuner-steady-fill { height: 100%; width: 0%; background: #5fd08a; transition: width 0.15s linear; }
+.tuner-ref { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tuner-refname { min-width: 64px; font-size: 24px; font-weight: 700; }
+.tuner-body .btn.primary, .tuner-body .btn.ghost:not(.small) { width: min(100%, 360px); min-height: 56px; }
+.tuner-ref .btn.small { width: 56px; min-height: 48px; padding: 0; font-size: 24px; }

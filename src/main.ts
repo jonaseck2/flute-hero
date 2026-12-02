@@ -10,6 +10,7 @@ import { renderDrillScreen } from './ui/drillScreen';
 import { renderPhraseScreen } from './ui/phraseScreen';
 import { renderEntryScreen } from './ui/entryScreen';
 import { renderEarScreen } from './ui/earScreen';
+import { renderTunerScreen, tunerRouteOn } from './ui/tunerScreen';
 import { renderPlacementScreen } from './ui/placementScreen';
 import { renderExploreScreen } from './ui/exploreScreen';
 import { renderPathScreen } from './ui/pathScreen';
@@ -104,6 +105,11 @@ function render(): void {
       // A switched-off feature renders nothing: the route falls back to the list.
       if (!isOn(store, 'progression')) renderSongList(root, store);
       else cleanup = renderEarScreen(root, store);
+      break;
+    case 'tuner':
+      // A switched-off feature renders nothing: the route falls back to the list.
+      if (!tunerRouteOn(isOn(store, 'tuner'))) renderSongList(root, store);
+      else cleanup = renderTunerScreen(root, store);
       break;
     case 'placement':
       // A switched-off feature renders nothing: the route falls back to the list.

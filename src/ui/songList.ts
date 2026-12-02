@@ -3,7 +3,7 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
-import { playHref, entryHref, phrasesHref, drillHref } from './router';
+import { playHref, entryHref, phrasesHref, drillHref, tunerHref } from './router';
 import { starRow } from './stars';
 import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
@@ -168,9 +168,14 @@ export function renderSongList(root: HTMLElement, store: Store): void {
       el('header', { class: 'list-head' },
         el('h1', { class: 'brand', text: en.appName }),
         el('span', { class: 'head-actions' }, settingsBtn(store, root), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record }))),
+      tunerLink(store),
       tabs,
       view === 'path' ? pathBody(store) : exploreBody(store)),
   );
+}
+
+function tunerLink(store: Store): HTMLElement | false {
+  return isOn(store, 'tuner') && el('a', { class: 'tuner-link', href: tunerHref(), testid: 'tuner-link', text: en.tunerLink });
 }
 
 function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): void {
@@ -195,6 +200,7 @@ function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): v
           isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
+      tunerLink(store),
       tabs,
       isOn(store, 'weeklyGoal') && weekRing(store),
       goalSongs.length > 0 && nextStepLine(store, songs),
