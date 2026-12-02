@@ -125,6 +125,22 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   the clef's centre on printed sheets; the first rule (3.4) dropped a correctly detected sharp on 13 of 19
   dev photos. Now up to 5, later ones within 2.2. One key per song, voted over staves, ties to more
   accidentals. Debug with `scripts/key-debug.ts` (prints the first symbols per staff, no image).
+- **Staff-line model** (`staffLines` in `pitch.ts`): pass the known spacing (strips: 12). Guessing it from
+  the box (h/4) fails on loose or tilted boxes. Per 4-spacing band, a comb score for every top-line row; one
+  Viterbi track through the bands (step up to 1 spacing per band, cost 0.5); piecewise-linear between bands.
+  A straight fit was off by up to 7 semitones along a staff. Limit: a beam stretch of ~24 spacings that makes
+  a shifted comb score higher still pulls the track a line off (test covers 12). Settings are within noise on
+  the 14 dev pages; CPMS and the rotated fixtures decided. ⚠️ Raising the cost to 0.8 dropped dev to 82.9%.
+- **Rejected, with numbers:** `followStrip` (cut each column around a staff tracked on the page; flag
+  `FOLLOW_STAFF`): +0.2 CPMS, +2.6 rotated, but on one dev page the page track locked onto sixteenth beams
+  (100% -> 69%). **Bar-sum repair** (`BAR_REPAIR`): dev length 90.3% -> 95.1% and CPMS type 85.5% -> 93.2%
+  with it OFF; gating it on a detected time signature was still worse (94.8%). A missed bar line or rest makes
+  it "fix" correct notes. If either comes back, re-measure on both sets.
+- **Int8:** symbol and note-type models lose nothing (CPMS 96.72% vs 96.76%); the staff detector loses ~5
+  points of pitch (boxes move). "Mixed" set = fp32 staff + int8 others, 45.6 MB.
+- **CRNN training:** batch by width (`width_batches`, 24x1024 padded columns). Random batches padded to the
+  2-3k px CPMS lines overflowed 16 GB; WSL then spills VRAM to system memory silently: `nvidia-smi` says
+  100% busy but power is low (79 of 285 W) and memory full. ~5 min per epoch after the fix, 40 before.
 - **Debug helpers** (`scripts/`): `cpms-diag.ts` (staves found, pitch-diff histogram, worst lines),
   `staff-debug.ts` / `symbol-debug.ts` / `robust-diag.ts` (synthetic fixtures), `strip-debug.ts` (writes
   strips with the fitted lines as PGM; family photos: preview in the scratchpad only, delete after).
