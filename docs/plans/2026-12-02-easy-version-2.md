@@ -77,14 +77,14 @@ role and gates every song on the measured score.
   result fails `recognisability`, it returns the song unchanged with `folded: 0` (heavy is never gated).
 - Chip: `easyVersionInfo(n) = 'Easy version: ${n} quick ornament notes are left out.'`
 
-- [ ] Rewrite unit tests for the spec's figures: a neighbour note folds, a passing note folds, a step run of 3 folds
+- [x] Rewrite unit tests for the spec's figures: a neighbour note folds, a passing note folds, a step run of 3 folds
   into the note before it, a short leap target stays, a short contour extreme stays, a phrase's last note stays; keep
   the existing equal-pitch, 1-in-3 and main-beat tests; a song whose reduction fails the gate comes back unchanged.
-- [ ] Loop test: for every library song print `id, folded, self, identified`; assert each song with `folded > 0`
+- [x] Loop test: for every library song print `id, folded, self, identified`; assert each song with `folded > 0`
   passes the gate and keeps its skeleton; assert British Grenadiers (fife) folds more than 0 notes and passes; keep the
   existing 3-star Play along and Practice checks on the British Grenadiers Easy version.
-- [ ] Red, implement, green. Full `npx vitest run` and `npx tsc --noEmit`.
-- [ ] Commit.
+- [x] Red, implement, green. Full `npx vitest run` and `npx tsc --noEmit`.
+- [x] Commit.
 
 ### Task 3: Name that tune page and report
 
