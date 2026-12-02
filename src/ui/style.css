@@ -1,4 +1,10 @@
 /* Flute Hero. Deep indigo ground, one colour per note. No red anywhere: lane hues run 35–299. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./fonts/bricolage-grotesque-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
 :root {
   --bg: #12163a;
   --stage: #0f1330;
