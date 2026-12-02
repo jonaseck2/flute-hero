@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Sheet-scanner models from the GitHub release (never in git)
+        run: scripts/fetch-models.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Typecheck, unit tests, build, e2e
         run: npm run gate
       # No setup-python step on purpose: check_context_budget.py is stdlib-only, and the

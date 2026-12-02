@@ -30,8 +30,7 @@ export function scanToLine(tokens: ScanToken[], keep: Set<number>, label = 'Scan
   for (const { staff, tok } of tokens) {
     if (!keep.has(staff)) continue;
     if (tok === 'bar') {
-      // A staff that ends and the next that starts with a bar line give one bar line.
-      if (bars[bars.length - 1] !== t) bars.push(t);
+      bars.push(t);   // two bar lines at one time (staff end, next staff start) give a 0 length, which no metre matches
       continue;
     }
     const len = tokenBeats(tok);
