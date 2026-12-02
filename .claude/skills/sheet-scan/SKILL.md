@@ -152,10 +152,26 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **Sequence arm** (plan `docs/plans/2026-12-02-sheet-scan-seq-arm.md`, after the Fable review): CRNN-CTC
   on the same strips (`seq_model.py`, `src/scan2/seq.ts`), tokens `bar`, `r_<type>[.]`, `n<midi>_<type>[.]`
   in `seq_tokens.VOCAB` order (371 + blank; both sides test the same anchors). CPMS 32nds map to sixteenth.
+  **Result: the chosen arm** (test pitch 97.2% vs 93.4%; report has both). Weights `models/seq.onnx`
+  (sha `5c1f15c9…`, best epoch 12 of 30, 50/50 ONNX parity). It reports `keySig: 0` by design: pitches
+  are absolute, so the harness's "key right" column is meaningless for it. **Weakness:** horizontally
+  squeezed strips (0.55 width relative to spacing) lose notes (17/25; detector arm 25/25). The timing page's
+  3000x4000 stretch of the landscape fixture triggers it, so its seq note count is not a bug.
+  **Licence:** trained on CPMS lines (no licence). Its weights stay private until the owner decides.
+- **Extra notes, both arms:** ~120 extra on 185 test notes; one Genom eld photo (6ac2b19d) yields 6 staves in a
+  1-song crop. Shared stage = staff detection/crop. Fix on the dev set only.
+- **Robustness for either arm:** `npx tsx scripts/robust-eval.ts --engine detector|seq` (same fixtures and
+  scoring as `tests/scan2/robust.test.ts`, which guards the detector arm only).
+- **Gate on the GPU machine:** game e2e specs fail there on `main` too (10 at merge-base a4b8398, rerun idle;
+  fake-recorder timeouts, a 362 px row vs 360). Not a branch regression; CI is the clean check.
+  `vite preview` needs `npm run build` first in a fresh worktree.
 - **Evaluation sets:** `--set dev` = the 19 spike-1 photos (reused, not clean); `--set test` = 5 photos frozen
   2026-12-02, cases and truth in `~/flute-hero-private/testset/`; all truths checked by the owner (the labels
   in the family songs artifact are reading-confidence markers, not "unchecked"). Run the test set once per
-  arm, at the end. Never tune on it.
+  arm, at the end. Never tune on it. **Spent on 2026-12-02 by both arms** (logs `test-detector.txt`,
+  `test-seq.txt`); a new clean test set needs new photos.
+- **WSL from Git Bash:** `wsl -d Ubuntu -- bash -lc '...$VAR...'` gets `$VAR` expanded by Git Bash first
+  (syntax errors, empty paths). Write a script to the scratchpad and run `wsl -d Ubuntu -- bash /mnt/c/...`.
 
 ## Testing gotchas
 

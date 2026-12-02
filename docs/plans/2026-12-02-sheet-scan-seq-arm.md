@@ -40,9 +40,9 @@ learns beams, flags, dots and bar context jointly.
   (rare; counted as errors in the eval as before). Grace notes and ties are dropped.
 - Synthetic strips: per staff, melody notes (render labels), rests and bar lines (symbol boxes) ordered by x.
 - CPMS training lines: deskew → staff detector → strip, as at inference; tokens from the `.semantic` label.
-- [ ] Tests: a rendered page's strip sequence equals the melody's notes and rests in order with one `bar` per
+- [x] Tests: a rendered page's strip sequence equals the melody's notes and rests in order with one `bar` per
   bar; a CPMS label maps to the expected tokens; round trip tokens → (midi, beats) list.
-- [ ] Build the dataset (strip PNGs + JSON lines) under `~/flute-hero-private/data/seq/`.
+- [x] Build the dataset (strip PNGs + JSON lines) under `~/flute-hero-private/data/seq/`.
 
 ### Task 2: Model, training, export
 
@@ -50,11 +50,11 @@ learns beams, flags, dots and bar context jointly.
 
 - CRNN: conv stack reducing height 160 → 1 and width by 4, BiLSTM 2×256, linear to vocabulary + blank; CTC loss.
 - Train on synthetic strips + CPMS training lines (oversampled), validate on synthetic val + a CPMS train split.
-- [ ] Export ONNX with dynamic width; check greedy decoding matches PyTorch on 50 strips.
+- [x] Export ONNX with dynamic width; check greedy decoding matches PyTorch on 50 strips.
 
 ### Task 3: Inference and evaluation
 
 **Files:** Create `src/scan2/seq.ts`; Modify `scripts/sheet-scan-eval.ts`, `scripts/cpms-eval.ts`, `scripts/scan2-models.ts`, `e2e/scan-timing.spec.ts`
 
-- [ ] `scanSheetSeq(img, models, opts)`: deskew → staff detector → strips → CRNN → greedy CTC → notes (midi, beats); same `ScanResult`.
-- [ ] Run the verification commands; put both arms' numbers side by side in the report.
+- [x] `scanSheetSeq(img, models, opts)`: deskew → staff detector → strips → CRNN → greedy CTC → notes (midi, beats); same `ScanResult`.
+- [x] Run the verification commands; put both arms' numbers side by side in the report.

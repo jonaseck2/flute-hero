@@ -27,6 +27,7 @@ test('scan timing: staff, symbol and note-type models in onnxruntime-web on a 30
   await expect(page.locator('#out')).toHaveText('ready');
   const variants: [string, string][] = [['wasm', ''], ['webgpu', '']];
   if (existsSync(`${MODELS}/symbol.int8.onnx`)) variants.push(['wasm', '.int8'], ['wasm', '.mixed']);
+  if (existsSync(`${MODELS}/seq.onnx`)) variants.push(['wasm', '.seq']);
   for (const [ep, suffix] of variants) {
     const rep = await page.evaluate(
       ([e, s]) => (window as unknown as { runTiming: (e: string, s: string) => Promise<unknown> }).runTiming(e, s).catch((err: Error) => ({ ep: e, suffix: s, error: String(err) })),

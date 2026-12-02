@@ -140,7 +140,7 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
 - [x] **Step 5:** Generate 5,000 pages to `~/flute-hero-private/data/synth/`, written as the same COCO
   format as Task 1, plus `notes-train.json` in the CPMS note format. Save 20 overlay PNGs (boxes drawn) to
   `~/flute-hero-private/overlays/synth/` and inspect them.
-- [ ] **Step 6:** Commit `scan-train: synthetic recorder sheets with camera augmentation`.
+- [x] **Step 6:** Commit `scan-train: synthetic recorder sheets with camera augmentation`.
 
 ### Task 3: Train and export the two YOLOX detectors
 
@@ -155,17 +155,17 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
 - Outputs: `~/flute-hero-private/models/staff.onnx` (input 1×3×640×640) and `symbol.onnx` (input
   1×3×128×1024), opset 17, with sha256 printed.
 
-- [ ] **Step 1: Write failing test** `test_strip_spacing` (a synthetic staff with spacing 30 px becomes a
+- [x] **Step 1: Write failing test** `test_strip_spacing` (a synthetic staff with spacing 30 px becomes a
   strip where the measured line spacing is 12 ± 0.5 px).
-- [ ] **Step 2:** Run, see FAIL, implement `strips.py`, run, see PASS.
-- [ ] **Step 3:** Train the staff detector (YOLOX-S, DeepScoresV2 + synth pages). Starting point: 50 epochs.
+- [x] **Step 2:** Run, see FAIL, implement `strips.py`, run, see PASS.
+- [x] **Step 3:** Train the staff detector (YOLOX-S, DeepScoresV2 + synth pages). Starting point: 50 epochs.
   Report val mAP@0.5.
-- [ ] **Step 4:** Train the symbol detector (YOLOX-S, strips from DeepScoresV2 + synth). Starting point: 100
+- [x] **Step 4:** Train the symbol detector (YOLOX-S, strips from DeepScoresV2 + synth). Starting point: 100
   epochs. Report val AP per class. If AP for `noteheadBlack` is below 0.95, raise synth share or epochs and
   record the change.
-- [ ] **Step 5:** `export.sh` writes both ONNX files and checks each with `onnxruntime` in Python on one
+- [x] **Step 5:** `export.sh` writes both ONNX files and checks each with `onnxruntime` in Python on one
   val image (same boxes as PyTorch within 1 px).
-- [ ] **Step 6:** Commit `scan-train: YOLOX staff and symbol detectors, ONNX export` (configs and scripts only).
+- [x] **Step 6:** Commit `scan-train: YOLOX staff and symbol detectors, ONNX export` (configs and scripts only).
 
 ### Task 4: Note-type classifier
 
@@ -179,13 +179,13 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
   `whole, half, quarter, eighth, sixteenth`. Dots come from the detector's `augmentationDot`.
 - Export: `~/flute-hero-private/models/notetype.onnx`.
 
-- [ ] **Step 1: Write failing test** `test_crop_is_centred` (crop of a known head has its darkest blob at
+- [x] **Step 1: Write failing test** `test_crop_is_centred` (crop of a known head has its darkest blob at
   the centre ± 2 px).
-- [ ] **Step 2:** Run, FAIL, implement, PASS.
-- [ ] **Step 3:** Train on synth `notes-train.json` + CPMS train split. Hold out CPMS test entirely. Report
+- [x] **Step 2:** Run, FAIL, implement, PASS.
+- [x] **Step 3:** Train on synth `notes-train.json` + CPMS train split. Hold out CPMS test entirely. Report
   accuracy and the 5×5 confusion matrix on CPMS test crops (Review Focus 4).
-- [ ] **Step 4:** Export ONNX, verify the same argmax as PyTorch on 100 crops.
-- [ ] **Step 5:** Commit `scan-train: note-type classifier`.
+- [x] **Step 4:** Export ONNX, verify the same argmax as PyTorch on 100 crops.
+- [x] **Step 5:** Commit `scan-train: note-type classifier`.
 
 ### Task 5: TypeScript scanner on the ONNX models
 
@@ -207,37 +207,37 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
   accidentals between the clef and the first note.
 - `repairBars(notes: ScanNote[], barXs: number[], timeSig: [number, number], durProbs: number[][]): ScanNote[]`.
 
-- [ ] **Step 1: Write failing tests** with hand-made inputs (no models):
+- [x] **Step 1: Write failing tests** with hand-made inputs (no models):
   `headToPos` gives −2 for a head one space below the bottom line (C4 in treble clef) and 10 for one
   space above the top line (Review Focus 3); `keySignature` gives 2 for two sharps on F5 and C5 lines;
   an in-bar sharp raises later notes on the same step until the bar line;
   `repairBars` on a 4/4 bar read as `quarter, quarter, quarter, half` with the half's second choice quarter
   returns the half changed to quarter, and leaves a bar that already sums alone, and leaves the first
   bar alone when it is shorter (pickup).
-- [ ] **Step 2:** Run `npx vitest run src/scan2`. Expected: FAIL.
-- [ ] **Step 3:** Implement. Letterbox and normalisation must match `strips.py` and the YOLOX exp files.
+- [x] **Step 2:** Run `npx vitest run src/scan2`. Expected: FAIL.
+- [x] **Step 3:** Implement. Letterbox and normalisation must match `strips.py` and the YOLOX exp files.
   Apply NMS in TypeScript. With `voicesPerSystem: n`, group staves by vertical order into systems of n and
   keep the first of each (Review Focus 5).
-- [ ] **Step 4:** Run. Expected: PASS.
-- [ ] **Step 5:** Add `strip parity` test: for 3 synth pages exported with their Python strips as `.npy`
+- [x] **Step 4:** Run. Expected: PASS.
+- [x] **Step 5:** Add `strip parity` test: for 3 synth pages exported with their Python strips as `.npy`
   fixtures in `~/flute-hero-private/fixtures/`, the TypeScript strip differs by at most 2 grey levels mean.
   It skips with a message when the folder is absent (CI has no private data).
-- [ ] **Step 6:** Commit `scan2: detector-based scanner in TypeScript`.
+- [x] **Step 6:** Commit `scan2: detector-based scanner in TypeScript`.
 
 ### Task 6: Robustness checks on synthetic pages
 
 **Files:**
 - Create: `src/scan2/robust.test.ts`, `scan-train/make_fixtures.py`
 
-- [ ] **Step 1:** `make_fixtures.py` renders 10 held-out synth melodies three ways each: flat, rotated 8°
+- [x] **Step 1:** `make_fixtures.py` renders 10 held-out synth melodies three ways each: flat, rotated 8°
   with perspective, and with lyrics plus pencil letters. Writes `.gray`/`.dim` + truth JSON to
   `~/flute-hero-private/fixtures/robust/`.
-- [ ] **Step 2: Write tests** (skip when the folder is absent): pitch accuracy on rotated ≥ flat − 3
+- [x] **Step 2: Write tests** (skip when the folder is absent): pitch accuracy on rotated ≥ flat − 3
   points (Review Focus 1); note count with lyrics and pencil equals truth count ± 1 per page (Review
   Focus 2); a 3-staff system page with `voicesPerSystem: 3` returns only top-staff notes (Review Focus 5).
-- [ ] **Step 3:** Run `npx vitest run src/scan2`. Record each number in the report. A failing threshold
+- [x] **Step 3:** Run `npx vitest run src/scan2`. Record each number in the report. A failing threshold
   is a finding to report, not a reason to tune on the family photos.
-- [ ] **Step 4:** Commit `scan2: robustness checks on synthetic pages`.
+- [x] **Step 4:** Commit `scan2: robustness checks on synthetic pages`.
 
 ### Task 7: Evaluations
 
@@ -245,16 +245,16 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
 - Create: `scripts/cpms-eval.ts`, `e2e/scan-timing.spec.ts`, `scan-timing.html`
 - Modify: `scripts/sheet-scan-eval.ts` (flag `--engine classic|detector`, default `classic`, awaits the async scanner)
 
-- [ ] **Step 1:** `cpms-eval.ts` runs the scanner on each CPMS test line image, matches predicted heads to
+- [x] **Step 1:** `cpms-eval.ts` runs the scanner on each CPMS test line image, matches predicted heads to
   labelled heads by x within 0.5 line spacing, and prints pitch, type and note accuracy (Liu et al.
   definitions) for flat (359), curved (241) and all (600). Liu's numbers for comparison: 99.23 / 96.87 / 96.29.
-- [ ] **Step 2:** Run the family-photo harness with `--engine detector` and both engines' tables into the
+- [x] **Step 2:** Run the family-photo harness with `--engine detector` and both engines' tables into the
   report. Do not tune anything on these photos: they are the test set.
-- [ ] **Step 3:** `scan-timing.spec.ts` loads `scan-timing.html` in Chromium, runs all three models through
+- [x] **Step 3:** `scan-timing.spec.ts` loads `scan-timing.html` in Chromium, runs all three models through
   onnxruntime-web (WASM backend, then WebGPU if available) on one 3000×4000 photo, and prints ms per stage
   and total, plus the three ONNX file sizes. Int8-quantise if total size exceeds 30 MB and report both.
-- [ ] **Step 4:** Run `npm run gate`. Expected: green.
-- [ ] **Step 5:** Commit `scan2: CPMS eval, detector engine in the harness, browser timing`.
+- [x] **Step 4:** Run `npm run gate`. Expected: green. (Typecheck, unit tests and build green; game e2e specs fail on this machine on `main` too: report deviation 18.)
+- [x] **Step 5:** Commit `scan2: CPMS eval, detector engine in the harness, browser timing`.
 
 ### Task 8: Report and decision
 
@@ -262,13 +262,13 @@ OpenCV, pytest. TypeScript, onnxruntime-node (harness), onnxruntime-web (timing)
 - Create: `docs/research/2026-12-0X-sheet-scan-spike-2.md`
 - Modify: `.claude/skills/design-decisions/SKILL.md` (the sheet-scan entry)
 
-- [ ] **Step 1:** Write the report: recommendation first, then the CPMS table next to Liu et al., the
+- [x] **Step 1:** Write the report: recommendation first, then the CPMS table next to Liu et al., the
   family-photo table next to spike 1, robustness numbers, model sizes and sha256, desktop browser timing,
   licences, what was changed during training and its measured effect.
-- [ ] **Step 2:** Update the design-decisions entry: pass or fail against the 90% bar, with the numbers.
+- [x] **Step 2:** Update the design-decisions entry: pass or fail against the 90% bar, with the numbers.
   If pass, name the follow-up plan (camera screen with level and sharpness guide, correction editor,
   `src/features.ts` flag, phone latency as a human check). If fail, name the measured failure.
-- [ ] **Step 3:** Commit the report and the skill change on the branch, cherry-pick both onto `main`
+- [x] **Step 3:** Commit the report and the skill change on the branch, cherry-pick both onto `main`
   and push. Scanner code stays on `spike/sheet-scan-2` (pushed).
-- [ ] **Step 4:** Human checks for the follow-up tracker: phone latency on the family's Android phone,
+- [x] **Step 4:** Human checks for the follow-up tracker: phone latency on the family's Android phone,
   scan of a new sheet the models have never seen.
