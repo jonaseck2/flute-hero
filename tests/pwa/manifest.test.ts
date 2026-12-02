@@ -5,9 +5,11 @@ type Icon = { src: string; sizes: string; type: string; purpose?: string };
 const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
 
 function pngSize(path: string): { w: number; h: number } {
-  const b = readFileSync(path);
-  expect(b.subarray(1, 4).toString('ascii')).toBe('PNG');
-  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  // Plain Uint8Array calls: they type-check with and without @types/node.
+  const b = new Uint8Array(readFileSync(path));
+  expect(String.fromCharCode(...b.subarray(1, 4))).toBe('PNG');
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  return { w: v.getUint32(16), h: v.getUint32(20) };
 }
 
 describe('web app manifest', () => {

@@ -15,14 +15,16 @@ export function renderSw(template: string, files: PrecacheFile[]): { code: strin
   return { code, version };
 }
 
-const SKIP = new Set(['sw.js', 'pitch-test.html', 'poly-test.html']);
+const SKIP = new Set(['sw.js', 'pitch-test.html', 'poly-test.html', 'scan-timing.html']);
+/** The scanner's onnxruntime wasm (42 MB) and models: fetched and cached on first scan, not on install. */
+const ON_USE = /\.(wasm|onnx)$/;
 
 function walk(dir: string, rel = ''): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
     const r = rel ? `${rel}/${name}` : name;
     if (statSync(join(dir, name)).isDirectory()) out.push(...walk(join(dir, name), r));
-    else if (!SKIP.has(r)) out.push(r);
+    else if (!SKIP.has(r) && !ON_USE.test(r)) out.push(r);
   }
   return out;
 }

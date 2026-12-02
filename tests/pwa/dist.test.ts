@@ -27,6 +27,14 @@ describe.skipIf(!built)('built service worker', () => {
     expect(sw).toContain("cache: 'reload'");
   });
 
+  it('keeps the scanner runtime and models out of the install download', () => {
+    // onnxruntime wasm is 14 + 28 MB: a phone would download it on install. The scanner fetches it on first use.
+    const listed = JSON.parse(sw.match(/const FILES = (\[.*?\]);/s)![1]!) as string[];
+    expect(listed.filter((f) => /\.(wasm|onnx)$/.test(f))).toEqual([]);
+    expect(listed).not.toContain('scan-timing.html');
+    expect(sw).toMatch(/\\\.\(wasm\|onnx\)\$/);
+  });
+
   it('omits the two test pages', () => {
     expect(sw).not.toContain('pitch-test.html');
     expect(sw).not.toContain('poly-test.html');
