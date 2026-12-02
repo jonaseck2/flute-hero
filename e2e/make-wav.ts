@@ -14,6 +14,7 @@ import { Combo } from '../src/game/grading';
 import { barLength } from '../src/song/constants';
 import { exerciseById } from '../src/progress/stations';
 import { ECHO_RUNGS } from '../src/progress/echo';
+import { noteName } from '../src/game/tunerModel';
 
 const RATE = 48000;
 /** Drum level in the drums fixture, in dB against the recorder's sustained RMS (accent peak over 10 ms windows). */
@@ -161,5 +162,5 @@ writeFileSync(`test-results/fixtures/${testSong.id}-drill.wav`, wav(both));
 // The pinned song as score files, for the import e2e (lattice-exact, so the note count is the song's).
 writeFileSync('test-results/fixtures/song.mid', writeMidi(testSong));
 writeFileSync('test-results/fixtures/song.musicxml', writeMusicXml(testSong));
-writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds, notes: testSong.notes.length }));
+writeFileSync('test-results/fixtures/song.json', JSON.stringify({ id: testSong.id, title: testSong.title, seconds, notes: testSong.notes.length, firstNote: noteName(testSong.notes[0]!.midi) }));
 console.log(`wrote ${testSong.id}.wav, ${seconds.toFixed(1)} s`);

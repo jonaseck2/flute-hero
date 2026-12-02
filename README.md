@@ -43,6 +43,13 @@ Feedback never shames. A wrong note shows what was played. In Practice the song 
 
 The library holds 37 public-domain songs. Five more came with the Path (Au clair de la lune, Amazing Grace, Oh! Susanna, Swing Low, Sweet Chariot and Joy to the World), each with its source in `LIBRARY_SOURCES`. The eight added on 2026-12-01 are York Fusiliers, Road to Boston, Success to the Campaign, Morelli's Lesson, The General Toast (To Arms), God Save the King, La Marseillaise and The British Grenadiers. Each has a source entry (URL, edition, page, date) in `LIBRARY_SOURCES` in `src/library/songs.ts`, from fife books of 1779 to 1820 and the 1792 Marseillaise. Copyrighted school songs are recorded by the family and are never committed to this repository.
 
+## Install, offline and tuner
+
+- **Install on Android.** Open the live site in Chrome, browse the song list once, then use the menu entry "Install app" or the Settings button "Install app". The icon opens the game full screen.
+- **Offline.** After the first visit a service worker holds the app, the songs and the font. The game starts in flight mode. A new version shows an "Update available" toast. The page reloads only after a tap on Reload.
+- **Tuner.** The song list links to the tuner. Start opens the microphone. The screen shows the written note, the cents, the sounding Hz and a steadiness meter. The needle is green within 10 cents. Arrows pick a note and "Play note" sounds it for 2 s. The microphone pauses while it plays. Measured on synthesised notes: max error 0.32 cents.
+- **Toggles.** The Settings features `tuner` ("Tuner") and `install` ("Install button") each remove their part when off.
+
 ## Live site
 
 `https://jonaseck2.github.io/flute-hero/`

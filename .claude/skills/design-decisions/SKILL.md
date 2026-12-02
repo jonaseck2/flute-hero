@@ -5,6 +5,8 @@ description: Use when changing scoring, feedback wording, levels, UI language, t
 
 # Design decisions and rejected options
 
+PWA and tuner (self-hosted font, rejected system-font fallback, rejected auto-reload): `reference/pwa-tuner.md`.
+
 Each entry gives the rationale, so a later session can tell when it no longer holds.
 
 - **Players.** Two children aged 11 and 13, plus a parent. Each child has their own Android phone, so one browser is one player and there are no profiles. The look is polished, never childish.

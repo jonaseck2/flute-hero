@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import { swPlugin } from './build/swPlugin';
 
 export default defineConfig({
   base: './',
+  plugins: [swPlugin()],
   build: {
     rollupOptions: {
       input: {
