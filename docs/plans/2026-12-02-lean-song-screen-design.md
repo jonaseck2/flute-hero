@@ -47,8 +47,11 @@ Nothing in the app counts control use, so the split below rests on that session 
 
 - One row per song: title, metre and note count on one small line, difficulty bars, stars, goal star.
 - The share button and "Learn it phrase by phrase" leave the row. Both are in the song's options sheet.
-- Top bar: title, then one row of buttons: Settings (icon), Tuner, Quick drill, New song, Record. Small buttons on
-  one line, wrapping only below 360 px.
+- Top bar: title, then one row of buttons: Settings (icon), New song, Scan, Record. Small buttons on one line,
+  wrapping only below 360 px.
+- Parent, 2026-12-02: "Tuner and mic check at the bottom could fit settings. Quick drill should look more like a very
+  simple suggested song option and fit more in the song list." Tuner and Mic check are link rows in the Settings
+  sheet. Quick drill is the first row of the list, in the song-row shape, with the drill's target as its subtitle.
 
 ## Constraints
 

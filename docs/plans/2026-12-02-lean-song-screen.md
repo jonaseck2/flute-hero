@@ -63,6 +63,10 @@ open(): void; close(): void }` — a bottom sheet with a close button (`options-
 - [ ] e2e first: at 390 × 844 at least 6 song rows are visible; no `share-*` or `phrases-*` in the list; top bar
   buttons on one row at 390 px. See red.
 - [ ] One row per song; drop share and phrases links from the row; one-line top bar.
+- [ ] Parent, 2026-12-02: Tuner and "Mic check" move to the Settings sheet as two link rows (testids `tuner-link`
+  and `mic-test-link`, same targets as today); the list footer and the top-bar Tuner button go. Quick drill becomes
+  the first row of the song list, shaped like a song row (title "Quick drill", subtitle the drill's target, e.g. the
+  weak note or song, testid `quick-drill` kept), not a top-bar button.
 - [ ] Update specs; tsc, vitest, build, touched specs. Commit.
 
 ### Task 3: Docs and close-out
