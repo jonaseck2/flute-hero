@@ -12,6 +12,9 @@ yolox.layers.COCOeval_opt = _COCOeval
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from classes import SYMBOL_CLASSES  # noqa: E402
+from fast_simota import install as _fast_simota  # noqa: E402
+
+_fast_simota()  # vectorised SimOTA: the per-box Python loop made training CPU-bound (see fast_simota.py)
 
 PRIVATE = os.path.expanduser("~/flute-hero-private")
 
