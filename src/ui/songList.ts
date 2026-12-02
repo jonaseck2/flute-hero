@@ -167,11 +167,15 @@ export function renderSongList(root: HTMLElement, store: Store): void {
     el('section', { class: 'list' },
       el('header', { class: 'list-head' },
         el('h1', { class: 'brand', text: en.appName }),
-        el('span', { class: 'head-actions' }, settingsBtn(store, root), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record }))),
+        el('span', { class: 'head-actions' }, settingsBtn(store, root), scanBtn(store), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record }))),
       tabs,
       view === 'path' ? pathBody(store) : exploreBody(store)),
   );
 }
+
+/** Scanning a sheet is common, so it sits on the home screen (it opens the editor's scan-only sheet). */
+const scanBtn = (store: Store): HTMLElement | false =>
+  isOn(store, 'songEntry') && isOn(store, 'sheetScan') && el('a', { class: 'btn ghost small', href: '#/scan', testid: 'home-scan', text: en.scan });
 
 function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): void {
   const songs = store.listSongs();
@@ -193,6 +197,7 @@ function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): v
         el('h1', { class: 'brand', text: en.appName }),
         el('span', { class: 'head-actions' }, settingsBtn(store, root),
           isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
+          scanBtn(store),
           el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       ),
       tabs,

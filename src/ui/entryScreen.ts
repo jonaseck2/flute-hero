@@ -16,7 +16,7 @@ const LEN_TEXT: Record<string, string> = { 4: '1', 2: '½', 1: '¼', 0.5: '⅛',
 const lenId = (b: number): string => (Math.abs(b - 1 / 3) < 1e-9 ? '1/3' : String(b));
 
 /** Note-entry editor: a new song, or `edit` (a private song) with its id kept. Returns cleanup. */
-export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song): () => void {
+export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song, scanFirst = false): () => void {
   let state: EditorState = initialState(edit?.notes ?? []);
   let player: { stop(): void } | null = null;
   const id = edit?.id ?? crypto.randomUUID();
@@ -119,7 +119,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   sig.addEventListener('change', draw);
 
   const importBtn = el('button', { type: 'button', class: 'btn ghost small', testid: 'entry-import', text: en.importButton });
-  importBtn.addEventListener('click', () => openImportSheet({ scan: isOn(store, 'sheetScan') }, (song) => {
+  const openSheet = (scanOnly: boolean): void => openImportSheet({ scan: isOn(store, 'sheetScan'), scanOnly }, (song) => {
     player?.stop();
     state = initialState(song.notes);
     imported = { origin: song.origin, keySig: song.keySig };
@@ -128,7 +128,8 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
     sig.value = String(Math.max(0, SIGS.findIndex(([a, b]) => song.timeSig[0] === a && song.timeSig[1] === b)));
     pickup.value = String(song.pickupBeats);
     draw();
-  }));
+  });
+  importBtn.addEventListener('click', () => openSheet(false));
 
   root.replaceChildren(
     el(
@@ -154,6 +155,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   const ro = new ResizeObserver(() => draw());
   ro.observe(canvas);
   draw();
+  if (scanFirst) openSheet(true);
   return () => {
     ro.disconnect();
     player?.stop();

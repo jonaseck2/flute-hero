@@ -28,13 +28,14 @@ export async function readScoreFile(bytes: Uint8Array): Promise<Parsed> {
  * Bottom sheet: pick a file, pick one of its lines, listen, then open it in the editor.
  * The file stays on the device: nothing is uploaded.
  */
-export function openImportSheet(opts: { scan: boolean }, onOpen: (song: Song) => void): void {
+export function openImportSheet(opts: { scan: boolean; scanOnly?: boolean }, onOpen: (song: Song) => void): void {
+  const scanOnly = opts.scan && opts.scanOnly === true;
   const opener = document.activeElement as HTMLElement | null;
   let player: { stop(): void } | null = null;
   let chosen: Song | null = null;
 
   const file = el('input', { type: 'file', id: 'import-file', testid: 'import-file', accept: '.mid,.midi,.musicxml,.xml,.mxl' });
-  const status = el('p', { class: 'rec-meta', testid: 'import-status', role: 'status', text: en.importHint });
+  const status = el('p', { class: 'rec-meta', testid: 'import-status', role: 'status', text: scanOnly ? en.scanHint : en.importHint });
   const list = el('div', { class: 'field', role: 'group', 'aria-label': en.importLines });
   const listen = el('button', { type: 'button', class: 'btn ghost', testid: 'import-listen', text: en.listen, disabled: true });
   const open = el('button', { type: 'button', class: 'btn primary', testid: 'import-open', text: en.importOpen, disabled: true });
@@ -162,8 +163,8 @@ export function openImportSheet(opts: { scan: boolean }, onOpen: (song: Song) =>
   closeBtn.addEventListener('click', close);
 
   const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'import-title', testid: 'import-sheet' },
-    el('h2', { id: 'import-title', text: en.importTitle }),
-    el('label', { class: 'field', for: 'import-file' }, el('span', { text: en.importFile }), file),
+    el('h2', { id: 'import-title', text: scanOnly ? en.scanSheetTitle : en.importTitle }),
+    ...(scanOnly ? [] : [el('label', { class: 'field', for: 'import-file' }, el('span', { text: en.importFile }), file)]),
     ...(opts.scan ? [el('label', { class: 'field', for: 'import-photo' }, el('span', { text: en.scanPhoto }), photo)] : []),
     status,
     list,
@@ -174,5 +175,5 @@ export function openImportSheet(opts: { scan: boolean }, onOpen: (song: Song) =>
   document.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', close);
   document.body.append(backdrop);
-  file.focus();
+  (scanOnly ? photo : file).focus();
 }

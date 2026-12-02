@@ -14,7 +14,7 @@ export type Route =
   | { name: 'station'; n: number }
   | { name: 'air'; midi: number }
   | { name: 'drill'; id: string }
-  | { name: 'entry'; id?: string }
+  | { name: 'entry'; id?: string; scan?: true }
   | { name: 'phrases'; id: string }
   | { name: 'concert'; id: string; play?: string }
   | { name: 'shared'; data: string };
@@ -44,6 +44,7 @@ export function parseRoute(hash: string): Route {
   const air = /^\/air\/(\d+)$/.exec(h);
   if (air) return { name: 'air', midi: Number(air[1]) };
   if (h === '/entry') return { name: 'entry' };
+  if (h === '/scan') return { name: 'entry', scan: true };
   const e = /^\/entry\/([^?]+)$/.exec(h);
   if (e) return { name: 'entry', id: decodeURIComponent(e[1]!) };
   const ph = /^\/phrases\/([^?]+)$/.exec(h);

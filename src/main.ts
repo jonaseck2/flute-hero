@@ -90,7 +90,8 @@ function render(): void {
         break;
       }
       if (r.id === undefined) {
-        cleanup = renderEntryScreen(root, store);
+        // #/scan: the editor opens with the scan-only sheet (home Scan button).
+        cleanup = renderEntryScreen(root, store, undefined, r.scan === true && isOn(store, 'sheetScan'));
         break;
       }
       // Only a private song can be edited; library songs stay as they are.
