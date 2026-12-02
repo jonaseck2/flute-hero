@@ -99,8 +99,11 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   DS2 anti-aliases thin lines) over >= 90% of the staff height that touches no **raw** DS2 annotation.
   Masking with our converted classes only was wrong: stems are dropped there and became bar lines.
 - **Note-type crops** (`notetype.py`): 4 spacings left and right, 5 above and below, in the strip, resized to
-  64x48; input `(255 - px) / 255`. CPMS line images can't give crops (no positions); CPMS
-  `label/*.json` page photos can, once staves are detected.
+  64x48; input `(255 - px) / 255`. CPMS line images can't give crops (no positions).
+  **Rejected: crops from CPMS `label/*.json` page photos.** Their x, y are in an undocumented downscaled
+  frame (label extent ~1100 x 1760 on 3024 x 4032 photos; best-fitting scale wanders 2.2..2.4 per page),
+  so label points miss the heads. Review Focus 4 (half vs quarter) is measured instead by the type
+  confusion that `scripts/cpms-eval.ts` prints over pitch-aligned notes of the 600 real CPMS lines.
 
 - **TypeScript twins** live in `src/scan2/`, tests in `tests/scan2/` (`vite.config.ts` includes only
   `tests/**`; `npx vitest run tests/scan2`). `image.ts` has an exact cv2 INTER_AREA port; Python `round()`

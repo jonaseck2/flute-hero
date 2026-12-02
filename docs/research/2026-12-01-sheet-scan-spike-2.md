@@ -84,8 +84,17 @@ half 254 (+54 dotted); whole 2; thirty-second 104.
    multiple of 32. Symbol detector input is 160×1024.
 8. **DeepScoresV2 bar lines labelled by rule** (full-height dark column touching no annotated symbol),
    checked on overlays, so bar lines are not taught as background.
-9. **Note-type classifier evaluated on CPMS page photos**, not line crops: `label/*.json` gives head
-   positions on the 60 whole-page test photos.
+9. **Note-type confusion on real photos comes from the CPMS sequence evaluation**, not from crops. The
+   page-level `label/*.json` coordinates are in an undocumented downscaled frame (fitted scale 2.2..2.4,
+   varying by page), so they cannot place crops.
+10. **Staff spacing by run length, not autocorrelation.** The first version failed on phone photos (3.0
+   or negative spacings under dense beams; 39% of CPMS staves off their page median) and dropped 37% of
+   synthetic training staves. Run-length mode: 0 of 194 off. Datasets rebuilt; note-type and symbol models
+   retrained on the fuller data.
+11. **Training speed:** YOLOX's SimOTA matching loops over every labelled box in Python; vectorised (same
+   matching, tested) for the symbol detector: 0.43 → 0.285 s per batch.
+12. **Staff boxes on phone photos are loose** (65..243 px tall for a ~23 px spacing) though confident
+   (0.95–0.98). Spacing no longer depends on box height; strips centre on the box.
 5. **CPMS label defects:** training item `91103007-9` has no label (skipped). One test label joins two
    notes without a space (`note-C#5_thirty_secondnote-B4_sixteenth`); the parser splits it. Four notes
    carry `_fermata`; they count as their base type. 104 thirty-second notes in test have no class in the
