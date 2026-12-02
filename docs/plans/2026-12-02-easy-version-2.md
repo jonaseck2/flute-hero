@@ -56,12 +56,12 @@ role and gates every song on the measured score.
   { self: number; identified: boolean; skeleton: boolean; pass: boolean }`. `identified` searches `library` plus
   `original` when it is not in the library.
 
-- [ ] Write tests: `matchScore` equals `matchSong`'s score when above 0.6 and returns values below 0.6; `structuralNotes`
+- [x] Write tests: `matchScore` equals `matchSong`'s score when above 0.6 and returns values below 0.6; `structuralNotes`
   marks main beats, phrase first/last, song first/last, contour extremes (≥ 3 semitones one side), leap targets, long
   notes, using small hand-written songs; `recognisability` of a song against itself is `{self: 1, identified, skeleton,
   pass}`; the school British Grenadiers against the fife version gives `self` within 0.005 of 0.68.
-- [ ] Run, see red. Implement. Run, see green. `npx tsc --noEmit` clean.
-- [ ] Commit.
+- [x] Run, see red. Implement. Run, see green. `npx tsc --noEmit` clean.
+- [x] Commit.
 
 ### Task 2: Ornament fold rule with the gate, un-parked
 
