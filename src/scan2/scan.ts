@@ -7,7 +7,7 @@ import { deskew, padToAspect, type Affine } from './deskew';
 import { decode, letterbox, type Det, type Session } from './detect';
 import { headToPos, inBarAlterations, midiOf, staffLines, type LineModel, type Sym } from './pitch';
 import { repairBars } from './rhythm';
-import { CROP_H, CROP_W, STRIP_H, STRIP_SPACING, STRIP_W, cropHead, cropToInput, estimateSpacing, fromStrip, staffStrip, tiles, toStrip, type Box } from './strip';
+import { CROP_H, CROP_W, STRIP_H, STRIP_SPACING, STRIP_W, cropHead, cropToInput, estimateSpacing, followStrip, fromStrip, staffStrip, tiles, toStrip, type Box, type StripTf } from './strip';
 
 export type Models = { staff: Session; symbol: Session; notetype: Session };
 
@@ -98,6 +98,16 @@ function timeSigOf(syms: Sym[]): [number, number] | undefined {
   return den === 4 || den === 8 || den === 2 ? [num, den] : undefined;
 }
 
+/** Strips follow the staff (followStrip); FOLLOW_STAFF = false gives the axis-aligned strip of the training data. */
+export const FOLLOW_STAFF = false;
+export function stripFor(img: Gray, box: Box, spacing: number): { strip: Gray; tf: StripTf; lineBox: Box } {
+  if (FOLLOW_STAFF) return followStrip(img, box, spacing);
+  const { strip, tf } = staffStrip(img, box, spacing);
+  const [u0, v0] = toStrip(tf, box[0], box[1]);
+  const [u1, v1] = toStrip(tf, box[2], box[3]);
+  return { strip, tf, lineBox: [u0, v0, u1, v1] };
+}
+
 /**
  * Staves never overlap vertically, so overlapping staff boxes are one staff split in two (seen on a wide
  * one-staff page: two boxes at 0.47 and 0.42 over one staff, every note read twice). Merge them into their
@@ -147,13 +157,13 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
   let timeSig: [number, number] | undefined;
 
   // pass 1: symbols on every staff, so the key can be voted before any pitch is read
-  const read: { si: number; box: Box; strip: Gray; tf: ReturnType<typeof staffStrip>['tf']; dets: Det[]; syms: Sym[]; kz: ReturnType<typeof keyZone> }[] = [];
+  const read: { si: number; lineBox: Box; strip: Gray; tf: StripTf; dets: Det[]; syms: Sym[]; kz: ReturnType<typeof keyZone> }[] = [];
   for (const si of used) {
     const d = staffDets[si]!;
     const box: Box = [d.x0, d.y0, d.x1, d.y1];
     const spacing = estimateSpacing(img, box);
     if (!(spacing >= 4 && spacing <= 60)) continue;
-    const { strip, tf } = staffStrip(img, box, spacing);
+    const { strip, tf, lineBox } = stripFor(img, box, spacing);
     const raw: Det[] = [];
     for (const t0 of tiles(strip.w)) {
       const tile = subImage(strip, t0, Math.min(STRIP_W, strip.w - t0));
@@ -164,14 +174,12 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
     const dets = mergeTiles(raw);
     if (debug) debug.symbols.push({ staff: si, dets });
     const syms: Sym[] = dets.map((q) => ({ name: SYMBOL_CLASSES[q.cls]!, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }));
-    read.push({ si, box, strip, tf, dets, syms, kz: keyZone(syms) });
+    read.push({ si, lineBox, strip, tf, dets, syms, kz: keyZone(syms) });
   }
   keySig = voteKey(read.map((r) => r.kz.key));
 
-  for (const { si, box, strip, tf, dets, syms, kz } of read) {
-    const [u0, v0] = toStrip(tf, box[0], box[1]);
-    const [u1, v1] = toStrip(tf, box[2], box[3]);
-    const lines: LineModel = staffLines(strip, [u0, v0, u1, v1], SP);
+  for (const { si, lineBox, strip, tf, dets, syms, kz } of read) {
+    const lines: LineModel = staffLines(strip, lineBox, SP);
     timeSig ??= timeSigOf(syms);
     const barXs = syms.filter((s) => s.name === 'barline').map((s) => s.x).sort((a, b) => a - b);
     barlines += barXs.length;

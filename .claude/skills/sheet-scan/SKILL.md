@@ -112,10 +112,24 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   YOLOX scales **up** as well as down (r = min(H/h, W/w), no cap at 1). Pitch logic takes
   `Sym = {name, x, y}`; key signature = accidentals between clef and the first head or time signature.
 
-- **One-line crops need padding.** The staff detector learned staves with page margins around them; on a
-  tight one-staff crop (CPMS lines, 2864x~210) it found none in 38 of 40. `pad_to_aspect` / `padToAspect`
-  pads to w/h <= 2 with paper colour before detection (78 of 80 found). Both arms go through
-  `findStaves` in `src/scan2/scan.ts`, so they share crop, deskew, padding, staves and strips.
+- **One-line crops need padding, sides included.** The staff detector learned staves with page margins around
+  them. On tight one-staff crops (CPMS lines, 2864x~210) top/bottom padding found a staff on 454 of 600; a staff
+  touching both side edges is not a staff to it. `pad_to_aspect` / `padToAspect` also add 5% of the width on
+  each side, but only for line crops (w/h > 4): 598 of 600. On a wide page (2842x1327) the side margin shrank
+  the page in the 640 px input and a short second staff (~12 px tall there) was missed. Padding colour = edge
+  median (a 90th-percentile colour was worse: 29 of 100 good lines lost). Both arms go through `findStaves`
+  in `src/scan2/scan.ts`, so they share crop, deskew, padding, staves and strips.
+- **Staff boxes that overlap vertically are one staff split in two** (`mergeStaves`): two boxes at 0.47/0.42
+  over one staff read every note twice. Real staves never overlap.
+- **Key signature** (`keyZone`, `voteKey` in `scan.ts`): the first key accidental sits 3.0-3.7 spacings after
+  the clef's centre on printed sheets; the first rule (3.4) dropped a correctly detected sharp on 13 of 19
+  dev photos. Now up to 5, later ones within 2.2. One key per song, voted over staves, ties to more
+  accidentals. Debug with `scripts/key-debug.ts` (prints the first symbols per staff, no image).
+- **Debug helpers** (`scripts/`): `cpms-diag.ts` (staves found, pitch-diff histogram, worst lines),
+  `staff-debug.ts` / `symbol-debug.ts` / `robust-diag.ts` (synthetic fixtures), `strip-debug.ts` (writes
+  strips with the fitted lines as PGM; family photos: preview in the scratchpad only, delete after).
+  A run of notes off by the same +2..+7 semitones = the line model a line off; a drift that grows = the
+  staff leaving the strip.
 - **Sequence arm** (plan `docs/plans/2026-12-02-sheet-scan-seq-arm.md`, after the Fable review): CRNN-CTC
   on the same strips (`seq_model.py`, `src/scan2/seq.ts`), tokens `bar`, `r_<type>[.]`, `n<midi>_<type>[.]`
   in `seq_tokens.VOCAB` order (371 + blank; both sides test the same anchors). CPMS 32nds map to sixteenth.

@@ -161,7 +161,7 @@ for (const c of cases) {
     easy.wrongP += gt.notes.length - exact.length;
     easy.wrongD += exact.filter(([a, b2]) => Math.abs(det[a]!.beats - gt.notes[b2]!.beats) > 1e-6).length;
   }
-  dump.push({ ...c, staves: res.staves, used: res.used, notes: res.notes });
+  dump.push({ ...c, staves: res.staves, used: res.used, notes: res.notes, gt: gt.notes });
 }
 const n = cases.length;
 // 95% interval of the mean over pages, by resampling pages (fixed seed, 4000 draws)

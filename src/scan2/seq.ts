@@ -3,8 +3,8 @@
 import type { Gray, ScanNote, ScanOptions, ScanResult } from '../scan/omr';
 import { NOTE_TYPES, NOTE_TYPE_BEATS } from './classes';
 import type { Session } from './detect';
-import { findStaves } from './scan';
-import { STRIP_H, estimateSpacing, fromStrip, staffStrip, type Box } from './strip';
+import { findStaves, stripFor } from './scan';
+import { STRIP_H, estimateSpacing, fromStrip, type Box } from './strip';
 
 export type SeqModels = { staff: Session; seq: Session };
 
@@ -44,7 +44,7 @@ export async function scanSheetSeq(full: Gray, models: SeqModels, opts: ScanOpti
     const box: Box = [d.x0, d.y0, d.x1, d.y1];
     const spacing = estimateSpacing(img, box);
     if (!(spacing >= 4 && spacing <= 60)) continue;
-    const { strip, tf } = staffStrip(img, box, spacing);
+    const { strip, tf } = stripFor(img, box, spacing);
     const w = Math.ceil(strip.w / 4) * 4;
     const x = new Float32Array(STRIP_H * w);            // (255 - px) / 255, zero (white) padding on the right
     for (let r = 0; r < STRIP_H; r++) for (let c = 0; c < strip.w; c++) x[r * w + c] = (255 - strip.data[r * strip.w + c]!) / 255;

@@ -1,6 +1,7 @@
 // Staff strips: the symbol detector's input. Twin of scan-train/strips.py (same rounding, floor/ceil, white border).
 import { adaptiveDark } from './deskew';
 import { resizeArea, roundHalfEven, type Gray } from './image';
+import { staffLines } from './pitch';
 
 export const STRIP_SPACING = 12;
 export const STRIP_H = 160;
@@ -12,8 +13,8 @@ const HALF_W = 4 * STRIP_SPACING;
 const HALF_H = 5 * STRIP_SPACING;
 
 export type Box = [number, number, number, number]; // x0, y0, x1, y1
-/** page (x, y) -> strip ((x - x0) * sx, (y - y0) * sy) */
-export type StripTf = { sx: number; sy: number; x0: number; y0: number };
+/** page (x, y) -> strip ((x - x0) * sx, (y - y0 - shift(x)) * sy); shift: per-column offset of a followed staff */
+export type StripTf = { sx: number; sy: number; x0: number; y0: number; shift?: (x: number) => number };
 
 /**
  * Staff line spacing in px: the most common distance between consecutive dark runs in a column (run-length
@@ -79,12 +80,46 @@ export function staffStrip(img: Gray, box: Box, spacing: number): { strip: Gray;
   return { strip, tf: { sx: outW / cw, sy: STRIP_H / ch, x0, y0 } };
 }
 
+/**
+ * A strip that follows the staff: the staff's centre line is tracked on the page (staffLines, Viterbi over
+ * bands) and every column is cut around it, so a staff that still slopes or bends after deskew (perspective,
+ * page curl) runs straight through the middle of the strip. An axis-aligned strip lost the right end of a
+ * staff that rose by 2 spacings across a dev photo. lineBox: where the five lines are in the strip.
+ */
+export function followStrip(img: Gray, box: Box, spacing: number): { strip: Gray; tf: StripTf; lineBox: Box } {
+  const lines = staffLines(img, box, spacing);
+  const centre = (x: number) => lines.bottomAt(x) - 2 * lines.spacingAt(x);
+  const s = STRIP_SPACING / spacing;
+  const x0 = Math.floor(box[0] - spacing);
+  const x1 = Math.ceil(box[2] + spacing);
+  const ch = roundHalfEven(STRIP_H / s);
+  const y0 = roundHalfEven(centre((box[0] + box[2]) / 2) - ch / 2);
+  const cw = x1 - x0;
+  const off = new Int32Array(cw);
+  for (let c = 0; c < cw; c++) off[c] = roundHalfEven(centre(x0 + c) - ch / 2) - y0;
+  const crop = new Uint8Array(cw * ch).fill(255);
+  for (let c = 0; c < cw; c++) {
+    const x = x0 + c;
+    if (x < 0 || x >= img.w) continue;
+    for (let r = 0; r < ch; r++) {
+      const y = y0 + off[c]! + r;
+      if (y >= 0 && y < img.h) crop[r * cw + c] = img.data[y * img.w + x]!;
+    }
+  }
+  const outW = Math.max(1, roundHalfEven(cw * s));
+  const strip = resizeArea({ w: cw, h: ch, data: crop }, outW, STRIP_H);
+  const shift = (x: number) => off[Math.min(cw - 1, Math.max(0, Math.round(x) - x0))]!;
+  const mid = STRIP_H / 2, half = 2 * STRIP_SPACING + STRIP_SPACING / 2;
+  return { strip, tf: { sx: outW / cw, sy: STRIP_H / ch, x0, y0, shift }, lineBox: [0, mid - half, outW, mid + half] };
+}
+
 export function toStrip(tf: StripTf, x: number, y: number): [number, number] {
-  return [(x - tf.x0) * tf.sx, (y - tf.y0) * tf.sy];
+  return [(x - tf.x0) * tf.sx, (y - tf.y0 - (tf.shift?.(x) ?? 0)) * tf.sy];
 }
 
 export function fromStrip(tf: StripTf, u: number, v: number): [number, number] {
-  return [u / tf.sx + tf.x0, v / tf.sy + tf.y0];
+  const x = u / tf.sx + tf.x0;
+  return [x, v / tf.sy + tf.y0 + (tf.shift?.(x) ?? 0)];
 }
 
 /** Start columns of STRIP_W windows covering [0, width) with TILE_OVERLAP overlap. */

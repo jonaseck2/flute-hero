@@ -157,6 +157,19 @@ describe('staffLines and rotate', () => {
     for (const x of [100, 300, 600, 900, 1100]) expect(Math.abs(L.bottomAt(x) - bottom(x))).toBeLessThan(d / 4);
     expect(Math.abs(L.spacingAt(600) - d)).toBeLessThan(0.5);
   });
+  it('does not lock one line off where a 12-spacing stretch makes a shifted comb score higher', () => {
+    // dev photos: runs of notes off by +2..+7 semitones = the comb sitting a line off over several bands.
+    // Over 12 spacings the bottom line fades and a beam runs one spacing above the top line: there the comb one
+    // line up sees five dark rows, the true comb four. Known limit (TRACK_STEP 1, TRACK_COST 0.5, bands of 4
+    // spacings): a stretch like this 24 spacings long does pull the track a line off.
+    const d = 12, w = 12 * 6 * d, h = 140, top = 40;
+    const data = new Uint8Array(w * h).fill(255);
+    const shifted = (x: number) => x >= 30 * d && x < 42 * d;
+    for (let x = 0; x < w; x++) for (let k = 0; k < 5; k++) if (!(k === 4 && shifted(x))) data[(top + k * d) * w + x] = 0;
+    for (let x = 0; x < w; x++) if (shifted(x)) data[(top - d) * w + x] = 0;
+    const L = staffLines({ w, h, data }, [0, top - 4, w, top + 4 * d + 4], d);
+    for (let x = d; x < w; x += 3 * d) expect(Math.abs(L.bottomAt(x) - (top + 4 * d + 0.5))).toBeLessThan(d / 4);
+  });
   it('uses the known spacing when a tilted staff makes its box too tall', () => {
     // box 3x the staff height: box/4 = 27 px guesses wrong, the hint (12) finds the lines
     const w = 1200, h = 160, d = 12;

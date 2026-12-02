@@ -12,7 +12,10 @@ export interface LineModel {
   spacingAt(x: number): number;
 }
 
-const BAND_SPACINGS = 6, MAX_BANDS = 48, MIN_PIECEWISE = 4;
+const BAND_SPACINGS = 4, MAX_BANDS = 48, MIN_PIECEWISE = 4;
+// the staff-line track may move at most this many spacings from one band (6 spacings wide) to the next, and
+// pays TRACK_COST (in band-best units) for a full step: lines are continuous, a whole-line jump is a wrong lock
+const TRACK_STEP = 1.0, TRACK_COST = 0.5;
 
 /** A detected symbol reduced to what pitch needs: class name and centre. */
 export type Sym = { name: string; x: number; y: number };
@@ -63,10 +66,15 @@ export function staffLines(img: Gray, box: Box, spacing?: number): LineModel {
   const bandX: number[] = [];
   const bandBottom: number[] = [];
   const bandD: number[] = [];
-  for (let k = 0; k < nb; k++) {
+  // per band, the comb score of every top-line row b (0.25 px steps, best spacing for that b), scaled to the
+  // band's best; then one Viterbi track through the bands, moving at most TRACK_STEP spacings per band.
+  const nPos = r1 - r0 < 5 ? 0 : Math.floor((r1 - r0) / 0.25) + 1;
+  const scores: Float64Array[] = [];
+  const spans: Float64Array[] = [];
+  for (let k = 0; k < nb && nPos > 0; k++) {
     const c0 = Math.max(0, Math.floor(bx0 + (width * k) / nb));
     const c1 = Math.min(img.w, Math.ceil(bx0 + (width * (k + 1)) / nb));
-    if (c1 <= c0 || r1 - r0 < 5) continue;
+    if (c1 <= c0) continue;
     const prof = new Float64Array(r1 - r0);
     for (let r = r0; r < r1; r++) {
       let s = 0;
@@ -80,27 +88,46 @@ export function staffLines(img: Gray, box: Box, spacing?: number): LineModel {
       const f = t - i;
       return prof[i]! * (1 - f) + prof[i + 1]! * f;
     };
-    let best = -1, bb = 0, bd = d0;
-    for (let d = dLo * d0; d <= dHi * d0 + 1e-9; d += 0.04 * d0) {
-      for (let b = r0; b <= r1; b += 0.25) {
-        let sc = 0;
-        for (let j = 0; j < 5; j++) sc += at(b + j * d);
-        if (sc > best) { best = sc; bb = b; bd = d; }
+    const sc = new Float64Array(nPos), sd = new Float64Array(nPos).fill(d0);
+    for (let p = 0; p < nPos; p++) {
+      const b = r0 + p * 0.25;
+      for (let d = dLo * d0; d <= dHi * d0 + 1e-9; d += 0.04 * d0) {
+        let s = 0;
+        for (let j = 0; j < 5; j++) s += at(b + j * d);
+        if (s > sc[p]!) { sc[p] = s; sd[p] = d; }
       }
     }
+    const top = Math.max(...sc);
+    if (top > 0) for (let p = 0; p < nPos; p++) sc[p] = sc[p]! / top;
     bandX.push((c0 + c1) / 2);
-    bandBottom.push(bb + 4 * bd);
-    bandD.push(bd);
+    scores.push(sc);
+    spans.push(sd);
   }
   if (bandX.length === 0) return { bottomAt: () => (by1 + by0) / 2 + 2 * d0, spacingAt: () => d0 };
-  if (bandX.length >= MIN_PIECEWISE) {
-    // neighbours vote: a band whose bottom line is off the median of its 5-band window locked onto something else
-    const keep = bandX.map((_, i) => Math.abs(bandBottom[i]! - median(bandBottom.slice(Math.max(0, i - 2), i + 3))) <= 0.5 * d0);
-    const xs = bandX.filter((_, i) => keep[i]), bots = bandBottom.filter((_, i) => keep[i]), ds = bandD.filter((_, i) => keep[i]);
-    if (xs.length >= MIN_PIECEWISE) {
-      const dSmooth = ds.map((_, i) => median(ds.slice(Math.max(0, i - 1), i + 2)));
-      return { bottomAt: interp(xs, bots), spacingAt: interp(xs, dSmooth) };
+  const L = Math.max(1, Math.ceil((TRACK_STEP * d0) / 0.25));
+  let V = Float64Array.from(scores[0]!);
+  const from: Int32Array[] = [];
+  for (let k = 1; k < scores.length; k++) {
+    const nv = new Float64Array(nPos), fr = new Int32Array(nPos);
+    for (let p = 0; p < nPos; p++) {
+      let bv = -Infinity, bp = p;
+      for (let q = Math.max(0, p - L); q <= Math.min(nPos - 1, p + L); q++) {
+        const v = V[q]! - TRACK_COST * (Math.abs(p - q) / L);
+        if (v > bv) { bv = v; bp = q; }
+      }
+      nv[p] = bv + scores[k]![p]!;
+      fr[p] = bp;
     }
+    V = nv;
+    from.push(fr);
+  }
+  let p = V.indexOf(Math.max(...V));
+  const path = [p];
+  for (let k = from.length - 1; k >= 0; k--) { p = from[k]![p]!; path.unshift(p); }
+  path.forEach((q, k) => { const d = spans[k]![q]!; bandBottom.push(r0 + q * 0.25 + 4 * d); bandD.push(d); });
+  if (bandX.length >= MIN_PIECEWISE) {
+    const dSmooth = bandD.map((_, i) => median(bandD.slice(Math.max(0, i - 1), i + 2)));
+    return { bottomAt: interp(bandX, bandBottom), spacingAt: interp(bandX, dSmooth) };
   }
   let xs = bandX, bots = bandBottom, ds = bandD;
   let fb = linFit(xs, bots);
