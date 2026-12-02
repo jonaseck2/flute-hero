@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 import { testSong } from './make-wav';
 import { songToActions } from '../tests/helpers/enterSong';
@@ -55,8 +55,7 @@ for (const [file, origin, mime] of [['song.mid', 'midi', 'audio/midi'], ['song.m
 
 test('(d) transpose +2, then Best key: back to as written', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
-  const more = page.getByTestId('more');
-  const open = async () => { if ((await more.getAttribute('open')) === null) await more.locator('summary').click(); };
+  const open = () => openSongOptions(page);
   await open();
   await page.getByTestId('key-2').click();
   await open();
@@ -136,9 +135,10 @@ test('(f) with the six goal features off none of their controls render', async (
   await page.goto(`/#/concert/${fixture.id}`);
   await expect(page.getByTestId('concert-start')).toHaveCount(0);
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
-  await page.getByTestId('more').locator('summary').click();
+  await openSongOptions(page);
   await expect(page.getByTestId('transpose-out')).toHaveCount(0);
   await page.goto('/#/play/york-fusiliers');
   await page.getByTestId('mode-playalong').click();
+  await openSongOptions(page);
   await expect(page.getByTestId('march-click')).toHaveCount(0);
 });

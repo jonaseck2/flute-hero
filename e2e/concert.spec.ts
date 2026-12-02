@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 test('concert records, lists and plays back a recording', async ({ page }) => {
@@ -59,6 +59,7 @@ test('leaving the route mid-concert leaves no live mic track', async ({ page }) 
 test('the Concert link of an exercise and a card opens the concert screen, not "Song not found"', async ({ page }) => {
   for (const id of ['ex-1-1', 'card-N8']) {
     await page.goto(`/#/play/${id}`);
+    await openSongOptions(page);
     await page.getByTestId('concert-open').click();
     await expect(page.getByTestId('concert-start')).toBeVisible();
     await expect(page.getByText('This song is not in this browser.')).toHaveCount(0);

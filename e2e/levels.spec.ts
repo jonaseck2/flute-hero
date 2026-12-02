@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 const RUN_MS = (fixture.seconds + 12) * 1000;
@@ -8,8 +8,9 @@ test('easy play-along: legend during the run, stars, score and one leaderboard r
   await page.getByTestId('level-easy').click();
   await page.getByTestId('mode-playalong').click();
   // The fake microphone plays the song at 100 %. Easy defaults to 70 %, so match the tempo.
-  await page.getByTestId('more').locator('summary').click();
+  await openSongOptions(page);
   await page.locator('#tempo').fill('100');
+  await page.getByTestId('options-close').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('fingering')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('fingering').locator('svg *').first()).toBeAttached(); // a drawn diagram, not an empty svg

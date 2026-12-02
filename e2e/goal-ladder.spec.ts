@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 // Own Playwright project ('goal'): its fake microphone plays the test song after a silent lead-in that
@@ -14,8 +14,9 @@ test('(c) pin the test song as a goal, play it at Easy: the ladder shows a dot',
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
   await page.getByTestId('mode-playalong').click();
-  await page.getByTestId('more').locator('summary').click();
+  await openSongOptions(page);
   await page.locator('#tempo').fill('100');
+  await page.getByTestId('options-close').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('stars')).toHaveText('3', { timeout: RUN_MS });
   await page.goto('/#/');

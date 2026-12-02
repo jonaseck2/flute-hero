@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 /**
  * Every spec imports `test` from here. The app shows its welcome on a fresh store, so each page gets
@@ -39,3 +39,10 @@ export const test = base.extend<{ welcome: boolean }>({
   },
 });
 export { expect };
+
+/** Opens the song screen's options sheet (the ⋯ button) unless it is open already, and waits for it. */
+export async function openSongOptions(page: Page): Promise<void> {
+  const sheet = page.getByTestId('song-options-sheet');
+  if (!(await sheet.isVisible())) await page.getByTestId('song-options').click();
+  await expect(sheet).toBeVisible();
+}

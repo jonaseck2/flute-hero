@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 const RUN_MS = (fixture.seconds + 12) * 1000;
@@ -9,8 +9,9 @@ test('Follow me: Easy starts at 70 %, follows a 100 % player and scores', async 
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
   await page.getByTestId('mode-playalong').click();
-  await page.getByTestId('more').locator('summary').click();
+  await openSongOptions(page);
   await expect(page.getByTestId('follow-tempo')).toBeChecked();
+  await page.getByTestId('options-close').click();
   await page.getByTestId('start').click();
   const stage = page.locator('.stage');
   await expect(stage).toHaveAttribute('data-tempo', /\d+/, { timeout: 10_000 });

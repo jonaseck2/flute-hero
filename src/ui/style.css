@@ -599,3 +599,12 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .tuner-refname { min-width: 64px; font-size: 24px; font-weight: 700; }
 .tuner-body .btn.primary, .tuner-body .btn.ghost:not(.small) { width: min(100%, 360px); min-height: 56px; }
 .tuner-ref .btn.small { width: 56px; min-height: 48px; padding: 0; font-size: 24px; }
+
+/* ---- lean song screen: the options button beside the title, the recorder chip, rows inside the sheet */
+.song-options { flex: none; font-size: 26px; line-height: 1; }
+.song-options:disabled { opacity: 0.4; }
+.recorder-chip {
+  display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: 999px; font-size: 14px; font-weight: 650;
+  background: var(--surface-hi); color: var(--muted);
+}
+.sheet .btn { width: 100%; box-sizing: border-box; text-align: center; }
