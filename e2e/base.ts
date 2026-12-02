@@ -46,3 +46,9 @@ export async function openSongOptions(page: Page): Promise<void> {
   if (!(await sheet.isVisible())) await page.getByTestId('song-options').click();
   await expect(sheet).toBeVisible();
 }
+
+/** Expands the options sheet's collapsed Key row so the key buttons can be used. */
+export async function expandKeys(page: Page): Promise<void> {
+  const d = page.getByTestId('key-details');
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+}

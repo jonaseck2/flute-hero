@@ -238,6 +238,7 @@ export const en = {
   goalChartLabel: (n: number) => `Mastery per week, ${n} of the last 8 weeks played`,
   goalChartBar: (week: string, level: string, pct: number) => `Week of ${week}: ${level}, ${pct} %`,
   quickDrill: 'Quick drill',
+  quickDrillFrom: (title: string) => `Weak spot in ${title}`,
   concertOpen: 'Concert',
   concertIntro: 'Play the whole song once. The app records it so you can listen back.',
   concertStart: 'Start concert',

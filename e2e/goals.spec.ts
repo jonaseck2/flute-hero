@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, openSongOptions } from './base';
+import { test, expect, openSongOptions, expandKeys } from './base';
 import { fixture } from './fixture';
 import { testSong } from './make-wav';
 import { songToActions } from '../tests/helpers/enterSong';
@@ -55,7 +55,7 @@ for (const [file, origin, mime] of [['song.mid', 'midi', 'audio/midi'], ['song.m
 
 test('(d) transpose +2, then Best key: back to as written', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
-  const open = () => openSongOptions(page);
+  const open = async () => { await openSongOptions(page); await expandKeys(page); };
   await open();
   await page.getByTestId('key-2').click();
   await open();
@@ -124,7 +124,7 @@ test('(f) with the six goal features off none of their controls render', async (
   }, [KEY]);
   await page.goto('/#/');
   await expect(page.getByTestId('record')).toBeVisible();
-  for (const id of ['new-song', `goal-pin-${fixture.id}`, `phrases-${fixture.id}`, `concert-${fixture.id}`, 'quick-drill']) {
+  for (const id of ['new-song', `goal-pin-${fixture.id}`, `concert-${fixture.id}`, 'quick-drill']) {
     await expect(page.getByTestId(id)).toHaveCount(0);
   }
   await expect(page.locator('[data-testid^="goal-pin-"]')).toHaveCount(0);

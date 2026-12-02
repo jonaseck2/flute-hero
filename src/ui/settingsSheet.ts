@@ -5,6 +5,7 @@ import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import { FEATURES, isOn } from '../features';
 import { DRUM_VOLUME_CAP, HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import type { Persona } from '../storage/store';
+import { tunerHref } from './router';
 import { canInstall, promptInstall } from '../pwa';
 import { GOAL_MINUTES, THEMES, type Goal } from '../game/progress';
 
@@ -117,6 +118,8 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'progression') && el('div', { class: 'field' }, el('span', { text: en.persona }), el('div', { class: 'themes' }, ...personaBtns), el('small', { class: 'help', text: en.personaHelp })),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     installBtn,
+    isOn(store, 'tuner') && el('a', { class: 'sheet-link', href: tunerHref(), testid: 'tuner-link', text: en.tunerLink }),
+    el('a', { class: 'sheet-link', href: 'pitch-test.html', testid: 'mic-test-link', text: en.micTest }),
     el('h3', { text: en.featuresHeading }),
     ...featureRows,
     closeBtn);

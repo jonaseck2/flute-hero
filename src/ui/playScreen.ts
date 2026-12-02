@@ -62,6 +62,8 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
  */
 /** Set by a key change: the screen rebuilds, and the options sheet (where the key buttons are) stays open. */
 let reopenSheet = false;
+/** The key list in the sheet is a collapsed row. A key change keeps it expanded across the rebuild. */
+let keyOpen = false;
 
 export function renderPlayScreen(
   root: HTMLElement,
@@ -107,6 +109,7 @@ export function renderPlayScreen(
   const setKey = (k: number): void => {
     if (phase !== 'idle') return;
     store.setTranspose(storedSong.id, k);
+    keyOpen = true;
     reopenSheet = true; // the rebuilt screen reopens the options sheet, where the key buttons are
     dispose();
     cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
@@ -125,16 +128,15 @@ export function renderPlayScreen(
     b.addEventListener('click', () => setKey(k));
     return b;
   });
+  // Collapsed to one row: the ~12 key buttons would fill the sheet. A key change reopens it expanded.
   const keyBox = keyFeature && el(
-    'div',
-    { role: 'group', 'aria-label': en.keyHeading },
-    el(
-      'div',
-      { class: 'tempo' },
+    'details',
+    { class: 'key-details', testid: 'key-details', open: keyOpen },
+    el('summary', {}, el('span', { class: 'tempo' },
       el('span', { text: en.keyHeading, style: 'font-weight:650' }),
-      el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
-    ),
-    el('div', { class: 'key-list' }, ...keyEntries),
+      // A span, not an <output>: Chromium does not toggle a <details> when the click lands on an <output>.
+      el('span', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }))),
+    el('div', { class: 'key-list', role: 'group', 'aria-label': en.keyHeading }, ...keyEntries),
   );
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
@@ -351,6 +353,7 @@ export function renderPlayScreen(
   }
   if (reopenSheet) {
     reopenSheet = false;
+    keyOpen = false;
     optsSheet.open();
   }
 

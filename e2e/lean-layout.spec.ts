@@ -67,3 +67,43 @@ test('Take turns chosen in the sheet hides the mode row, Solo brings it back', a
   await page.getByTestId('options-close').click();
   await expect(page.getByTestId('mode-practice')).toBeVisible();
 });
+
+// Song list on a phone: one row per song, top bar on one line, Tuner and Mic check in Settings.
+test('song list at 390 x 844: six rows visible, share left of the goal star, no phrases link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/');
+  await expect(page.getByTestId(`song-${fixture.id}`)).toBeVisible();
+  await expect(page.locator('[data-testid^="phrases-"]')).toHaveCount(0);
+  const rows = page.locator('li.song-row');
+  let visible = 0;
+  for (const r of await rows.all()) {
+    const b = await r.boundingBox();
+    if (b && b.y + b.height <= 844) visible++;
+  }
+  expect(visible, `rows fully visible: ${visible}`).toBeGreaterThanOrEqual(6);
+  const row = page.locator('li.song-row', { has: page.getByTestId(`share-${fixture.id}`) });
+  const share = (await row.getByTestId(`share-${fixture.id}`).boundingBox())!;
+  const pin = (await row.getByTestId(`goal-pin-${fixture.id}`).boundingBox())!;
+  expect(Math.abs(share.y - pin.y), 'share and star on one line').toBeLessThan(6);
+  expect(share.x + share.width, 'share left of the star').toBeLessThanOrEqual(pin.x + 1);
+  const title = (await row.locator('.song').boundingBox())!;
+  const rowBox = (await row.boundingBox())!;
+  expect(rowBox.height, `row height ${rowBox.height}`).toBeLessThan(110);
+  expect(title.width).toBeGreaterThan(150);
+  const ys = await Promise.all(['settings', 'new-song', 'home-scan', 'record'].map(async (id) => {
+    const l = page.getByTestId(id);
+    return (await l.count()) ? (await l.boundingBox())!.y : null;
+  }));
+  const present = ys.filter((y): y is number => y !== null);
+  expect(Math.max(...present) - Math.min(...present), 'top bar on one line').toBeLessThan(8);
+});
+
+test('Tuner and Mic check are rows in Settings, Quick drill is a song-shaped row', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByTestId('tuner-link')).toHaveCount(0);
+  await expect(page.locator('.list-foot')).toHaveCount(0);
+  await page.getByTestId('settings').click();
+  const sheet = page.getByTestId('settings-sheet');
+  await expect(sheet.getByTestId('tuner-link')).toHaveAttribute('href', /tuner/);
+  await expect(sheet.getByTestId('mic-test-link')).toHaveAttribute('href', 'pitch-test.html');
+});

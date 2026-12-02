@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
-import { test, expect, openSongOptions } from './base';
+import { test, expect, openSongOptions, expandKeys } from './base';
 import { fixture } from './fixture';
 
 // The key list in the options sheet: one button per playable key with its range and half-thumb count. A pick stores the
 // shift under the song id (progress is shared across keys) and keeps the sheet open.
-const openMore = (page: Page) => openSongOptions(page);
+const openMore = async (page: Page) => { await openSongOptions(page); await expandKeys(page); };
 
 test('tapping a key entry sets the shift, stores it by song id and keeps More open', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}?mode=practice`);

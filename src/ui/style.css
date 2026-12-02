@@ -77,6 +77,8 @@ button { font: inherit; color: inherit; }
 .song-meta { font-size: 15px; color: var(--muted); white-space: pre; }
 .strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .strip i { display: block; width: 5px; border-radius: 3px; }
+.song-sub { display: flex; align-items: center; gap: 12px; }
+.song-sub .strip { transform: scale(.7); transform-origin: left center; }
 .stars-gap { width: 48px; }
 .list-foot { margin-top: 32px; font-size: 15px; color: var(--muted); }
 
@@ -608,3 +610,22 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
   background: var(--surface-hi); color: var(--muted);
 }
 .sheet .btn { width: 100%; box-sizing: border-box; text-align: center; }
+
+/* ---- lean list and sheet */
+.sheet-link { display: flex; align-items: center; min-height: 48px; color: var(--text); font-weight: 650; text-decoration: none; }
+.key-details > summary { cursor: pointer; min-height: 48px; list-style: none; position: relative; padding: 12px 24px 12px 0; }
+.key-details > summary::-webkit-details-marker { display: none; }
+.key-details > summary::after { content: '\25BE'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.key-details[open] > summary::after { content: '\25B4'; }
+.quick-drill-list { margin-bottom: 4px; }
+.song-row { flex-wrap: nowrap; }
+.song-row > .song { flex: 1 1 0; }
+.song-row > .share-btn, .song-row > .pin-btn { flex: 0 0 auto; width: 44px; height: 48px; }
+@media (max-width: 399px) {
+  .song-row { justify-content: flex-start; }
+  .song-row > .song { flex-basis: 0; }
+}
+/* Phones: the note strip goes, so a title stays on one line next to the share and goal buttons. */
+@media (max-width: 480px) {
+  .song-row .song-name { font-size: 19px; }
+}
