@@ -6,7 +6,7 @@ Feedback never shames. A wrong note shows what was played. In Practice the song 
 
 ## How to play
 
-- **Levels.** Easy, Medium and Hard form a learning ladder. Easy plays at 70 % tempo with a wide timing window. Medium plays at 85 %. Hard plays at 100 % with the tightest window. The game remembers the level per song.
+- **Levels.** Easy, Medium and Hard form a learning ladder. Easy plays at 70 % tempo with a wide timing window. Medium plays at 85 %. Hard plays at 100 % with the tightest window. The game remembers the level per song. On Easy, songs with flourishes leave out quick ornament notes (neighbour, passing and run notes); a song gets this Easy version only when it still scores as the same tune (the "Easy version" chip). A separate page, `/flute-hero/name-that-tune.html`, plays short pieces of the original, Easy and a heavier version and asks the listener to name the tune; its answers set the score threshold.
 - **Practice.** The song waits for the child. Each note stays until the child plays it.
 - **Play along.** The song runs at tempo. Both modes end with a star score. With "Follow me" (in More, on by default) the song follows the player's speed between 50 and 150 % and starts at the speed of the last run on that song. With Follow me on, timing grades measure how steady the playing is. Drums and the march click switch it off.
 - **Judgements.** Each note gets Perfect, Great, Good or Close. There is no failing grade. A wrong note shows what was played.
