@@ -1,4 +1,5 @@
 // Staff strips: the symbol detector's input. Twin of scan-train/strips.py (same rounding, floor/ceil, white border).
+import { adaptiveDark } from './deskew';
 import { resizeArea, roundHalfEven, type Gray } from './image';
 
 export const STRIP_SPACING = 12;
@@ -14,46 +15,46 @@ export type Box = [number, number, number, number]; // x0, y0, x1, y1
 /** page (x, y) -> strip ((x - x0) * sx, (y - y0) * sy) */
 export type StripTf = { sx: number; sy: number; x0: number; y0: number };
 
-/** Staff line spacing in px from the row-darkness autocorrelation inside a staff box. 0 if the box is too small. */
+/**
+ * Staff line spacing in px: the most common distance between consecutive dark runs in a column (run-length
+ * method). Twin of strips.estimate_spacing: same region, every second column, adaptive threshold (31, 15),
+ * search 4 .. min(60, max(8, box height / 2)), mode then mean of distances within 1 of it. 0 = no evidence.
+ */
 export function estimateSpacing(img: Gray, box: Box): number {
   const [x0, y0, x1, y1] = box;
   const h = y1 - y0;
-  const cx0 = Math.trunc(x0 + 0.25 * (x1 - x0));
-  const cx1 = Math.trunc(x1 - 0.25 * (x1 - x0));
-  const ry0 = Math.trunc(Math.max(0, y0 - 0.1 * h));
-  const ry1 = Math.trunc(Math.min(img.h, y1 + 0.1 * h));
-  const c0 = Math.max(0, cx0);
-  const c1 = Math.min(img.w, Math.max(cx0 + 1, cx1));
-  const n = Math.max(0, ry1 - ry0);
-  if (n === 0 || c1 <= c0) return 0;
-  const prof = new Float64Array(n);
-  let mean = 0;
-  for (let r = 0; r < n; r++) {
-    let s = 0;
-    for (let c = c0; c < c1; c++) s += img.data[(ry0 + r) * img.w + c]!;
-    prof[r] = 255 - s / (c1 - c0);
-    mean += prof[r]!;
+  const lo = 4, hi = Math.min(60, Math.max(8, h / 2));
+  const ry0 = Math.trunc(Math.max(0, y0 - 0.15 * h));
+  const ry1 = Math.trunc(Math.min(img.h, y1 + 0.15 * h));
+  const cx0 = Math.trunc(Math.max(0, x0 + 0.1 * (x1 - x0)));
+  const cx1 = Math.trunc(Math.min(img.w, x1 - 0.1 * (x1 - x0)));
+  if (ry1 - ry0 < 8 || cx1 - cx0 < 4) return 0;
+  const rh = ry1 - ry0, rw = Math.ceil((cx1 - cx0) / 2);
+  const reg = new Uint8Array(rw * rh);
+  for (let r = 0; r < rh; r++) for (let c = 0; c < rw; c++) reg[r * rw + c] = img.data[(ry0 + r) * img.w + cx0 + 2 * c]!;
+  const dark = adaptiveDark({ w: rw, h: rh, data: reg });
+  const counts = new Array<number>(Math.floor(hi) + 2).fill(0);
+  const dist: number[] = [];
+  for (let c = 0; c < rw; c++) {
+    let prevStart = -1, prev = 0;
+    for (let r = 0; r < rh; r++) {
+      const v = dark[r * rw + c]! ? 1 : 0;
+      if (v && !prev) {
+        if (prevStart >= 0) {
+          const d = r - prevStart;
+          if (d >= lo && d <= hi) { dist.push(d); counts[d]!++; }
+        }
+        prevStart = r;
+      }
+      prev = v;
+    }
   }
-  mean /= n;
-  for (let r = 0; r < n; r++) prof[r] = prof[r]! - mean;
-  const lo = 3;
-  const hi = Math.max(4, Math.trunc(h / 3));
-  const len = Math.min(hi + 2, n - 1);
-  const ac: number[] = [];
-  for (let k = 0; k < len; k++) {
-    let s = 0;
-    for (let i = 0; i < n - k; i++) s += prof[i]! * prof[i + k]!;
-    ac.push(s / (n - k));
-  }
-  if (ac.length <= lo) return 0;
-  let k = lo;
-  for (let i = lo; i <= Math.min(hi, ac.length - 1); i++) if (ac[i]! > ac[k]!) k = i;
-  if (k >= 1 && k < ac.length - 1) {
-    const a = ac[k - 1]!, b = ac[k]!, c = ac[k + 1]!;
-    const den = a - 2 * b + c;
-    if (den < 0) return k + (0.5 * (a - c)) / den;
-  }
-  return k;
+  if (dist.length < 5) return 0;
+  let m = 0;
+  for (let i = 1; i < counts.length; i++) if (counts[i]! > counts[m]!) m = i;
+  let s = 0, n = 0;
+  for (const d of dist) if (Math.abs(d - m) <= 1) { s += d; n++; }
+  return s / n;
 }
 
 /** Cut the staff out with a white border, scale so the spacing is STRIP_SPACING, STRIP_H tall. */

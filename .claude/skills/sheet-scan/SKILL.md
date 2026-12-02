@@ -83,7 +83,13 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 
 - **Strips** (`strips.py`): line spacing 12 px, height **160** px (the plan's 128 can't hold 4 spacings of
   margin; YOLOX needs multiples of 32), centred on the staff, at most 1024 wide, wider staves tiled with
-  128 px overlap. Spacing comes from the row-darkness autocorrelation in the staff box (`estimate_spacing`).
+  128 px overlap. Spacing (`estimate_spacing`) is the **run-length** mode: most common start-to-start
+  distance of consecutive dark runs per column, adaptive threshold (31, 15), range 4..min(60, box h/2).
+  ⚠️ The first version (row-darkness autocorrelation, range from box h/4) failed on real photos: dense beams
+  pull it to lag 3, and phone-photo staff boxes are loose (65..243 px for one 23 px spacing). It also
+  silently dropped 37% of the synthetic training staves (out-of-range spacing -> skipped), the blurred,
+  shadowed ones. Measured on 194 CPMS staves: 0% off their page median (old: 39%). Judge any spacing change
+  by per-page agreement on CPMS, not on clean renders.
   Crop with a white border, then area resize. The TS twin must match.
 - **YOLOX settings:** mosaic, mixup, HSV off for both. Mosaic rescales strips and breaks the 12 px spacing.
   The symbol detector has flip off (a mirrored sharp or digit is another symbol). Inputs are letterboxed

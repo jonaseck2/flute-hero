@@ -15,7 +15,42 @@ TILE_OVERLAP = 128
 
 
 def estimate_spacing(img, box):
-    """Staff line spacing in px from the row-darkness autocorrelation inside a staff box."""
+    """Staff line spacing in px: the most common distance between consecutive dark runs in a column.
+
+    Run-length method (Fujinaga): in each column the staff lines are dark runs one spacing apart, so the mode
+    of start-to-start distances between consecutive runs is the spacing. The row-darkness autocorrelation it
+    replaces failed on dense, beamed phone photos (CPMS pages: 3.0 or negative spacings).
+    The search range does not come from the box height: on phone photos the staff detector's boxes are loose
+    (65..243 px tall for one ~23 px spacing), so the range is 4 px up to half the box height (max 60).
+    A thin-run filter (leave out beams) was tried and made no difference on CPMS or the tests: removed.
+    Returns 0.0 when there is no evidence; callers reject spacings outside 4..60.
+    """
+    x0, y0, x1, y1 = (float(v) for v in box)
+    h = y1 - y0
+    lo, hi = 4.0, min(60.0, max(8.0, h / 2))
+    H, W = img.shape
+    ry0, ry1 = int(max(0, y0 - 0.15 * h)), int(min(H, y1 + 0.15 * h))
+    cx0, cx1 = int(max(0, x0 + 0.1 * (x1 - x0))), int(min(W, x1 - 0.1 * (x1 - x0)))
+    if ry1 - ry0 < 8 or cx1 - cx0 < 4:
+        return 0.0
+    reg = np.ascontiguousarray(img[ry0:ry1, cx0:cx1:2])           # every second column is plenty
+    dark = cv2.adaptiveThreshold(reg, 1, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 15)
+    pad = np.zeros((dark.shape[0] + 2, dark.shape[1]), np.int8)
+    pad[1:-1] = dark
+    d = np.diff(pad, axis=0)
+    sc, sr = np.nonzero(d.T == 1)                                    # run starts, ordered by column then row
+    dist = (sr[1:] - sr[:-1])[sc[1:] == sc[:-1]]                     # consecutive starts in the same column
+    dist = dist[(dist >= lo) & (dist <= hi)]
+    if len(dist) < 5:
+        return 0.0
+    counts = np.bincount(dist)
+    m = int(np.argmax(counts))
+    near = dist[np.abs(dist - m) <= 1]
+    return float(near.mean())
+
+
+def estimate_spacing_autocorr(img, box):
+    """Previous method (row-darkness autocorrelation), kept to measure the change on existing datasets."""
     x0, y0, x1, y1 = (float(v) for v in box)
     h = y1 - y0
     cx0, cx1 = int(x0 + 0.25 * (x1 - x0)), int(x1 - 0.25 * (x1 - x0))

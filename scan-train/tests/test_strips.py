@@ -19,14 +19,37 @@ def test_strip_spacing():
     img, box = synthetic_staff(30)
     strip, tf = staff_strip(img, box, 30.0)
     assert strip.shape[0] == STRIP_H
-    full = np.array([0, 0, strip.shape[1], strip.shape[0]], np.float64)
-    assert estimate_spacing(strip, full) == pytest.approx(STRIP_SPACING, abs=0.5)
+    u0, v0 = to_strip(tf, box[0], box[1])
+    u1, v1 = to_strip(tf, box[2], box[3])                  # the staff box in strip coordinates, as scan.ts uses it
+    assert estimate_spacing(strip, np.array([u0, v0, u1, v1])) == pytest.approx(STRIP_SPACING, abs=0.5)
 
 
 @pytest.mark.parametrize("spacing", [9.0, 14.5, 22.0, 31.0])
 def test_estimate_spacing_synthetic(spacing):
     img, box = synthetic_staff(spacing, thick=2)
     assert estimate_spacing(img, box) == pytest.approx(spacing, abs=0.5)
+
+
+@pytest.mark.parametrize("spacing", [12.0, 22.7])
+def test_estimate_spacing_with_beams_over_grey_lines(spacing):
+    """CPMS phone photos: dense sixteenth beams (solid, black) inside the staff box, staff lines thin and grey.
+    The row-darkness autocorrelation peaked at the smallest lag there (spacing 3.0 on real pages)."""
+    img, box = synthetic_staff(spacing, thick=2)
+    img[img == 0] = 150                                                  # grey, thin staff lines
+    top = int(box[1])
+    for x0 in range(150, 1850, 160):                                     # beam groups: two thick bars
+        img[top - 4:top + int(0.45 * spacing), x0:x0 + 110] = 0
+        img[top + int(0.7 * spacing):top + int(1.15 * spacing), x0:x0 + 110] = 0
+    assert estimate_spacing(img, box) == pytest.approx(spacing, abs=0.6)
+
+
+@pytest.mark.parametrize("spacing", [12.0, 22.7])
+def test_estimate_spacing_with_uneven_light(spacing):
+    """Phone photos: a strong light gradient across the staff box (CPMS pages gave 3.0 or negative spacings)."""
+    img, box = synthetic_staff(spacing, thick=2)
+    ramp = np.linspace(0, 140, img.shape[0])[:, None]                  # top bright, bottom dark
+    shaded = np.clip(img.astype(float) * 0.55 + 100 - ramp + np.random.default_rng(0).normal(0, 6, img.shape), 0, 255).astype(np.uint8)
+    assert estimate_spacing(shaded, box) == pytest.approx(spacing, abs=0.6)
 
 
 def test_estimate_spacing_on_render():
