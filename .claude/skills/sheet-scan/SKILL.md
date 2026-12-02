@@ -175,6 +175,23 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **WSL from Git Bash:** `wsl -d Ubuntu -- bash -lc '...$VAR...'` gets `$VAR` expanded by Git Bash first
   (syntax errors, empty paths). Write a script to the scratchpad and run `wsl -d Ubuntu -- bash /mnt/c/...`.
 
+## In the app (plan `docs/plans/2026-12-02-sheet-scanner-app.md`)
+
+- Path: `importSheet.ts` photo field → `import('../scan2/runtime')` (`scanPhoto`: `onnxruntime-web/wasm`, one thread,
+  `./models/{staff,seq}.onnx`, photo long side ≤ 4032, cv2 luma) → `scanSheetSeq(...).tokens` → `scan2/toSong.ts`
+  (`scanStaves`, `scanToLine`, `scanToSong` → `toImportedSong(..., 'scan')`).
+- Models: `scripts/fetch-models.sh` puts `staff.onnx` + `seq.onnx` from the release into `public/models/`
+  (gitignored, sha-checked); deploy and gate workflows run it with `GH_TOKEN`. Locally:
+  `SCAN_MODELS_DIR=~/flute-hero-private/models scripts/fetch-models.sh`. Release assets have no CORS, so the browser
+  never fetches them from the release.
+- Vite 8 emits the ort `.wasm` itself from `onnxruntime-web/wasm` (no copy plugin, no `wasmPaths`). The main chunk
+  must not contain `InferenceSession` (e2e guard).
+- Closed loop: `e2e/scan.spec.ts` on `e2e/fixtures/scan-*.{png,jpg}` (render: `scripts/dump-library-song.ts` →
+  `scan-train/render_fixture.py [--photo]`; songs without a pickup only). Prints `SCAN-E2E`; skips without
+  `dist/models`. First run: 100 % pitch and length on both.
+- Unit runs on the GPU machine: with `~/flute-hero-private` present the scan2 model tests run and load the CPU, and
+  `tests/loop/follow.loop.test.ts` can time out at 5 s; it passes alone. `HOME=/tmp/nohome npx vitest run` = CI's view.
+
 ## Testing gotchas
 
 - **Stale bytecode in mutation tests.** A same-size mutation (`+` -> `-`) restored with `cp` in the same

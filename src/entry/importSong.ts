@@ -49,7 +49,7 @@ export function topLine(notes: RawNote[]): RawNote[] {
  * first note starts at beat 0 with the pickup up to the next bar line, and the line moves by
  * whole octaves into the stored range, else into the best key (`bestKey`). Null when no key fits.
  */
-export function toImportedSong(line: ImportLine, title: string, origin: Extract<SongOrigin, 'midi' | 'musicxml'>): Song | null {
+export function toImportedSong(line: ImportLine, title: string, origin: Extract<SongOrigin, 'midi' | 'musicxml' | 'scan'>): Song | null {
   const ticks = topLine(line.notes)
     .map((n) => {
       // Snap both ends, so a note cut at the next onset ends exactly where that note starts.

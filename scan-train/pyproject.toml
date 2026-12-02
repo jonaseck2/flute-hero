@@ -1,0 +1,17 @@
+[project]
+name = "scan-train"
+version = "0.1.0"
+description = "Training data and models for the Flute Hero sheet scanner (spike 2)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "numpy",
+  "opencv-python-headless",
+  "pillow",
+  "pytest",
+  "resvg-py>=0.5.0",
+  "verovio>=6.4.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

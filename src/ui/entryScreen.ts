@@ -10,6 +10,7 @@ import { el, backLink, showToast } from './dom';
 import { laneHue } from './lanes';
 import { StaffView } from './staff';
 import { openImportSheet } from './importSheet';
+import { isOn } from '../features';
 
 const LEN_TEXT: Record<string, string> = { 4: '1', 2: '½', 1: '¼', 0.5: '⅛', 0.25: '1/16' };
 const lenId = (b: number): string => (Math.abs(b - 1 / 3) < 1e-9 ? '1/3' : String(b));
@@ -21,7 +22,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   const id = edit?.id ?? crypto.randomUUID();
   // Origin and key of an imported song survive corrections in the editor.
   let imported: Pick<Song, 'origin' | 'keySig'> | null =
-    edit?.origin === 'midi' || edit?.origin === 'musicxml' ? { origin: edit.origin, keySig: edit.keySig } : null;
+    edit?.origin === 'midi' || edit?.origin === 'musicxml' || edit?.origin === 'scan' ? { origin: edit.origin, keySig: edit.keySig } : null;
 
   const title = el('input', { type: 'text', id: 'entry-title', testid: 'entry-title', value: edit?.title ?? en.untitled, maxlength: 60 });
   const bpm = el('input', { type: 'number', id: 'entry-bpm', testid: 'entry-bpm', min: BPM_MIN, max: BPM_MAX, step: 1, value: Math.round(edit?.bpm ?? 100), inputmode: 'numeric' });
@@ -118,7 +119,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   sig.addEventListener('change', draw);
 
   const importBtn = el('button', { type: 'button', class: 'btn ghost small', testid: 'entry-import', text: en.importButton });
-  importBtn.addEventListener('click', () => openImportSheet((song) => {
+  importBtn.addEventListener('click', () => openImportSheet({ scan: isOn(store, 'sheetScan') }, (song) => {
     player?.stop();
     state = initialState(song.notes);
     imported = { origin: song.origin, keySig: song.keySig };
