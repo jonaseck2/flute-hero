@@ -92,7 +92,7 @@ Every entry below is "my call, 2026-12-01, revisit". Facts and measured tables a
 
 **Spike 2 passes (2026-12-02, docs/research/2026-12-01-sheet-scan-spike-2.md).** 5 frozen test photos: sequence arm (staff detector + CRNN-CTC per strip) 97.2 % pitch, detector arm 93.4 %, spike 1 64.7 %. Built on the sequence arm. CRNN trained on CPMS (no licence): the owner ships it as is, citing CPMS (2026-12-02); if reversed, retrain without CPMS and fall back to the detector arm below 90 % on dev. Open: extra staves (~120 extra on 185 notes), squeezed strips (17 of 25 at 0.55). Full paragraph: reference/sheet-scan-2026-12-01.md.
 
-**In the app (2026-12-02).** Import → "Photo of a sheet" (feature `sheetScan`, origin `scan`), read on the phone, one toggle per staff, then the existing editor. Choices and rejections (camera screen, tap-to-fix, 6/8): reference/sheet-scan-2026-12-01.md.
+**In the app (2026-12-02).** Home **Scan** between New song and Record (`#/scan`; owner: scanning is common), or Import (feature `sheetScan`, origin `scan`), read on the phone, one toggle per staff, then the existing editor. Choices and rejections (camera screen, tap-to-fix, 6/8): reference/sheet-scan-2026-12-01.md.
 
 **The CRNN rejection below no longer holds:** trained on synthetic strips plus 535 real CPMS lines, a 4.4 M-parameter CRNN beat the detector pipeline on test-set pitch, dev pitch, CPMS note types and rotated pages. It was 0.4 points behind on CPMS pitch, and behind on length for one blurred photo. The survey's 44 % applied only to synthetic-only training.
 
