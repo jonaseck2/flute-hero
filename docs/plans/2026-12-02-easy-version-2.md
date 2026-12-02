@@ -102,10 +102,10 @@ role and gates every song on the measured score.
 - Page: listener name field, Play button (app synth, first 8 bars), 4 choice buttons + "I don't know", progress
   "3 of 12", end table, Download JSON. Uses the app's existing synth (the Listen path).
 
-- [ ] Unit tests for `makeQuiz` (seeded, unique choices, distractor rule, version spread) and `report`.
-- [ ] e2e: open the page, answer 12 items, the table shows 12 rows, the download is valid JSON with 12 answers; the
+- [x] Unit tests for `makeQuiz` (seeded, unique choices, distractor rule, version spread) and `report`.
+- [x] e2e: open the page, answer 12 items, the table shows 12 rows, the download is valid JSON with 12 answers; the
   built `sw.js` does not list `name-that-tune.html`.
-- [ ] Red, implement, green. Commit.
+- [x] Red, implement, green. Commit.
 
 ### Task 4: Docs, skill, tracker
 
