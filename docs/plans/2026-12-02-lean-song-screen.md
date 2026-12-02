@@ -46,14 +46,14 @@ Create `src/ui/optionsSheet.ts`, `e2e/lean-layout.spec.ts` (song-screen half).
 open(): void; close(): void }` — a bottom sheet with a close button (`options-close`), Escape closes it.
 `openSongOptions(page: Page): Promise<void>` in `e2e/base.ts` clicks `song-options` and waits for the sheet.
 
-- [ ] e2e first: `lean-layout.spec.ts` song-screen checks (Start and lanes in the first viewport at 390 × 844, no
+- [x] e2e first: `lean-layout.spec.ts` song-screen checks (Start and lanes in the first viewport at 390 × 844, no
   sideways scroll at 360 px). Run it, see red on today's layout.
-- [ ] Remove the per-song recorder buttons (`song-instrument-*`); add `recorder-chip` beside the title when the
+- [x] Remove the per-song recorder buttons (`song-instrument-*`); add `recorder-chip` beside the title when the
   recorder is not soprano. Update the instrument e2e specs to set the recorder in Settings.
-- [ ] Build the sheet; move players, second part, tempo, key, follow, march click, concert link, goal chart, tips into
+- [x] Build the sheet; move players, second part, tempo, key, follow, march click, concert link, goal chart, tips into
   it, and add Phrase by phrase and Share rows (moved from the list). Keep level + mode + Listen + Start visible.
-- [ ] Update e2e specs to call `openSongOptions`. `npx tsc --noEmit`, `npx vitest run`, build, run the touched specs.
-- [ ] Commit.
+- [x] Update e2e specs to call `openSongOptions`. `npx tsc --noEmit`, `npx vitest run`, build, run the touched specs.
+- [x] Commit.
 
 ### Task 2: Song list rows and top bar
 
