@@ -6,6 +6,7 @@ import { toImportedSong, type ImportLine } from '../entry/importSong';
 import { playSong } from '../audio/synth';
 import { en } from '../i18n/en';
 import { el } from './dom';
+import type { ScanToken } from '../scan2/toSong';
 
 /** Largest file the sheet reads; a bigger one gets the calm "nothing found" message. */
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -27,7 +28,7 @@ export async function readScoreFile(bytes: Uint8Array): Promise<Parsed> {
  * Bottom sheet: pick a file, pick one of its lines, listen, then open it in the editor.
  * The file stays on the device: nothing is uploaded.
  */
-export function openImportSheet(onOpen: (song: Song) => void): void {
+export function openImportSheet(opts: { scan: boolean }, onOpen: (song: Song) => void): void {
   const opener = document.activeElement as HTMLElement | null;
   let player: { stop(): void } | null = null;
   let chosen: Song | null = null;
@@ -52,6 +53,7 @@ export function openImportSheet(onOpen: (song: Song) => void): void {
 
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
+    list.setAttribute('aria-label', en.importLines);
     list.replaceChildren();
     choose(null);
     if (!f) return;
@@ -91,6 +93,52 @@ export function openImportSheet(onOpen: (song: Song) => void): void {
     if (btns.length === 1) btns[0]!.click();
   });
 
+  // The photo field: the scanner (src/scan2/runtime.ts) loads only when a photo is picked.
+  const photo = el('input', { type: 'file', id: 'import-photo', testid: 'import-photo', accept: 'image/*' });
+  photo.addEventListener('change', async () => {
+    const f = photo.files?.[0];
+    list.replaceChildren();
+    choose(null);
+    if (!f) return;
+    status.textContent = en.scanReading;
+    let tokens: ScanToken[];
+    let toSong: typeof import('../scan2/toSong');
+    try {
+      const [runtime, ts] = await Promise.all([import('../scan2/runtime'), import('../scan2/toSong')]);
+      toSong = ts;
+      tokens = await runtime.scanPhoto(f, (p) => {
+        status.textContent = p.phase === 'download'
+          ? en.scanDownloading(Math.round(p.loaded / 1e6), Math.round(p.total / 1e6))
+          : en.scanReading;
+      });
+    } catch {
+      status.textContent = en.scanFailed;
+      return;
+    }
+    const staves = toSong.scanStaves(tokens).filter((s) => s.notes > 0);
+    if (!staves.length) {
+      status.textContent = en.scanNothing;
+      return;
+    }
+    const keep = new Set(staves.map((s) => s.staff));
+    const rebuild = (): void => {
+      const song = keep.size ? toSong.scanToSong(tokens, keep, en.scanTitle) : null;
+      status.textContent = song ? en.scanPick : keep.size ? en.importNoFit : en.scanNone;
+      choose(song);
+    };
+    list.setAttribute('aria-label', en.scanLines);
+    list.replaceChildren(...staves.map((s, i) => {
+      const b = el('button', { type: 'button', class: 'theme-btn', testid: `scan-line-${i}`, 'aria-pressed': 'true', text: en.scanLine(i + 1, s.notes) });
+      b.addEventListener('click', () => {
+        if (keep.has(s.staff)) keep.delete(s.staff); else keep.add(s.staff);
+        b.setAttribute('aria-pressed', String(keep.has(s.staff)));
+        rebuild();
+      });
+      return b;
+    }));
+    rebuild();
+  });
+
   listen.addEventListener('click', () => {
     if (!chosen) return;
     stop();
@@ -116,6 +164,7 @@ export function openImportSheet(onOpen: (song: Song) => void): void {
   const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'import-title', testid: 'import-sheet' },
     el('h2', { id: 'import-title', text: en.importTitle }),
     el('label', { class: 'field', for: 'import-file' }, el('span', { text: en.importFile }), file),
+    ...(opts.scan ? [el('label', { class: 'field', for: 'import-photo' }, el('span', { text: en.scanPhoto }), photo)] : []),
     status,
     list,
     el('div', { class: 'actions' }, listen, open),

@@ -19,3 +19,6 @@ playwright-report
 
 # Subagent-driven-development scratch
 .superpowers/
+
+# Sheet-scanner models: fetched from the GitHub release by scripts/fetch-models.sh, never committed
+public/models/
