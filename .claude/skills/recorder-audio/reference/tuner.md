@@ -1,0 +1,3 @@
+# Tuner
+
+- **Tuner (2026-12-02).** `src/game/tunerModel.ts`: median over 8 frames (`MEDIAN_FRAMES`), a new note needs 3 agreeing frames (`SWITCH_FRAMES`), the old note holds until the new pitch passes 60 cents (`HOLD_CENTS`), wobble is the σ of cents over 1 s (`WOBBLE_S`), idle after 300 ms unvoiced (`IDLE_S`). Steady means σ <= `TONE.wobble` (12). Closed loop (`tests/loop/tuner.test.ts`, five notes at -40..+40 cents): max error 0.32 cents against a bound of 2, after the YIN fix above. The reference tone (`src/audio/refTone.ts`) lasts 2 s. The screen unsubscribes the mic before it starts and resubscribes 150 ms after it ends, so the speaker is never measured.

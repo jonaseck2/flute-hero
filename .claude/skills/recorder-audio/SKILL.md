@@ -9,6 +9,7 @@ Design-driving facts for Flute Hero pitch detection. They outlive the plan that 
 
 - **Detector.** YIN in `src/audio/yin.ts`. Threshold 0.12, fmin 400 Hz, fmax 2600 Hz, 2048-sample buffer from an `AnalyserNode`. Silence gate: `levelDb(buf, sampleRate) >= SILENCE_DB`, `SILENCE_DB = -45`, RMS over the last 10 ms (`levelDb` in `src/audio/pitch.ts`). `src/audio/mic.ts` and `src/pitch-test.ts` both use it.
 - **YIN interpolation (2026-12-02).** The parabolic vertex is taken on the raw difference function, not the normalised one. The normalised curve read pure sines up to +1.95 cents sharp at sounding C7 (44.1 kHz); raw reads within 0.3 cents over MIDI 72–98 (`tests/audio/yinBias.test.ts`). Found by the tuner closed loop, which needs ±2 cents. Clarity still comes from the normalised dip.
+- **Tuner (2026-12-02).** Constants, closed-loop max error 0.32 cents and the reference-tone pause: `reference/tuner.md`.
 - **Frame level.** Onset and dip detection use `levelDb` over the last 10 ms. YIN uses the full 2048-sample buffer. A 43 ms level window smeared 25 ms tongued-repeat dips below the 6 dB rule (found by e2e, 2026-11-30).
 - **Microphone.** `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all `false`. The defaults distort a recorder tone.
 - **Octave.** Written = sounding + `writtenOffset` from `src/song/instruments.ts`: soprano −12, alto 0, tenor 0. `freqToWritten(freq, writtenOffset)` rounds to the nearest semitone first.
