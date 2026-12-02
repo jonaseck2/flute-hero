@@ -83,10 +83,22 @@ function score(det: GtNote[], gt: GtNote[]) {
 const P_FLAG = 0.4, D_FLAG = 0.6;
 
 // --engine classic (spike 1, default) | detector (spike 2: ONNX models from ~/flute-hero-private/models)
+// --set dev (default: the 19 photos spike 1 was built on) | test (frozen 2026-12-02: photos never used during
+//   development, cases and ground truth in ~/flute-hero-private/testset/, copyrighted, never in the repo)
 const argv = process.argv.slice(2);
-const ei = argv.indexOf('--engine');
-const engine = ei >= 0 ? argv.splice(ei, 2)[1]! : 'classic';
+const opt = (name: string, def: string) => { const i = argv.indexOf(name); return i >= 0 ? argv.splice(i, 2)[1]! : def; };
+const engine = opt('--engine', 'classic');
+const set = opt('--set', 'dev');
 if (engine !== 'classic' && engine !== 'detector') throw new Error(`unknown --engine ${engine}`);
+if (set !== 'dev' && set !== 'test') throw new Error(`unknown --set ${set}`);
+const TESTSET = `${(await import('node:os')).homedir()}/flute-hero-private/testset`;
+const songs = new Map<string, Song>(LIBRARY.map((s) => [s.id, s]));
+let cases: Case[] = CASES;
+if (set === 'test') {
+  const spec = JSON.parse(readFileSync(`${TESTSET}/cases.json`, 'utf8')) as { cases: { photo: string; song: string; y0: number; y1: number; voices: number }[] };
+  cases = spec.cases.map((c) => C(c.photo, c.song, c.y0, c.y1, c.voices));
+  for (const c of spec.cases) songs.set(c.song, JSON.parse(readFileSync(`${TESTSET}/${c.song}.json`, 'utf8')) as Song);
+}
 const models = engine === 'detector' ? await (await import('./scan2-models')).loadModels() : undefined;
 const { scanSheetDetector } = await import('../src/scan2/scan');
 const dir = argv[0]!;
@@ -97,10 +109,12 @@ const dump: unknown[] = [];
 const easy = { n: 0, pitch: 0, dur: 0, wrongP: 0, wrongD: 0, gt: 0 };
 const tot = { pitch: 0, dur: 0, pitchTop: 0, durTop: 0, pitchOr: 0, durOr: 0, flagged: 0, det: 0, gt: 0, ms: 0, barErr: 0, key: 0 };
 rows.push('song                        photo     gt  det  pitch  dur   flag  pitch+top dur+top  pitch+pick dur+pick  bars(gt/det) key(gt/det)  ms');
-for (const c of CASES) {
+const perPage: { pitch: number; dur: number; clear: boolean }[] = [];
+const err = { ins: 0, del: 0, sub: 0 };
+for (const c of cases) {
   const [w, h] = readFileSync(`${dir}/${c.photo}.dim`, 'utf8').trim().split(' ').map(Number);
   const img = { w: w!, h: h!, data: new Uint8Array(readFileSync(`${dir}/${c.photo}.gray`)) };
-  const song = LIBRARY.find((s) => s.id === c.song)!;
+  const song = songs.get(c.song)!;
   const gt = printedForm(song);
   const t0 = performance.now();
   const opts = { crop: c.crop, voicesPerSystem: c.voices ?? 1 };
@@ -108,6 +122,10 @@ for (const c of CASES) {
   const ms = performance.now() - t0;
   const det: GtNote[] = res.notes.map((n) => ({ midi: n.midi, beats: n.beats }));
   const base = score(det, gt.notes);
+  perPage.push({ pitch: base.pitch, dur: base.dur, clear: !HARD.has(c.song) });
+  const matched = base.pairs.length;
+  err.ins += det.length - matched; err.del += gt.notes.length - matched;
+  err.sub += base.pairs.filter(([a, b]) => det[a]!.midi !== gt.notes[b]!.midi).length;
   const flagP = (n: ScanNote) => n.pitchConf < P_FLAG;
   const flagD = (n: ScanNote) => n.durConf < D_FLAG;
   const flagged = res.notes.filter((n) => flagP(n) || flagD(n)).length;
@@ -143,11 +161,25 @@ for (const c of CASES) {
   }
   dump.push({ ...c, staves: res.staves, used: res.used, notes: res.notes });
 }
-const n = CASES.length;
+const n = cases.length;
+// 95% interval of the mean over pages, by resampling pages (fixed seed, 4000 draws)
+function bootstrap(xs: number[]): [number, number] {
+  if (xs.length < 2) return [NaN, NaN];
+  let s = 12345;
+  const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const means: number[] = [];
+  for (let k = 0; k < 4000; k++) { let t = 0; for (let i = 0; i < xs.length; i++) t += xs[Math.floor(rnd() * xs.length)]!; means.push(t / xs.length); }
+  means.sort((a, b) => a - b);
+  return [means[Math.floor(0.025 * means.length)]!, means[Math.floor(0.975 * means.length)]!];
+}
+const ci = (xs: number[]) => { const [a, b] = bootstrap(xs); return `95% CI ${(100 * a).toFixed(1)}–${(100 * b).toFixed(1)}%`; };
+const clearP = perPage.filter((p) => p.clear);
 const f = (x: number) => (100 * x / n).toFixed(1) + '%';
 rows.push(`MEAN over ${n}: pitch ${f(tot.pitch)}  dur ${f(tot.dur)}  | top-suggestion: pitch ${f(tot.pitchTop)} dur ${f(tot.durTop)} | pick-from-3: pitch ${f(tot.pitchOr)} dur ${f(tot.durOr)}`);
 rows.push(`notes gt ${tot.gt} det ${tot.det}; flagged ${tot.flagged} (${(tot.flagged / n).toFixed(1)}/page); mean |bar error| ${(tot.barErr / n).toFixed(1)}; key right ${tot.key}/${n}; mean ${(tot.ms / n).toFixed(0)} ms/page`);
 rows.push(`clear photos (${easy.n}): pitch ${(100 * easy.pitch / easy.n).toFixed(1)}% dur ${(100 * easy.dur / easy.n).toFixed(1)}%; per page ${(easy.gt / easy.n).toFixed(0)} notes, ${(easy.wrongP / easy.n).toFixed(1)} pitch fixes + ${(easy.wrongD / easy.n).toFixed(1)} length fixes`);
+rows.push(`set ${set}, engine ${engine}: pitch ${ci(perPage.map((p) => p.pitch))}; clear pages (${clearP.length}) pitch ${ci(clearP.map((p) => p.pitch))} dur ${ci(clearP.map((p) => p.dur))}`);
+rows.push(`errors vs truth: ${err.sub} wrong pitch, ${err.del} missed notes, ${err.ins} extra notes (of ${tot.gt} notes)`);
 rows.push(`calibration: flagged ${cal.fl} notes, ${(100 * cal.flWrong / cal.fl).toFixed(0)}% wrong; unflagged ${cal.un} notes, ${(100 * cal.unWrong / cal.un).toFixed(0)}% wrong`);
 console.log(rows.join('\n'));
 if (outJson) writeFileSync(outJson, JSON.stringify(dump));

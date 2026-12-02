@@ -62,6 +62,33 @@ barline 0; clefG 7,652; timeSig2 241; timeSig3 790; timeSig4 3,296; timeSig6 214
 Note types in test: eighth 4,134 (+449 dotted); sixteenth 4,607 (+96 dotted); quarter 976 (+416 dotted);
 half 254 (+54 dotted); whole 2; thirty-second 104.
 
+## Evaluation sets and their limits
+
+- **Dev set:** the 19 family photos spike 1 was built on (14 clear). Reused during development, so it is no
+  longer clean. At 14 clear pages a mean has a wide interval: spike 1's 74.5% clear-page pitch is 63.8–84.2%
+  (95%, page bootstrap).
+- **Test set (frozen 2026-12-02, before any scanner output on it):** 5 photos never used in development,
+  4 songs: Genom eld och vatten ×2, Svärdsdans, Premiärlåten (top of 2 staves, blurred), Ettan (top of 2,
+  pencil marks). Excluded: one photo showing only part of Svärdsdans. ⚠️ Only Genom eld och vatten's
+  transcription was checked by a person (by listening); the other three were read from the sheets by
+  Claude. Cases and truth live in `~/flute-hero-private/testset/` (copyrighted, not in the repo).
+- **CPMS:** one book of sight-singing exercises, dense in sixteenths, no lyrics, chords or pencil. A sanity
+  check against Liu et al., not the decision. ⚠️ Leak: the staff-spacing method was chosen by checking
+  per-page agreement on 20 of the 60 page photos that the CPMS test lines are cut from. Nothing was fitted
+  to accuracy, but the CPMS numbers carry this caveat. CPMS ships 663 training items (one unlabelled);
+  Liu et al. report 910 training lines; the difference is not explained by the repository.
+
+## Independent review (2026-12-02, Fable)
+
+Verdict: sound and defensible for the constraints, but the field has moved to per-staff image-to-sequence
+models since about 2022. The survey's case against them rests on a CRNN trained on clean renders; with
+real lines the same CRNN reached 95.1% pitch against the pipeline's 97.1% (Liu et al. 2023). Suggested a
+parallel arm: a small sequence model on the same strips, scored on the same tables (owner agreed). Risks
+it named: narrow synthetic data (one font, no ties/repeats/triplets), note types trained only on synthetic
+crops, int8 hurting staff geometry, one global key and a 4/4 fallback for bar repair, CPMS unlike the family
+sheets. Process: a frozen test set (done), insertions/deletions reported separately (done), intervals
+(done), results per condition (lyrics, pencil, multi-voice).
+
 ## Models (so far)
 
 | model | size fp32 | sha256 (fp32) | size int8 | quality |
