@@ -90,12 +90,19 @@ test('song list at 390 x 844: six rows visible, share left of the goal star, no 
   const rowBox = (await row.boundingBox())!;
   expect(rowBox.height, `row height ${rowBox.height}`).toBeLessThan(110);
   expect(title.width).toBeGreaterThan(150);
-  const ys = await Promise.all(['settings', 'new-song', 'home-scan', 'record'].map(async (id) => {
+  // Settings sits on the title line at the right; New, Scan and Record share one row from the left (parent, 2026-12-02).
+  const brand = (await page.locator('.brand').boundingBox())!;
+  const gear = (await page.getByTestId('settings').boundingBox())!;
+  expect(Math.abs(gear.y + gear.height / 2 - (brand.y + brand.height / 2)), 'settings on the title line').toBeLessThan(12);
+  expect(gear.x + gear.width, 'settings at the right').toBeGreaterThan(390 - 40);
+  const ys = await Promise.all(['new-song', 'home-scan', 'record'].map(async (id) => {
     const l = page.getByTestId(id);
     return (await l.count()) ? (await l.boundingBox())!.y : null;
   }));
   const present = ys.filter((y): y is number => y !== null);
-  expect(Math.max(...present) - Math.min(...present), 'top bar on one line').toBeLessThan(8);
+  expect(Math.max(...present) - Math.min(...present), 'actions on one line').toBeLessThan(8);
+  const first = (await page.getByTestId('new-song').boundingBox())!;
+  expect(first.x, 'actions start at the left').toBeLessThan(brand.x + 4);
 });
 
 test('Tuner and Mic check are rows in Settings, Quick drill is a song-shaped row', async ({ page }) => {

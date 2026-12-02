@@ -44,7 +44,7 @@ for (const [file, mime, id, via] of FIXTURES) {
 
 test('home: Scan sits between New and Record and opens the scan-only sheet', async ({ page }) => {
   await page.goto('/#/');
-  const ids = await page.locator('.list-head .head-actions [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const ids = await page.locator('.head-actions [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
   expect(ids.filter((i) => ['new-song', 'home-scan', 'record'].includes(i!))).toEqual(['new-song', 'home-scan', 'record']);
   await page.getByTestId('home-scan').click();
   await expect(page).toHaveURL(/#\/scan$/);

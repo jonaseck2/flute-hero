@@ -78,7 +78,8 @@ button { font: inherit; color: inherit; }
 .strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .strip i { display: block; width: 5px; border-radius: 3px; }
 .song-sub { display: flex; align-items: center; gap: 12px; }
-.song-sub .strip { transform: scale(.7); transform-origin: left center; }
+.song-sub .strip { margin-left: 4px; }
+.song-sub .strip i { width: 6px; }
 .stars-gap { width: 48px; }
 .list-foot { margin-top: 32px; font-size: 15px; color: var(--muted); }
 
@@ -300,7 +301,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end > .btn { margin-top: 12px; width: min(100%, 360px); }
 
 /* ---- weekly goal, settings sheet, mastery */
-.head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.head-actions { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 .icon-btn {
   width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface);
   color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -622,11 +623,10 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .song-row > .song { flex: 1 1 0; }
 .song-row > .share-btn, .song-row > .pin-btn { flex: 0 0 auto; width: 44px; height: 48px; }
 .song-row > .song .song-name { overflow-wrap: normal; }
+/* Title, meta line (metre, notes, note strip, stars) in one column: the title gets the whole width up to the icons. */
+.song-row > .song { grid-template-columns: 1fr; }
 @media (max-width: 399px) {
   .song-row { justify-content: flex-start; }
   .song-row > .song { flex-basis: 0; }
 }
-/* Phones: a smaller title, so it stays on one line next to the edit, share and goal icons. */
-@media (max-width: 480px) {
-  .song-row .song-name { font-size: 19px; }
-}
+
