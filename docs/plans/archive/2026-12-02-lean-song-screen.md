@@ -1,6 +1,6 @@
 # Lean song screen and song list — implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** On a phone the song screen opens with the lanes and Start visible without scrolling, rare controls sit in
 one options sheet, the recorder is an app setting only, and the song list shows one row per song.
@@ -60,17 +60,31 @@ open(): void; close(): void }` — a bottom sheet with a close button (`options-
 **Files:** Modify `src/ui/songList.ts`, `src/ui/style.css`, `e2e/lean-layout.spec.ts` (list half), e2e specs that use
 `share-*` or `phrases-*` on the list.
 
-- [ ] e2e first: at 390 × 844 at least 6 song rows are visible; no `phrases-*` in the list; each row's `share-*`
+- [x] e2e first: at 390 × 844 at least 6 song rows are visible; no `phrases-*` in the list; each row's `share-*`
   button sits on the same line as the goal star, directly left of it; top bar buttons on one row at 390 px. See red.
-- [ ] One row per song; the share icon stays in the row, inline directly left of the goal star (parent, 2026-12-02);
+- [x] One row per song; the share icon stays in the row, inline directly left of the goal star (parent, 2026-12-02);
   the phrases link leaves the row (it is in the sheet); one-line top bar.
-- [ ] Parent, 2026-12-02: Tuner and "Mic check" move to the Settings sheet as two link rows (testids `tuner-link`
+- [x] Parent, 2026-12-02: Tuner and "Mic check" move to the Settings sheet as two link rows (testids `tuner-link`
   and `mic-test-link`, same targets as today); the list footer and the top-bar Tuner button go. Quick drill becomes
   the first row of the song list, shaped like a song row (title "Quick drill", subtitle the drill's target, e.g. the
   weak note or song, testid `quick-drill` kept), not a top-bar button.
-- [ ] Update specs; tsc, vitest, build, touched specs. Commit.
+- [x] Update specs; tsc, vitest, build, touched specs. Commit.
 
 ### Task 3: Docs and close-out
 
-- [ ] README screenshots/text for the song screen; `design-decisions` SKILL.md entry (sheet rule: frequent controls
+- [x] README screenshots/text for the song screen; `design-decisions` SKILL.md entry (sheet rule: frequent controls
   visible, rare in the sheet; recorder is app-wide). Full gate. Close-out.
+
+## Close-out evidence (2026-12-02)
+
+`E2E_PORT=4177 npm run gate` on feat/lean-ui: exit 0. Vitest `Test Files 114 passed | 2 skipped (116)`,
+`Tests 1610 passed | 5 skipped (1615)`. Playwright `94 passed (3.2m)`.
+
+`e2e/lean-layout.spec.ts`: at 390 x 844 Start and the lanes are on screen without scrolling; 9 song rows in the first
+viewport; at 360 px the three stars' right edges agree within 1 px (failed at 240-314 px on the earlier CSS); share icon
+top right of the song screen, left of the options button.
+
+Parent's additions during the build: Tuner and Mic check into Settings; Quick drill as a dynamic song row; share icon
+moved from the list to the song screen's top bar; settings wheel right of the title, actions (Create, Scan, Record)
+left; three outline stars right-aligned; meta text on the note bars' baseline; rounded, detailed fingering chart.
+Open human check: Quick drill row look on a phone with run stats (tracker).
