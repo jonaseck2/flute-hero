@@ -8,6 +8,7 @@ export default defineConfig({
         main: 'index.html',
         'pitch-test': 'pitch-test.html',
         'poly-test': 'poly-test.html',
+        'scan-timing': 'scan-timing.html',
       },
     },
   },
