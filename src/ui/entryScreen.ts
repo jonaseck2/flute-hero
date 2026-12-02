@@ -21,7 +21,7 @@ export function renderEntryScreen(root: HTMLElement, store: Store, edit?: Song):
   const id = edit?.id ?? crypto.randomUUID();
   // Origin and key of an imported song survive corrections in the editor.
   let imported: Pick<Song, 'origin' | 'keySig'> | null =
-    edit?.origin === 'midi' || edit?.origin === 'musicxml' ? { origin: edit.origin, keySig: edit.keySig } : null;
+    edit?.origin === 'midi' || edit?.origin === 'musicxml' || edit?.origin === 'scan' ? { origin: edit.origin, keySig: edit.keySig } : null;
 
   const title = el('input', { type: 'text', id: 'entry-title', testid: 'entry-title', value: edit?.title ?? en.untitled, maxlength: 60 });
   const bpm = el('input', { type: 'number', id: 'entry-bpm', testid: 'entry-bpm', min: BPM_MIN, max: BPM_MAX, step: 1, value: Math.round(edit?.bpm ?? 100), inputmode: 'numeric' });

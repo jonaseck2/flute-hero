@@ -2,8 +2,8 @@
 export type Note = { midi: number; beat: number; beats: number; slur?: boolean };
 export type TimeSig = [2 | 3 | 4 | 6, 4 | 8];
 /** keySig counts sharps when positive and flats when negative. */
-export type SongOrigin = 'mic' | 'editor' | 'midi' | 'musicxml';
-export const SONG_ORIGINS: SongOrigin[] = ['mic', 'editor', 'midi', 'musicxml'];
+export type SongOrigin = 'mic' | 'editor' | 'midi' | 'musicxml' | 'scan';
+export const SONG_ORIGINS: SongOrigin[] = ['mic', 'editor', 'midi', 'musicxml', 'scan'];
 export type Song = {
   id: string;
   title: string;

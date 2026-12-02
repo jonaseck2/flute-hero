@@ -35,9 +35,10 @@ export function tokenBeats(tok: string): number {
   return NOTE_TYPE_BEATS[NOTE_TYPES.indexOf(typ as (typeof NOTE_TYPES)[number])]! * (tok.endsWith('.') ? 1.5 : 1);
 }
 
-export async function scanSheetSeq(full: Gray, models: SeqModels, opts: ScanOptions = {}): Promise<ScanResult> {
+export async function scanSheetSeq(full: Gray, models: SeqModels, opts: ScanOptions = {}): Promise<ScanResult & { tokens: { staff: number; tok: string }[] }> {
   const { img, toImage, staffDets, used, staves } = await findStaves(full, models.staff, opts);
   const notes: ScanNote[] = [];
+  const tokens: { staff: number; tok: string }[] = [];
   let barlines = 0;
   for (const si of used) {
     const d = staffDets[si]!;
@@ -51,6 +52,7 @@ export async function scanSheetSeq(full: Gray, models: SeqModels, opts: ScanOpti
     const logp = await models.seq.run('strip', x, [1, 1, STRIP_H, w]);
     const yMid = (d.y0 + d.y1) / 2;
     for (const { tok, step, p } of greedyCtc(logp, Math.floor(strip.w / 4))) {
+      tokens.push({ staff: si, tok });
       if (tok === 'bar') { barlines++; continue; }
       if (!tok.startsWith('n')) continue;
       const midi = Number(tok.slice(1, tok.indexOf('_')));
@@ -59,5 +61,5 @@ export async function scanSheetSeq(full: Gray, models: SeqModels, opts: ScanOpti
       notes.push({ midi, beats: tokenBeats(tok), staff: si, x: ix, y: iy, pitchConf: p, durConf: p, pitchAlts: [], durAlts: [] });
     }
   }
-  return { notes, staves, used, barlines, keySig: 0 };
+  return { notes, staves, used, barlines, keySig: 0, tokens };
 }
