@@ -8,13 +8,13 @@ done.
 
 _Actively building. Link the active plan._
 
+- [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Building on `feat/pwa-tuner` (2026-12-02). Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - [Sheet scan, second spike](plans/2026-12-01-sheet-scan-detector.md) — detector pipeline after Liu et al. 2023, trained on the RTX 4070 machine in a separate session. Bar: 90 % pitch on the clear family photos. Spec [here](plans/2026-12-01-sheet-scan-detector-design.md), survey in docs/research/2026-12-01-sheet-scan-survey.md.
 
 ## Next
 
 _Decided, not started. A spec may exist; the plan doesn't yet._
 
-- [Installable app and tuner](plans/2026-12-01-pwa-tuner.md) — offline PWA, update toast, tuner screen. Spec [here](plans/2026-12-01-pwa-tuner-design.md).
 - Poly-test takes (tooling live at /flute-hero/poly-test.html; runbook docs/runbooks/poly-test.md).
 
 ## Later
