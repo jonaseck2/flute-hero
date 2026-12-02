@@ -18,6 +18,7 @@ const SP = STRIP_SPACING;           // all symbol geometry is in strip pixels, l
 const POS_MIN = -6, POS_MAX = 16;   // heads further off the staff belong to a neighbouring staff
 const REST_BEATS: Record<string, number> = { restWhole: 4, restHalf: 2, restQuarter: 1, rest8th: 0.5, rest16th: 0.25 };
 const HEAD = new Set(['noteheadBlack', 'noteheadHalf', 'noteheadWhole']);
+const KEY_FIRST_GAP = 5;            // spacings from the clef centre to the first key accidental, at most
 
 export type DetectorDebug = { skewDeg: number; staves: Det[]; symbols: { staff: number; dets: Det[] }[] };
 
@@ -55,21 +56,39 @@ function softmax(v: Float32Array | number[]): number[] {
   return e.map((x) => x / s);
 }
 
-/** Leading run of accidentals right after the clef (gaps under 2.2 spacings): the key signature. */
-function keyZone(syms: Sym[]): { key: number; members: Set<Sym> } {
+/**
+ * Leading run of accidentals right after the clef: the key signature. The first may sit up to 5 spacings after
+ * the clef's centre (printed sheets: 3.0..3.7; the first rule, 3.4, dropped it on 13 of 19 dev photos), later
+ * ones within 2.2 spacings of the previous one. Without a clef, from the strip's start.
+ */
+export function keyZone(syms: Sym[]): { key: number; members: Set<Sym> } {
   const clef = syms.filter((s) => s.name === 'clefG').sort((a, b) => a.x - b.x)[0];
-  let edge = clef ? clef.x + 1.2 * SP : 0;
+  let edge = clef ? clef.x : 0;
+  let gap = KEY_FIRST_GAP;
   const members = new Set<Sym>();
   const accs = syms.filter((s) => (s.name === 'accidentalSharp' || s.name === 'accidentalFlat') && s.x > (clef?.x ?? -1)).sort((a, b) => a.x - b.x);
   const firstHead = Math.min(...syms.filter((s) => HEAD.has(s.name)).map((s) => s.x));
   for (const a of accs) {
-    if (a.x - edge > 2.2 * SP || a.x >= firstHead - 0.8 * SP) break;
+    if (a.x - edge > gap * SP || a.x >= firstHead - 0.8 * SP) break;
+    gap = 2.2;
     members.add(a);
     edge = a.x;
   }
   const sharps = [...members].filter((s) => s.name === 'accidentalSharp').length;
   const flats = members.size - sharps;
   return { key: sharps >= flats ? sharps : -flats, members };
+}
+
+/**
+ * One key for the song: the key most staves read; a tie goes to the key with more accidentals (a key
+ * accidental is missed or cropped more often than one is invented between clef and first note).
+ */
+export function voteKey(keys: number[]): number {
+  const n = new Map<number, number>();
+  for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
+  let best = 0, bestN = 0;
+  for (const [k, c] of n) if (c > bestN || (c === bestN && Math.abs(k) > Math.abs(best))) { best = k; bestN = c; }
+  return best;
 }
 
 function timeSigOf(syms: Sym[]): [number, number] | undefined {
@@ -127,6 +146,8 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
   let barlines = 0, keySig = 0;
   let timeSig: [number, number] | undefined;
 
+  // pass 1: symbols on every staff, so the key can be voted before any pitch is read
+  const read: { si: number; box: Box; strip: Gray; tf: ReturnType<typeof staffStrip>['tf']; dets: Det[]; syms: Sym[]; kz: ReturnType<typeof keyZone> }[] = [];
   for (const si of used) {
     const d = staffDets[si]!;
     const box: Box = [d.x0, d.y0, d.x1, d.y1];
@@ -142,12 +163,15 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
     }
     const dets = mergeTiles(raw);
     if (debug) debug.symbols.push({ staff: si, dets });
+    const syms: Sym[] = dets.map((q) => ({ name: SYMBOL_CLASSES[q.cls]!, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }));
+    read.push({ si, box, strip, tf, dets, syms, kz: keyZone(syms) });
+  }
+  keySig = voteKey(read.map((r) => r.kz.key));
+
+  for (const { si, box, strip, tf, dets, syms, kz } of read) {
     const [u0, v0] = toStrip(tf, box[0], box[1]);
     const [u1, v1] = toStrip(tf, box[2], box[3]);
     const lines: LineModel = staffLines(strip, [u0, v0, u1, v1], SP);
-    const syms: Sym[] = dets.map((q) => ({ name: SYMBOL_CLASSES[q.cls]!, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }));
-    const kz = keyZone(syms);
-    if (si === used[0]) keySig = kz.key;
     timeSig ??= timeSigOf(syms);
     const barXs = syms.filter((s) => s.name === 'barline').map((s) => s.x).sort((a, b) => a - b);
     barlines += barXs.length;
@@ -193,7 +217,7 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
       const h = heads[e.note]!;
       const p = probs[e.note]!;
       const exact = (lines.bottomAt(h.x) - h.y) / (lines.spacingAt(h.x) / 2);
-      const midi = midiOf(h.pos, kz.key, alts[e.note]);
+      const midi = midiOf(h.pos, keySig, alts[e.note]);
       const [px, py] = fromStrip(tf, h.x, h.y);
       const [ix, iy] = toImage(px, py);
       const order = p.map((v, k) => [v, k] as const).sort((a, b) => b[0] - a[0]);
@@ -201,7 +225,7 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
         midi, beats: repaired[j]!, staff: si, x: ix, y: iy,
         pitchConf: Math.max(0, 1 - 2 * Math.abs(exact - h.pos)),
         durConf: order[0]![0],
-        pitchAlts: [midiOf(h.pos + (exact > h.pos ? 1 : -1), kz.key, undefined), midiOf(h.pos + (exact > h.pos ? -1 : 1), kz.key, undefined)],
+        pitchAlts: [midiOf(h.pos + (exact > h.pos ? 1 : -1), keySig, undefined), midiOf(h.pos + (exact > h.pos ? -1 : 1), keySig, undefined)],
         durAlts: order.slice(1, 3).map(([, k]) => NOTE_TYPE_BEATS[k]! * (dotted[e.note] ? 1.5 : 1)),
       });
     });
