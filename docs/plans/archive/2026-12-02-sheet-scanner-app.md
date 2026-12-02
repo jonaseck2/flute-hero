@@ -63,5 +63,11 @@
 
 ### Task 6: Deliver
 
-- [ ] Merge to `main`, push, watch the gate and deploy runs go green, check `https://jonaseck2.github.io/flute-hero/models/seq.onnx` answers 200.
-- [ ] Skills: `sheet-scan` (in-app path, fetch script), `design-decisions` (scanner shipped, choices). Tracker rows 64–65 point at the live app. Close out.
+- [x] Merge to `main`, push, watch the gate and deploy runs go green, check `https://jonaseck2.github.io/flute-hero/models/seq.onnx` answers 200.
+  - Merge 37f01de: deploy green; gate red only on two `tests/loop/` 5 s timeouts that kept `main` red since 2026-12-01
+    (a4b8398 onwards). Fixed by `testTimeout: 30_000` (a4d3d6f). Gate run 46964601980 on a4d3d6f: **exit 0** —
+    unit 102 files passed, 2 skipped (1541 tests passed, 5 skipped); e2e 76 passed, 1 skipped;
+    `SCAN-E2E scan-blinka.png pitch 100.0% length 100.0% notes 42/42 lines 3 timeSig 4/4`,
+    `SCAN-E2E scan-joy-photo.jpg pitch 100.0% length 100.0% notes 57/57 lines 4 timeSig 2/4`; budget `OK: 5729 <= 6000`.
+  - Live: `seq.onnx 200 17546853`, `staff.onnx 200 35850528` (byte-exact release sizes).
+- [x] Skills: `sheet-scan` (in-app path, fetch script), `design-decisions` (scanner shipped, choices). Tracker rows 64–65 point at the live app (revision 58; row 47 Done). Close out.

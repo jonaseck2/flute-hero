@@ -175,7 +175,7 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
 - **WSL from Git Bash:** `wsl -d Ubuntu -- bash -lc '...$VAR...'` gets `$VAR` expanded by Git Bash first
   (syntax errors, empty paths). Write a script to the scratchpad and run `wsl -d Ubuntu -- bash /mnt/c/...`.
 
-## In the app (plan `docs/plans/2026-12-02-sheet-scanner-app.md`)
+## In the app (plan `docs/plans/archive/2026-12-02-sheet-scanner-app.md`)
 
 - Path: `importSheet.ts` photo field → `import('../scan2/runtime')` (`scanPhoto`: `onnxruntime-web/wasm`, one thread,
   `./models/{staff,seq}.onnx`, photo long side ≤ 4032, cv2 luma) → `scanSheetSeq(...).tokens` → `scan2/toSong.ts`
