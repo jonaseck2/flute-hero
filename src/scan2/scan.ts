@@ -115,18 +115,29 @@ export function stripFor(img: Gray, box: Box, spacing: number): { strip: Gray; t
 /**
  * Staves never overlap vertically, so overlapping staff boxes are one staff split in two (seen on a wide
  * one-staff page: two boxes at 0.47 and 0.42 over one staff, every note read twice). Merge them into their
- * union, keeping the higher score. Returns boxes top to bottom.
+ * union, keeping the higher score. Two boxes side by side on one staff line (most of their height shared, a gap
+ * under one box height) are also one staff: on a whole photo (103c32be) one staff came as 439-1756 and 1762-2274,
+ * and the right half was read first. Side-by-side boxes further apart stay apart (two columns), read left to right.
+ * Returns boxes in reading order: rows top to bottom, a row left to right.
  */
+const vShare = (a: Det, b: Det): number => (Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)) / Math.min(a.y1 - a.y0, b.y1 - b.y0);
+const union = (a: Det, b: Det): Det => ({ ...a, x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), score: Math.max(a.score, b.score) });
 export function mergeStaves(dets: Det[]): Det[] {
   const out: Det[] = [];
   for (const d of [...dets].sort((a, b) => a.y0 - b.y0)) {
     const last = out[out.length - 1];
     const xOverlap = last ? Math.min(last.x1, d.x1) - Math.max(last.x0, d.x0) : 0;
-    if (last && d.y0 < last.y1 && xOverlap > 0.5 * Math.min(last.x1 - last.x0, d.x1 - d.x0)) {
-      out[out.length - 1] = { ...last, x0: Math.min(last.x0, d.x0), y0: last.y0, x1: Math.max(last.x1, d.x1), y1: Math.max(last.y1, d.y1), score: Math.max(last.score, d.score) };
-    } else out.push(d);
+    if (last && d.y0 < last.y1 && xOverlap > 0.5 * Math.min(last.x1 - last.x0, d.x1 - d.x0)) out[out.length - 1] = union(last, d);
+    else out.push(d);
   }
-  return out;
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) {
+      const a = out[i]!, b = out[j]!;
+      const gap = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
+      if (vShare(a, b) > 0.5 && gap < Math.min(a.y1 - a.y0, b.y1 - b.y0)) { out[i] = union(a, b); out.splice(j, 1); j = i; }
+    }
+  }
+  return out.sort((a, b) => (vShare(a, b) > 0.5 ? a.x0 - b.x0 : a.y0 - b.y0));
 }
 
 /**
@@ -140,8 +151,9 @@ export async function findStaves(full: Gray, staff: Session, opts: ScanOptions =
   const { img, top, left } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
   const back = invert(M);
   const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x - left, y - top); return [a + ox, b + oy]; };
-  const lb = letterbox(img, STAFF_IN, STAFF_IN);
-  const sOut = await staff.run('images', lb.data, [1, 3, STAFF_IN, STAFF_IN]);
+  const side = opts.staffIn ?? STAFF_IN;
+  const lb = letterbox(img, side, side);
+  const sOut = await staff.run('images', lb.data, [1, 3, side, side]);
   const staffDets = mergeStaves(decode(sOut, sOut.length / 6, 1, lb.r, STAFF_CONF, NMS_IOU));
   const n = Math.max(1, opts.voicesPerSystem ?? 1);
   const used = staffDets.map((_, i) => i).filter((i) => i % n === 0);
