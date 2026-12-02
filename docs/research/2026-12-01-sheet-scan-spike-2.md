@@ -62,6 +62,17 @@ barline 0; clefG 7,652; timeSig2 241; timeSig3 790; timeSig4 3,296; timeSig6 214
 Note types in test: eighth 4,134 (+449 dotted); sixteenth 4,607 (+96 dotted); quarter 976 (+416 dotted);
 half 254 (+54 dotted); whole 2; thirty-second 104.
 
+## Models (so far)
+
+| model | size fp32 | sha256 (fp32) | size int8 | quality |
+|---|---|---|---|---|
+| staff (YOLOX-S, 640×640) | 35.85 MB | `905f7d8ca066c78e8155d041a5addd92546fc410d4abf218b24252c7fde2e3d1` | 9.33 MB | val AP@0.5 0.980; ONNX = PyTorch boxes (0.000 px) |
+| note type (CNN, 64×48) | 1.87 MB | `feb3e7e61bc547e137ca1df0096d4fcf7d61e7d2237d1b6bb780a005abc078ca` | 0.48 MB | synthetic val 99.53% (10,636 crops); half→quarter 1 of 812; ONNX argmax parity 100/100 |
+
+Int8 (dynamic, weights only) on the staff detector, 60 val pages: same staff count everywhere, but the
+vertical centre error grows from 0.4% of staff height (median; p95 2.0%) to 2.3% (p95 15.2%), and the
+horizontal ends move by a median 28 px on 640 px pages. End-to-end effect: see the CPMS table.
+
 ## Deviations from the plan, with the reason
 
 1. **DeepScoresV2 has a `staff` class** (one box per staff). The plan expected to build staff boxes from
