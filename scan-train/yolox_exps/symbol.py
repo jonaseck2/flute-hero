@@ -2,7 +2,13 @@
 import os
 import sys
 
+import yolox.layers
+from pycocotools.cocoeval import COCOeval as _COCOeval
 from yolox.exp import Exp as BaseExp
+
+# No C++ compiler (and no sudo) on this machine: the fast JIT COCOeval cannot build and raises RuntimeError,
+# which YOLOX does not catch. Use the pure-Python evaluator.
+yolox.layers.COCOeval_opt = _COCOeval
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from classes import SYMBOL_CLASSES  # noqa: E402

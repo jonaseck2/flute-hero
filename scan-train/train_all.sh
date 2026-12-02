@@ -18,9 +18,13 @@ yolox_train() {  # name batch
   cd ~/tools/YOLOX
   if [ -f "$ck" ]; then
     echo "=== resume $name from $ck"
-    $V tools/train.py -f "$exp" -d 1 -b "$bs" --fp16 -o --resume -c "$ck" >> "$P/logs/$name-train.log" 2>&1
+    [ -f "$P/logs/$name-train.log" ] && mv "$P/logs/$name-train.log" "$P/logs/$name-train.$(date +%s).log"
+    $V tools/train.py -f "$exp" -d 1 -b "$bs" --fp16 -o --resume -c "$ck" > "$P/logs/$name-train.log" 2>&1
   else
     $V tools/train.py -f "$exp" -d 1 -b "$bs" --fp16 -o -c "$M/pretrained/yolox_s.pth" > "$P/logs/$name-train.log" 2>&1
+  fi
+  if grep -q "Exception in training" "$P/logs/$name-train.log" || [ ! -f "$OUT/$name/best_ckpt.pth" ]; then
+    echo "=== $name training failed (see $P/logs/$name-train.log)"; return 1
   fi
   grep -E "Average Precision  \(AP\) @\[ IoU=0.50 " "$P/logs/$name-train.log" | tail -1 || true
 }
