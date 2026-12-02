@@ -610,6 +610,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 
 /* ---- lean song screen: the options button beside the title, the recorder chip, rows inside the sheet */
 .song-options { flex: none; font-size: 26px; line-height: 1; }
+.topbar > .share-btn { flex: none; width: 44px; height: 44px; }
 .song-options:disabled { opacity: 0.4; }
 .recorder-chip {
   display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: 999px; font-size: 14px; font-weight: 650;

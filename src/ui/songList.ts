@@ -5,7 +5,6 @@ import { el, backLink } from './dom';
 import { laneHue } from './lanes';
 import { playHref, entryHref, drillHref } from './router';
 import { starRow } from './stars';
-import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
 import { weekProgress } from '../game/progress';
 import { bestMastery, weekRingView } from './listModel';
@@ -32,14 +31,6 @@ export function noteStrip(song: Song): HTMLElement {
     strip.append(tick);
   }
   return strip;
-}
-
-function shareBtn(song: Song): HTMLElement {
-  const b = el('button', { type: 'button', class: 'share-btn', testid: `share-${song.id}`, 'aria-label': en.shareLabel(song.title) });
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  b.addEventListener('click', () => void shareSong(song));
-  return b;
 }
 
 /** Edit for a saved song: an icon the size of share, so the row stays one line and the title keeps its room. */
@@ -152,7 +143,6 @@ function row(song: Song, store: Store, root: HTMLElement, editable = false): HTM
       ),
     ),
     editable && editBtn(song),
-    shareBtn(song),
     goalsOn && pinBtn(song, store, root),
   );
 }

@@ -8,6 +8,15 @@ import { noteStrip } from './songList';
 import { foldIntoStoreRange } from '../song/instruments';
 import { isValidSong } from '../song/validate';
 
+/** The share icon: an arrow out of a tray. Opens the system share sheet with the song's link. */
+export function shareIconButton(song: Song, testid: string): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'share-btn', testid, 'aria-label': en.shareLabel(song.title) });
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  b.addEventListener('click', () => void shareSong(song));
+  return b;
+}
+
 export function shareUrl(song: Song): string {
   return location.origin + location.pathname + '#song=' + encodeSong(song);
 }

@@ -69,7 +69,7 @@ test('Take turns chosen in the sheet hides the mode row, Solo brings it back', a
 });
 
 // Song list on a phone: one row per song, top bar on one line, Tuner and Mic check in Settings.
-test('song list at 390 x 844: six rows visible, share left of the goal star, no phrases link', async ({ page }) => {
+test('song list at 390 x 844: six rows visible, no share icon, no phrases link', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/');
   await expect(page.getByTestId(`song-${fixture.id}`)).toBeVisible();
@@ -81,11 +81,9 @@ test('song list at 390 x 844: six rows visible, share left of the goal star, no 
     if (b && b.y + b.height <= 844) visible++;
   }
   expect(visible, `rows fully visible: ${visible}`).toBeGreaterThanOrEqual(6);
-  const row = page.locator('li.song-row', { has: page.getByTestId(`share-${fixture.id}`) });
-  const share = (await row.getByTestId(`share-${fixture.id}`).boundingBox())!;
-  const pin = (await row.getByTestId(`goal-pin-${fixture.id}`).boundingBox())!;
-  expect(Math.abs(share.y - pin.y), 'share and star on one line').toBeLessThan(6);
-  expect(share.x + share.width, 'share left of the star').toBeLessThanOrEqual(pin.x + 1);
+  // Share moved to the song screen's top bar (parent, 2026-12-02): no share icon in the list.
+  await expect(page.locator('[data-testid^="share-"]')).toHaveCount(0);
+  const row = page.locator('li.song-row', { has: page.getByTestId(`song-${fixture.id}`) });
   const title = (await row.locator('.song').boundingBox())!;
   const rowBox = (await row.boundingBox())!;
   expect(rowBox.height, `row height ${rowBox.height}`).toBeLessThan(110);
@@ -125,4 +123,14 @@ test('song list at 360 px: the three stars line up in one column on every row', 
   await expect(page.locator('.song-sub .stars').first()).toBeVisible();
   const rights = await page.locator('.song-sub .stars').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
   expect(Math.max(...rights) - Math.min(...rights), `star right edges ${[...new Set(rights)].join(',')}`).toBeLessThanOrEqual(1);
+});
+
+test('song screen: share icon top right, left of the options button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/#/play/${fixture.id}`);
+  const share = (await page.getByTestId('song-share-top').boundingBox())!;
+  const opts = (await page.getByTestId('song-options').boundingBox())!;
+  expect(Math.abs(share.y + share.height / 2 - (opts.y + opts.height / 2)), 'same line').toBeLessThan(6);
+  expect(share.x + share.width, 'left of the options button').toBeLessThanOrEqual(opts.x + 1);
+  expect(opts.x + opts.width, 'at the right edge').toBeGreaterThan(390 - 32);
 });

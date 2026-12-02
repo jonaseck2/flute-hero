@@ -37,7 +37,7 @@ import { renderLadderScreen } from './harmonyLadder';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
 import { optionsSheet } from './optionsSheet';
-import { shareSong } from './shareImport';
+import { shareSong, shareIconButton } from './shareImport';
 import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
@@ -336,6 +336,8 @@ export function renderPlayScreen(
       el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), recorderChip, best,
         easy && el('p', { class: 'transposed', testid: 'easy-version', title: en.easyVersionInfo(easy.folded), text: en.easyVersionChip })),
       hud,
+      // Share sits top right, left of the options button (parent, 2026-12-02). Also in the sheet.
+      !drill && !loop && shareIconButton(storedSong, 'song-share-top'),
       optsBtn,
     ),
     setup,
