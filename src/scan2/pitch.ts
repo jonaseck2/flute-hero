@@ -12,6 +12,8 @@ export interface LineModel {
   spacingAt(x: number): number;
 }
 
+const BAND_SPACINGS = 6, MAX_BANDS = 48, MIN_PIECEWISE = 4;
+
 /** A detected symbol reduced to what pitch needs: class name and centre. */
 export type Sym = { name: string; x: number; y: number };
 
@@ -26,15 +28,36 @@ function linFit(xs: number[], ys: number[]): { a: number; b: number } {
   return { a: my - b * mx, b };
 }
 
+/** Piecewise-linear through (xs, ys), constant beyond the ends. xs ascending. */
+function interp(xs: number[], ys: number[]): (x: number) => number {
+  return (x) => {
+    if (x <= xs[0]!) return ys[0]!;
+    const n = xs.length;
+    if (x >= xs[n - 1]!) return ys[n - 1]!;
+    let i = 1;
+    while (xs[i]! < x) i++;
+    const f = (x - xs[i - 1]!) / (xs[i]! - xs[i - 1]!);
+    return ys[i - 1]! * (1 - f) + ys[i]! * f;
+  };
+}
+
+const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
+
 /**
- * Find the five staff lines inside a staff box: per column band, the equally spaced comb of five rows with the
- * most ink; then fit bottom line and spacing as linear functions of x (a staff may tilt a little after deskew).
+ * Find the five staff lines inside a staff box: per column band (about 6 spacings wide), the equally spaced comb
+ * of five rows with the most ink. Bands that disagree with their neighbours (a comb locked onto beams) are
+ * dropped; bottom line and spacing then follow the bands piecewise-linearly, so a staff that still tilts or bends
+ * after deskew (perspective, page curl) is followed. A straight fit was off by up to 7 semitones along a staff
+ * on pages rotated 8 deg with perspective.
+ * spacing: the known line spacing (strips are resampled to 12 px); without it, box height / 4, which is too
+ * large when a tilted staff makes its box tall.
  */
-export function staffLines(img: Gray, box: Box): LineModel {
+export function staffLines(img: Gray, box: Box, spacing?: number): LineModel {
   const [bx0, by0, bx1, by1] = box;
-  const d0 = Math.max(2, (by1 - by0) / 4);
+  const d0 = spacing ?? Math.max(2, (by1 - by0) / 4);
+  const [dLo, dHi] = spacing ? [0.8, 1.2] : [0.6, 1.4];
   const width = bx1 - bx0;
-  const nb = Math.max(1, Math.min(8, Math.floor(width / (8 * d0))));
+  const nb = Math.max(1, Math.min(MAX_BANDS, Math.floor(width / (BAND_SPACINGS * d0))));
   const r0 = Math.max(0, Math.floor(by0 - 2 * d0));
   const r1 = Math.min(img.h, Math.ceil(by1 + 2 * d0));
   const bandX: number[] = [];
@@ -58,7 +81,7 @@ export function staffLines(img: Gray, box: Box): LineModel {
       return prof[i]! * (1 - f) + prof[i + 1]! * f;
     };
     let best = -1, bb = 0, bd = d0;
-    for (let d = 0.6 * d0; d <= 1.4 * d0 + 1e-9; d += 0.04 * d0) {
+    for (let d = dLo * d0; d <= dHi * d0 + 1e-9; d += 0.04 * d0) {
       for (let b = r0; b <= r1; b += 0.25) {
         let sc = 0;
         for (let j = 0; j < 5; j++) sc += at(b + j * d);
@@ -70,6 +93,15 @@ export function staffLines(img: Gray, box: Box): LineModel {
     bandD.push(bd);
   }
   if (bandX.length === 0) return { bottomAt: () => (by1 + by0) / 2 + 2 * d0, spacingAt: () => d0 };
+  if (bandX.length >= MIN_PIECEWISE) {
+    // neighbours vote: a band whose bottom line is off the median of its 5-band window locked onto something else
+    const keep = bandX.map((_, i) => Math.abs(bandBottom[i]! - median(bandBottom.slice(Math.max(0, i - 2), i + 3))) <= 0.5 * d0);
+    const xs = bandX.filter((_, i) => keep[i]), bots = bandBottom.filter((_, i) => keep[i]), ds = bandD.filter((_, i) => keep[i]);
+    if (xs.length >= MIN_PIECEWISE) {
+      const dSmooth = ds.map((_, i) => median(ds.slice(Math.max(0, i - 1), i + 2)));
+      return { bottomAt: interp(xs, bots), spacingAt: interp(xs, dSmooth) };
+    }
+  }
   let xs = bandX, bots = bandBottom, ds = bandD;
   let fb = linFit(xs, bots);
   // drop bands that locked onto something else, refit once

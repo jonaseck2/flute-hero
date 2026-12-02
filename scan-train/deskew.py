@@ -64,20 +64,28 @@ def rotate(img, boxes, deg):
     return out, np.stack([px.min(1), py.min(1), px.max(1), py.max(1)], 1), R
 
 
-def pad_to_aspect(img, max_ratio=2.0):
-    """Pad a very wide image (a crop of a single line) top and bottom with paper colour until w/h <= max_ratio.
+SIDE_MARGIN = 0.05
 
-    The staff detector learned staves on pages with white space around them; on a tight one-line crop
-    (CPMS lines are 2864 x ~210) it found nothing in 38 of 40 lines, and 78 of 80 after padding. A child
-    can drag a crop this tight too. Returns (image, rows added on top).
+
+def pad_to_aspect(img, max_ratio=2.0):
+    """Pad a very wide image (a crop of a single line) with paper colour: 5% of the width on each side, then
+    top and bottom until w/h <= max_ratio.
+
+    The staff detector learned staves on pages with white space around them. On tight one-line crops (CPMS
+    lines, 2864 x ~210) it found a staff in 0 of 600 unpadded (spot check 2 of 40), 454 of 600 padded top
+    and bottom, and 598 of 600 with the side margins too: a staff touching both edges is not a staff to it.
+    A child can drag a crop this tight too. Returns (image, rows added on top, columns added on the left).
     """
     h, w = img.shape
-    need = int(np.ceil(w / max_ratio)) - h
-    if need <= 0:
-        return img, 0
+    if int(np.ceil(w / max_ratio)) - h <= 0:
+        return img, 0, 0
     border = int(np.median(np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])))
+    left = int(SIDE_MARGIN * w)
+    w2 = w + 2 * left
+    need = max(0, int(np.ceil(w2 / max_ratio)) - h)
     top = need // 2
-    return cv2.copyMakeBorder(img, top, need - top, 0, 0, cv2.BORDER_CONSTANT, value=border), top
+    out = cv2.copyMakeBorder(img, top, need - top, left, left, cv2.BORDER_CONSTANT, value=border)
+    return out, top, left
 
 
 def deskew(img, boxes=None):

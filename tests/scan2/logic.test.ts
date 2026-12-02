@@ -147,6 +147,24 @@ describe('staffLines and rotate', () => {
     expect(Math.abs(L.bottomAt(399) - 56.5)).toBeLessThan(0.7);
     expect(Math.abs(L.spacingAt(200) - 8)).toBeLessThan(0.3);
   });
+  it('follows a bent staff (page curl) to within a quarter spacing', () => {
+    // lines bend down 1.5 spacings in the middle: a straight fit misses by ~0.75 spacing there (a wrong note)
+    const w = 1200, h = 140, d = 12;
+    const data = new Uint8Array(w * h).fill(255);
+    const bottom = (x: number) => 30 + 4 * d + 18 * Math.sin((Math.PI * x) / w);
+    for (let x = 0; x < w; x++) for (let k = 0; k < 5; k++) data[Math.round(bottom(x) - k * d) * w + x] = 0;
+    const L = staffLines({ w, h, data }, [0, 25, w, 100], d);
+    for (const x of [100, 300, 600, 900, 1100]) expect(Math.abs(L.bottomAt(x) - bottom(x))).toBeLessThan(d / 4);
+    expect(Math.abs(L.spacingAt(600) - d)).toBeLessThan(0.5);
+  });
+  it('uses the known spacing when a tilted staff makes its box too tall', () => {
+    // box 3x the staff height: box/4 = 27 px guesses wrong, the hint (12) finds the lines
+    const w = 1200, h = 160, d = 12;
+    const data = new Uint8Array(w * h).fill(255);
+    for (let x = 0; x < w; x++) for (let k = 0; k < 5; k++) data[Math.round(60 + k * d + 0.03 * (x - 600)) * w + x] = 0;
+    const L = staffLines({ w, h, data }, [0, 26, w, 134], d);
+    for (const x of [100, 600, 1100]) expect(Math.abs(L.bottomAt(x) - (60 + 4 * d + 0.03 * (x - 600)))).toBeLessThan(d / 4);
+  });
   it('estimateSkew finds a rotation of synthetic staff lines and rotate undoes it', () => {
     const w = 600, h = 300;
     const data = new Uint8Array(w * h).fill(255);

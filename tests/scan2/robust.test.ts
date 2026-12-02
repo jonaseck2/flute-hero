@@ -45,7 +45,9 @@ describe.skipIf(!have)(`detector robustness on synthetic pages (needs ${PRIV}/mo
     let flat = 0, rot = 0;
     for (let k = 0; k < 10; k++) {
       const a = await scan(`${k}-flat`), b = await scan(`${k}-rot`);
-      flat += pitchAcc(a.det, a.gt) / 10; rot += pitchAcc(b.det, b.gt) / 10;
+      const pa = pitchAcc(a.det, a.gt), pb = pitchAcc(b.det, b.gt);
+      console.log(`ROBUST page ${k}: flat ${a.det.length}/${a.gt.length} ${(100 * pa).toFixed(1)}%  rot ${b.det.length}/${b.gt.length} ${(100 * pb).toFixed(1)}%`);
+      flat += pa / 10; rot += pb / 10;
     }
     console.log(`ROBUST pitch flat ${(100 * flat).toFixed(1)}% rotated ${(100 * rot).toFixed(1)}%`);
     expect(100 * rot).toBeGreaterThanOrEqual(100 * flat - 3);

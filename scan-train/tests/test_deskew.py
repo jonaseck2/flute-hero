@@ -8,12 +8,13 @@ from deskew import estimate_skew, deskew, pad_to_aspect
 def test_pad_to_aspect_pads_wide_crops_only():
     wide = np.full((200, 2800), 180, np.uint8)
     wide[90:110] = 0
-    out, top = pad_to_aspect(wide)
-    assert out.shape == (1400, 2800) and top == 600
-    assert (out[top + 90:top + 110] == 0).all() and out[0, 0] == 180      # content kept, paper-coloured border
+    out, top, left = pad_to_aspect(wide)
+    assert left == 140 and out.shape == (1540, 3080) and top == 670
+    assert (out[top + 90:top + 110, left:left + 2800] == 0).all() and out[0, 0] == 180  # content kept, paper border
+    assert (out[top + 90:top + 110, :left] == 180).all()                 # side margin: the staff no longer touches the edge
     tall = np.zeros((900, 1200), np.uint8)
-    same, t = pad_to_aspect(tall)
-    assert same is tall and t == 0
+    same, t, lf = pad_to_aspect(tall)
+    assert same is tall and t == 0 and lf == 0
 from melody import random_melody
 from render import render_page
 

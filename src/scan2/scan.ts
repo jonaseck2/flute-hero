@@ -80,6 +80,23 @@ function timeSigOf(syms: Sym[]): [number, number] | undefined {
 }
 
 /**
+ * Staves never overlap vertically, so overlapping staff boxes are one staff split in two (seen on a wide
+ * one-staff page: two boxes at 0.47 and 0.42 over one staff, every note read twice). Merge them into their
+ * union, keeping the higher score. Returns boxes top to bottom.
+ */
+export function mergeStaves(dets: Det[]): Det[] {
+  const out: Det[] = [];
+  for (const d of [...dets].sort((a, b) => a.y0 - b.y0)) {
+    const last = out[out.length - 1];
+    const xOverlap = last ? Math.min(last.x1, d.x1) - Math.max(last.x0, d.x0) : 0;
+    if (last && d.y0 < last.y1 && xOverlap > 0.5 * Math.min(last.x1 - last.x0, d.x1 - d.x0)) {
+      out[out.length - 1] = { ...last, x0: Math.min(last.x0, d.x0), y0: last.y0, x1: Math.max(last.x1, d.x1), y1: Math.max(last.y1, d.y1), score: Math.max(last.score, d.score) };
+    } else out.push(d);
+  }
+  return out;
+}
+
+/**
  * The front both readers share (detector arm and sequence arm): crop, deskew, pad one-line crops, staff
  * detector, and the top staff of each system. toImage maps working-image points back to the photo.
  */
@@ -87,12 +104,12 @@ export async function findStaves(full: Gray, staff: Session, opts: ScanOptions =
   const { img: cropped, ox, oy } = cropGray(full, opts.crop ?? { x0: 0, y0: 0, x1: 1, y1: 1 });
   const up = deskew(cropped);
   const { M, deg } = up;
-  const { img, top } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
+  const { img, top, left } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
   const back = invert(M);
-  const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x, y - top); return [a + ox, b + oy]; };
+  const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x - left, y - top); return [a + ox, b + oy]; };
   const lb = letterbox(img, STAFF_IN, STAFF_IN);
   const sOut = await staff.run('images', lb.data, [1, 3, STAFF_IN, STAFF_IN]);
-  const staffDets = decode(sOut, sOut.length / 6, 1, lb.r, STAFF_CONF, NMS_IOU).sort((a, b) => a.y0 - b.y0);
+  const staffDets = mergeStaves(decode(sOut, sOut.length / 6, 1, lb.r, STAFF_CONF, NMS_IOU));
   const n = Math.max(1, opts.voicesPerSystem ?? 1);
   const used = staffDets.map((_, i) => i).filter((i) => i % n === 0);
   const staves: Staff[] = staffDets.map((d) => {
@@ -127,7 +144,7 @@ export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOp
     if (debug) debug.symbols.push({ staff: si, dets });
     const [u0, v0] = toStrip(tf, box[0], box[1]);
     const [u1, v1] = toStrip(tf, box[2], box[3]);
-    const lines: LineModel = staffLines(strip, [u0, v0, u1, v1]);
+    const lines: LineModel = staffLines(strip, [u0, v0, u1, v1], SP);
     const syms: Sym[] = dets.map((q) => ({ name: SYMBOL_CLASSES[q.cls]!, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }));
     const kz = keyZone(syms);
     if (si === used[0]) keySig = kz.key;

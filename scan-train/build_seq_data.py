@@ -73,7 +73,7 @@ def cpms_line(job, private):
     if img is None or not toks:
         return []
     up, _, _ = rotate(img, None, -estimate_skew(img))
-    up, _ = pad_to_aspect(up)
+    up, _, _ = pad_to_aspect(up)
     det = _detector(private)(up)
     if not len(det):
         return []
