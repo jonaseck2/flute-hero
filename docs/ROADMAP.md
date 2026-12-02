@@ -10,7 +10,6 @@ _Actively building. Link the active plan._
 
 - [Sheet scanner in the app](plans/2026-12-02-sheet-scanner-app.md) — photo → notes on the phone, sequence arm, staff toggles, existing editor. Spec [here](plans/2026-12-02-sheet-scanner-app-design.md). Models: release `sheet-scan-models-2026-12-02`. After it: extra staves (~120 extra notes on 185), scale augmentation.
 
-- [Easy version, second attempt](plans/2026-12-02-easy-version-2.md) — fold only ornaments, gate every song on a recognisability score, "Name that tune" page for family data. Spec [here](plans/2026-12-02-easy-version-2-design.md).
 
 ## Next
 
