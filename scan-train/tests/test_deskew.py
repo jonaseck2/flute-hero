@@ -12,6 +12,8 @@ def test_pad_to_aspect_pads_wide_crops_only():
     assert left == 140 and out.shape == (1540, 3080) and top == 670
     assert (out[top + 90:top + 110, left:left + 2800] == 0).all() and out[0, 0] == 180  # content kept, paper border
     assert (out[top + 90:top + 110, :left] == 180).all()                 # side margin: the staff no longer touches the edge
+    page, t, lf = pad_to_aspect(np.full((1327, 2842), 200, np.uint8))   # wide page: no side margin
+    assert page.shape == (1421, 2842) and t == 47 and lf == 0
     tall = np.zeros((900, 1200), np.uint8)
     same, t, lf = pad_to_aspect(tall)
     assert same is tall and t == 0 and lf == 0

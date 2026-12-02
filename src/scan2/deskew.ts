@@ -148,9 +148,11 @@ export function rotate(img: Gray, deg: number): { img: Gray; M: Affine } {
  * Pad a very wide image (a crop of one line) with paper colour: 5% of the width on each side, then top and
  * bottom until w/h <= maxRatio. Twin of deskew.pad_to_aspect: on tight one-line crops the staff detector found
  * a staff on 454 of 600 CPMS lines with top/bottom padding only, 598 of 600 with the side margins too.
+ * Side margins only for line crops (w/h > LINE_RATIO): on a wide page (2842 x 1327) they shrink it further in the
+ * 640 px detector input and a short second staff was missed.
  * Returns the image, the rows added on top and the columns added on the left.
  */
-export const SIDE_MARGIN = 0.05;
+export const SIDE_MARGIN = 0.05, LINE_RATIO = 4;
 export function padToAspect(img: Gray, maxRatio = 2): { img: Gray; top: number; left: number } {
   const { w, h, data } = img;
   if (Math.ceil(w / maxRatio) - h <= 0) return { img, top: 0, left: 0 };
@@ -160,7 +162,7 @@ export function padToAspect(img: Gray, maxRatio = 2): { img: Gray; top: number; 
   edge.sort((a, b) => a - b);
   const mid = edge.length >> 1;
   const border = Math.trunc(edge.length % 2 ? edge[mid]! : (edge[mid - 1]! + edge[mid]!) / 2);
-  const left = Math.trunc(SIDE_MARGIN * w);
+  const left = w > LINE_RATIO * h ? Math.trunc(SIDE_MARGIN * w) : 0;
   const w2 = w + 2 * left;
   const need = Math.max(0, Math.ceil(w2 / maxRatio) - h);
   const top = need >> 1;

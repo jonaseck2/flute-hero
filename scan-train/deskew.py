@@ -65,6 +65,7 @@ def rotate(img, boxes, deg):
 
 
 SIDE_MARGIN = 0.05
+LINE_RATIO = 4.0
 
 
 def pad_to_aspect(img, max_ratio=2.0):
@@ -74,13 +75,15 @@ def pad_to_aspect(img, max_ratio=2.0):
     The staff detector learned staves on pages with white space around them. On tight one-line crops (CPMS
     lines, 2864 x ~210) it found a staff in 0 of 600 unpadded (spot check 2 of 40), 454 of 600 padded top
     and bottom, and 598 of 600 with the side margins too: a staff touching both edges is not a staff to it.
-    A child can drag a crop this tight too. Returns (image, rows added on top, columns added on the left).
+    A child can drag a crop this tight too. Side margins only for line crops (w/h > LINE_RATIO): on a wide
+    page (2842 x 1327) they shrink it further in the 640 px detector input and a short second staff was missed.
+    Returns (image, rows added on top, columns added on the left).
     """
     h, w = img.shape
     if int(np.ceil(w / max_ratio)) - h <= 0:
         return img, 0, 0
     border = int(np.median(np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])))
-    left = int(SIDE_MARGIN * w)
+    left = int(SIDE_MARGIN * w) if w > LINE_RATIO * h else 0
     w2 = w + 2 * left
     need = max(0, int(np.ceil(w2 / max_ratio)) - h)
     top = need // 2
