@@ -46,7 +46,8 @@ Nothing in the app counts control use, so the split below rests on that session 
 ## Song list
 
 - One row per song: title, metre and note count on one small line, difficulty bars, stars, goal star.
-- The share button and "Learn it phrase by phrase" leave the row. Both are in the song's options sheet.
+- "Learn it phrase by phrase" leaves the row; it is in the song's options sheet. The share icon stays in the row,
+  inline directly left of the goal star, not on a line below (parent, 2026-12-02). Share is also in the sheet.
 - Top bar: title, then one row of buttons: Settings (icon), New song, Scan, Record. Small buttons on one line,
   wrapping only below 360 px.
 - Parent, 2026-12-02: "Tuner and mic check at the bottom could fit settings. Quick drill should look more like a very

@@ -60,9 +60,10 @@ open(): void; close(): void }` — a bottom sheet with a close button (`options-
 **Files:** Modify `src/ui/songList.ts`, `src/ui/style.css`, `e2e/lean-layout.spec.ts` (list half), e2e specs that use
 `share-*` or `phrases-*` on the list.
 
-- [ ] e2e first: at 390 × 844 at least 6 song rows are visible; no `share-*` or `phrases-*` in the list; top bar
-  buttons on one row at 390 px. See red.
-- [ ] One row per song; drop share and phrases links from the row; one-line top bar.
+- [ ] e2e first: at 390 × 844 at least 6 song rows are visible; no `phrases-*` in the list; each row's `share-*`
+  button sits on the same line as the goal star, directly left of it; top bar buttons on one row at 390 px. See red.
+- [ ] One row per song; the share icon stays in the row, inline directly left of the goal star (parent, 2026-12-02);
+  the phrases link leaves the row (it is in the sheet); one-line top bar.
 - [ ] Parent, 2026-12-02: Tuner and "Mic check" move to the Settings sheet as two link rows (testids `tuner-link`
   and `mic-test-link`, same targets as today); the list footer and the top-bar Tuner button go. Quick drill becomes
   the first row of the song list, shaped like a song row (title "Quick drill", subtitle the drill's target, e.g. the
