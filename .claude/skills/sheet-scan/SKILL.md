@@ -120,8 +120,9 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   on the same strips (`seq_model.py`, `src/scan2/seq.ts`), tokens `bar`, `r_<type>[.]`, `n<midi>_<type>[.]`
   in `seq_tokens.VOCAB` order (371 + blank; both sides test the same anchors). CPMS 32nds map to sixteenth.
 - **Evaluation sets:** `--set dev` = the 19 spike-1 photos (reused, not clean); `--set test` = 5 photos frozen
-  2026-12-02, cases and truth in `~/flute-hero-private/testset/` (only Genom eld och vatten checked by a
-  person). Run the test set once per arm, at the end. Never tune on it.
+  2026-12-02, cases and truth in `~/flute-hero-private/testset/`; all truths checked by the owner (the labels
+  in the family songs artifact are reading-confidence markers, not "unchecked"). Run the test set once per
+  arm, at the end. Never tune on it.
 
 ## Testing gotchas
 

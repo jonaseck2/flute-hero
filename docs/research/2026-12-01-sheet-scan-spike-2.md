@@ -69,9 +69,8 @@ half 254 (+54 dotted); whole 2; thirty-second 104.
   (95%, page bootstrap).
 - **Test set (frozen 2026-12-02, before any scanner output on it):** 5 photos never used in development,
   4 songs: Genom eld och vatten ×2, Svärdsdans, Premiärlåten (top of 2 staves, blurred), Ettan (top of 2,
-  pencil marks). Excluded: one photo showing only part of Svärdsdans. ⚠️ Only Genom eld och vatten's
-  transcription was checked by a person (by listening); the other three were read from the sheets by
-  Claude. Cases and truth live in `~/flute-hero-private/testset/` (copyrighted, not in the repo).
+  pencil marks). Excluded: one photo showing only part of Svärdsdans. All four transcriptions were checked
+  by the owner. Cases and truth live in `~/flute-hero-private/testset/` (copyrighted, not in the repo).
 - **CPMS:** one book of sight-singing exercises, dense in sixteenths, no lyrics, chords or pencil. A sanity
   check against Liu et al., not the decision. ⚠️ Leak: the staff-spacing method was chosen by checking
   per-page agreement on 20 of the 60 page photos that the CPMS test lines are cut from. Nothing was fitted
