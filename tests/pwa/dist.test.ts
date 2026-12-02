@@ -17,7 +17,7 @@ describe.skipIf(!built)('built service worker', () => {
   it('precaches the page, the hashed JS, CSS and font', () => {
     expect(sw).toContain('"index.html"');
     for (const ext of ['.js', '.css', '.woff2']) {
-      const file = assets.find((f) => f.endsWith(ext) && !f.startsWith('pitch-test') && !f.startsWith('poly-test'));
+      const file = assets.find((f) => f.endsWith(ext) && !f.startsWith('pitch-test') && !f.startsWith('poly-test') && !f.startsWith('name-that-tune'));
       expect(file, `an asset ending ${ext}`).toBeTruthy();
       expect(sw).toContain(`"assets/${file}"`);
     }
@@ -35,9 +35,10 @@ describe.skipIf(!built)('built service worker', () => {
     expect(sw).toMatch(/\\\.\(wasm\|onnx\)\$/);
   });
 
-  it('omits the two test pages', () => {
+  it('omits the test pages', () => {
     expect(sw).not.toContain('pitch-test.html');
     expect(sw).not.toContain('poly-test.html');
+    expect(sw).not.toContain('name-that-tune.html');
   });
 
   it('uses no absolute URL in the entry files', () => {

@@ -9,7 +9,6 @@ done.
 _Actively building. Link the active plan._
 
 
-- [Easy version, second attempt](plans/2026-12-02-easy-version-2.md) — fold only ornaments, gate every song on a recognisability score, "Name that tune" page for family data. Spec [here](plans/2026-12-02-easy-version-2-design.md).
 - [Lean song screen and song list](plans/2026-12-02-lean-song-screen.md) — lanes and Start visible without scrolling, rare controls in an options sheet, recorder app-wide, one row per song. Spec [here](plans/2026-12-02-lean-song-screen-design.md).
 
 ## Next

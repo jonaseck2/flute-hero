@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flute Hero: name that tune</title>
+<style>
+  :root { --bg:#0f1220; --fg:#e8ebf5; --dim:#8a90a8; --ok:#5ad19a; --bad:#ff6b6b; --panel:#151a2e; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px system-ui, sans-serif; padding:16px; }
+  h1 { font-size:18px; margin:0 0 12px; }
+  p { color:var(--dim); max-width:720px; margin:8px 0; }
+  label { display:block; color:var(--dim); margin:8px 0; }
+  input { font-size:16px; padding:6px; }
+  button { font-size:18px; padding:10px 20px; border-radius:8px; border:0; background:#5b6cff; color:#fff; cursor:pointer; margin:8px 8px 0 0; }
+  button:disabled { opacity:.4; cursor:default; }
+  #choices button { display:block; width:100%; max-width:420px; text-align:left; background:var(--panel); border:1px solid #262b42; }
+  #progress { color:var(--dim); margin:12px 0 0; }
+  table { border-collapse:collapse; margin-top:12px; }
+  td, th { padding:4px 10px; border-bottom:1px solid #262b42; text-align:left; }
+  .pass { color:var(--ok); font-weight:700; }
+  .fail { color:var(--bad); font-weight:700; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<h1>Name that tune</h1>
+<p>Twelve short tunes, about 5 minutes. Press Play, listen, then pick the title. "I don't know" is a fine answer.</p>
+<section id="intro">
+  <label>Your name <input id="listener" autocomplete="off"></label>
+  <button id="begin">Start</button>
+</section>
+<section id="quiz" hidden>
+  <div id="progress"></div>
+  <button id="play">Play</button>
+  <div id="choices"></div>
+</section>
+<section id="end" hidden>
+  <div id="summary"></div>
+  <table id="results"></table>
+  <button id="download">Download JSON</button>
+</section>
+<script type="module" src="/src/nameThatTune/page.ts"></script>
+</body>
+</html>

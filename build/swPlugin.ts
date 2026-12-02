@@ -15,7 +15,7 @@ export function renderSw(template: string, files: PrecacheFile[]): { code: strin
   return { code, version };
 }
 
-const SKIP = new Set(['sw.js', 'pitch-test.html', 'poly-test.html', 'scan-timing.html']);
+const SKIP = new Set(['sw.js', 'pitch-test.html', 'poly-test.html', 'name-that-tune.html', 'scan-timing.html']);
 /** The scanner's onnxruntime wasm (42 MB) and models: fetched and cached on first scan, not on install. */
 const ON_USE = /\.(wasm|onnx)$/;
 
