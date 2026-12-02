@@ -22,6 +22,7 @@ describe('entry route', () => {
   it('parses a new song and an edit of a private song', () => {
     expect(parseRoute('#/entry')).toEqual({ name: 'entry' });
     expect(parseRoute('#/entry/x')).toEqual({ name: 'entry', id: 'x' });
+    expect(parseRoute('#/scan')).toEqual({ name: 'entry', scan: true });
     expect(parseRoute(entryHref('a b'))).toEqual({ name: 'entry', id: 'a b' });
     expect(entryHref()).toBe('#/entry');
   });
