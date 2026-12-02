@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { padToAspect } from '../../src/scan2/deskew';
+
+describe('padToAspect (twin of deskew.pad_to_aspect)', () => {
+  it('pads a wide one-line crop top and bottom with the border colour', () => {
+    const w = 2800, h = 200;
+    const data = new Uint8Array(w * h).fill(180);
+    data.fill(0, 90 * w, 110 * w);
+    const { img, top } = padToAspect({ w, h, data });
+    expect([img.w, img.h, top]).toEqual([2800, 1400, 600]);
+    expect(img.data[0]).toBe(180);
+    expect(img.data[(top + 100) * w + 5]).toBe(0);
+    expect(img.data[(top + 89) * w + 5]).toBe(180);
+  });
+  it('leaves a page-shaped image alone', () => {
+    const g = { w: 1200, h: 900, data: new Uint8Array(1200 * 900) };
+    const { img, top } = padToAspect(g);
+    expect(img).toBe(g);
+    expect(top).toBe(0);
+  });
+});

@@ -2,7 +2,18 @@ import cv2
 import numpy as np
 import pytest
 
-from deskew import estimate_skew, deskew
+from deskew import estimate_skew, deskew, pad_to_aspect
+
+
+def test_pad_to_aspect_pads_wide_crops_only():
+    wide = np.full((200, 2800), 180, np.uint8)
+    wide[90:110] = 0
+    out, top = pad_to_aspect(wide)
+    assert out.shape == (1400, 2800) and top == 600
+    assert (out[top + 90:top + 110] == 0).all() and out[0, 0] == 180      # content kept, paper-coloured border
+    tall = np.zeros((900, 1200), np.uint8)
+    same, t = pad_to_aspect(tall)
+    assert same is tall and t == 0
 from melody import random_melody
 from render import render_page
 

@@ -3,7 +3,7 @@
 // dots -> bar-sum repair. Output is spike 1's ScanResult so the same harness scores both engines.
 import { cropGray, type Gray, type ScanNote, type ScanOptions, type ScanResult, type Staff } from '../scan/omr';
 import { NOTE_TYPES, NOTE_TYPE_BEATS, SYMBOL_CLASSES } from './classes';
-import { deskew, type Affine } from './deskew';
+import { deskew, padToAspect, type Affine } from './deskew';
 import { decode, letterbox, type Det, type Session } from './detect';
 import { headToPos, inBarAlterations, midiOf, staffLines, type LineModel, type Sym } from './pitch';
 import { repairBars } from './rhythm';
@@ -81,9 +81,11 @@ function timeSigOf(syms: Sym[]): [number, number] | undefined {
 
 export async function scanSheetDetector(full: Gray, models: Models, opts: ScanOptions = {}, debug?: DetectorDebug): Promise<ScanResult & { timeSig?: [number, number] }> {
   const { img: cropped, ox, oy } = cropGray(full, opts.crop ?? { x0: 0, y0: 0, x1: 1, y1: 1 });
-  const { img, M, deg } = deskew(cropped);
+  const up = deskew(cropped);
+  const { M, deg } = up;
+  const { img, top } = padToAspect(up.img);   // tight one-line crops: give the staff detector page-like margins
   const back = invert(M);
-  const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x, y); return [a + ox, b + oy]; };
+  const toImage = (x: number, y: number): [number, number] => { const [a, b] = apply(back, x, y - top); return [a + ox, b + oy]; };
 
   const lb = letterbox(img, STAFF_IN, STAFF_IN);
   const sOut = await models.staff.run('images', lb.data, [1, 3, STAFF_IN, STAFF_IN]);

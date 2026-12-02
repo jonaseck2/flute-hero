@@ -64,6 +64,22 @@ def rotate(img, boxes, deg):
     return out, np.stack([px.min(1), py.min(1), px.max(1), py.max(1)], 1), R
 
 
+def pad_to_aspect(img, max_ratio=2.0):
+    """Pad a very wide image (a crop of a single line) top and bottom with paper colour until w/h <= max_ratio.
+
+    The staff detector learned staves on pages with white space around them; on a tight one-line crop
+    (CPMS lines are 2864 x ~210) it found nothing in 38 of 40 lines, and 78 of 80 after padding. A child
+    can drag a crop this tight too. Returns (image, rows added on top).
+    """
+    h, w = img.shape
+    need = int(np.ceil(w / max_ratio)) - h
+    if need <= 0:
+        return img, 0
+    border = int(np.median(np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])))
+    top = need // 2
+    return cv2.copyMakeBorder(img, top, need - top, 0, 0, cv2.BORDER_CONSTANT, value=border), top
+
+
 def deskew(img, boxes=None):
     """-> (upright image, boxes moved with it, the estimated skew in degrees)."""
     deg = estimate_skew(img)

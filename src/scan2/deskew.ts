@@ -144,6 +144,27 @@ export function rotate(img: Gray, deg: number): { img: Gray; M: Affine } {
   return { img: { w: ow, h: oh, data: out }, M };
 }
 
+/**
+ * Pad a very wide image (a crop of one line) top and bottom with paper colour until w/h <= maxRatio. Twin of
+ * deskew.pad_to_aspect: the staff detector misses staves on tight one-line crops (CPMS lines: 38 of 40 missed,
+ * 2 of 80 after padding). Returns the image and the rows added on top.
+ */
+export function padToAspect(img: Gray, maxRatio = 2): { img: Gray; top: number } {
+  const { w, h, data } = img;
+  const need = Math.ceil(w / maxRatio) - h;
+  if (need <= 0) return { img, top: 0 };
+  const edge: number[] = [];
+  for (let x = 0; x < w; x++) edge.push(data[x]!, data[(h - 1) * w + x]!);
+  for (let y = 0; y < h; y++) edge.push(data[y * w]!, data[y * w + w - 1]!);
+  edge.sort((a, b) => a - b);
+  const mid = edge.length >> 1;
+  const border = Math.trunc(edge.length % 2 ? edge[mid]! : (edge[mid - 1]! + edge[mid]!) / 2);
+  const top = need >> 1;
+  const out = new Uint8Array(w * (h + need)).fill(border);
+  out.set(data, top * w);
+  return { img: { w, h: h + need, data: out }, top };
+}
+
 /** Upright image, the transform that was applied, and the estimated skew in degrees. */
 export function deskew(img: Gray): { img: Gray; M: Affine; deg: number } {
   const deg = estimateSkew(img);
