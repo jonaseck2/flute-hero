@@ -2,7 +2,9 @@ import { barLength } from '../song/constants';
 import type { Song } from '../song/types';
 import { matchScore } from '../match/matcher';
 import { splitPhrases } from './phrases';
-import { FOLD_BELOW_S } from './easyVersion';
+
+/** A note shorter than this at Easy tempo, in seconds, may fold away. */
+export const FOLD_BELOW_S = 0.25;
 
 /** Gate start value: the school British Grenadiers against the fife version scores 0.68. */
 export const EASY_MIN_SELF = 0.68;
@@ -22,9 +24,9 @@ export function mainBeats(timeSig: Song['timeSig']): number[] {
 /**
  * Indexes of the notes that never fold: main beats, first and last note of a phrase and of the song,
  * contour extremes (3+ semitones beyond a neighbour, beyond both), both ends of a leap (3+ semitones),
- * and notes lasting at least FOLD_BELOW_S at `tempo`.
+ * and notes lasting at least `foldBelow` seconds at `tempo`.
  */
-export function structuralNotes(song: Song, tempo: number): Set<number> {
+export function structuralNotes(song: Song, tempo: number, foldBelow = FOLD_BELOW_S): Set<number> {
   const out = new Set<number>();
   const ns = song.notes;
   if (ns.length === 0) return out;
@@ -33,7 +35,7 @@ export function structuralNotes(song: Song, tempo: number): Set<number> {
   ns.forEach((n, i) => {
     const pos = (((n.beat - song.pickupBeats) % perBar) + perBar) % perBar;
     if (strong.some((s) => Math.abs(pos - s) < EPS || Math.abs(pos - s - perBar) < EPS)) out.add(i);
-    if ((n.beats * 60) / (song.bpm * tempo) >= FOLD_BELOW_S - EPS) out.add(i);
+    if ((n.beats * 60) / (song.bpm * tempo) >= foldBelow - EPS) out.add(i);
     const prev = ns[i - 1];
     const next = ns[i + 1];
     if (prev && next) {
