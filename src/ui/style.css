@@ -257,7 +257,9 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .legend { display: inline-flex; color: var(--text); margin-left: -2px; }
 .legend svg { display: block; }
 /* The next note's fingering, large and dimmed over the right of the lanes. pointer-events: none so taps reach the stage. */
-.legend.big { position: absolute; top: 0; right: 4px; margin: 0; opacity: .28; pointer-events: none; }
+.legend.big { position: absolute; top: 0; right: 4px; margin: 0; opacity: .28; pointer-events: none; transition: opacity 300ms ease, color 300ms ease; }
+/* Practice, waiting on a note: the grip lights up. */
+.legend.big.lit { opacity: .92; color: var(--amber); }
 
 .staff-band {
   position: absolute; left: 0; right: 0; top: 33%; height: 33%; pointer-events: none;

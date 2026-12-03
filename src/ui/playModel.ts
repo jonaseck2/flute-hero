@@ -80,6 +80,18 @@ export const WAIT_HINT_S = 2;
 /** Seconds without any sound above the gate before Practice asks about the microphone. */
 export const SILENT_HINT_S = 4;
 
+export type LegendLook = 'off' | 'dim' | 'lit';
+
+/**
+ * How the fingering chart shows. Practice lights it up after WAIT_HINT_S on one note, on every level:
+ * the player is stuck, so the grip is the help. Otherwise the level (Easy) or a long press on Next shows it dimmed.
+ */
+export function legendLook(o: { legend: boolean; waitGrip: boolean; practice: boolean; waitedS: number; levelLegend: boolean; pressed: boolean }): LegendLook {
+  if (!o.legend) return 'off';
+  if (o.waitGrip && o.practice && o.waitedS >= WAIT_HINT_S) return 'lit';
+  return o.levelLegend || o.pressed ? 'dim' : 'off';
+}
+
 /** The calm line under "Next": null while the player is on time. Silence outranks waiting. */
 export function waitHint(sinceCurrentS: number, silentS: number, noteName: string): string | null {
   if (silentS >= SILENT_HINT_S) return en.cantHear;

@@ -35,7 +35,7 @@ test('staff toggle hides and shows the staff', async ({ page }) => {
 test('hard shows no fingering legend during a run', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-hard').click();
-  await page.getByTestId('mode-practice').click();
+  await page.getByTestId('mode-playalong').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('staff-toggle')).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(3000);

@@ -4,7 +4,7 @@ import { INSTRUMENTS, SOPRANO, type Instrument } from './song/instruments';
 
 export type FeatureId = 'staff' | 'legend' | 'tone' | 'drills' | 'weeklyGoal' | 'themes' | 'leaderboard' | 'instruments'
   | 'songEntry' | 'goals' | 'phrases' | 'transpose' | 'marchDrills' | 'concert' | 'fifeDrum'
-  | 'progression' | 'easyVersion' | 'playTogether' | 'duetParts' | 'secondHarmony' | 'followTempo' | 'install' | 'tuner' | 'sheetScan';
+  | 'progression' | 'easyVersion' | 'playTogether' | 'duetParts' | 'secondHarmony' | 'followTempo' | 'install' | 'tuner' | 'sheetScan' | 'waitGrip';
 
 export const FEATURES: { id: FeatureId; label: string; help: string; default: boolean }[] = [
   { id: 'staff', ...en.features.staff, default: true },
@@ -32,6 +32,7 @@ export const FEATURES: { id: FeatureId; label: string; help: string; default: bo
   { id: 'install', ...en.features.install, default: true },
   { id: 'tuner', ...en.features.tuner, default: true },
   { id: 'sheetScan', ...en.features.sheetScan, default: true },
+  { id: 'waitGrip', ...en.features.waitGrip, default: true },
 ];
 
 export const FEATURE_IDS: FeatureId[] = FEATURES.map((f) => f.id);

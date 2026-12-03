@@ -42,7 +42,7 @@ import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './r
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
 import type { Drill } from '../game/drills';
-import { levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, ListenFlag, type LevelLook } from './playModel';
+import { legendLook, levelLook, loopSong, LoopCounter, localIsoDate, practiceFeedback, PracticeClock, waitHint, ListenFlag, type LevelLook } from './playModel';
 
 type Phase = 'idle' | 'listening' | 'starting' | 'running' | 'done';
 import { LEAD_BEATS, barLength } from '../song/constants';
@@ -95,6 +95,7 @@ export function renderPlayScreen(
   let tempo = LEVELS[level].tempo;
   const staffFeature = isOn(store, 'staff');
   const legendFeature = isOn(store, 'legend');
+  const waitGripFeature = isOn(store, 'waitGrip');
   let staffOn = store.getSettings().staff;
   let hardBlocks = true; // Hard only, this visit: the toggle hides the blocks instead of the staff.
   let phase: Phase = 'idle';
@@ -513,7 +514,8 @@ export function renderPlayScreen(
   }
   nextPair.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  function showLegend(midi: number | null): void {
+  function showLegend(midi: number | null, lit = false): void {
+    legendEl?.classList.toggle('lit', lit);
     if (midi === legendMidi) return;
     legendMidi = midi;
     legendEl?.remove();
@@ -521,7 +523,7 @@ export function renderPlayScreen(
     const f = midi === null ? null : fingeringFor(midi, inst);
     if (!f) return;
     // Drawn large and dimmed on the right of the lanes, from the top to the hit line.
-    legendEl = el('span', { class: 'legend big', testid: 'fingering', 'aria-hidden': 'true' }, renderFingering(f, legendHeight()));
+    legendEl = el('span', { class: lit ? 'legend big lit' : 'legend big', testid: 'fingering', 'aria-hidden': 'true' }, renderFingering(f, legendHeight()));
     stage.append(legendEl);
   }
 
@@ -948,8 +950,11 @@ export function renderPlayScreen(
         hintText.textContent = '';
         hintUntil = 0;
       }
-      const legendOn = legendFeature && (LEVELS[level].legend || t < legendUntil);
-      showLegend(legendOn && ds.current >= 0 ? active.notes[ds.current]!.midi : null);
+      const grip = legendLook({
+        legend: legendFeature, waitGrip: waitGripFeature, practice: !!practice && !practice.done,
+        waitedS: t - waitSince, levelLegend: LEVELS[level].legend, pressed: t < legendUntil,
+      });
+      showLegend(grip !== 'off' && ds.current >= 0 ? active.notes[ds.current]!.midi : null, grip === 'lit');
       sizeLegend();
       if (clock.elapsed(t) > FLUSH_S) flushSeconds(false);
     }
