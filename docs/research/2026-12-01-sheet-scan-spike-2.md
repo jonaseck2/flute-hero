@@ -313,3 +313,11 @@ and the detector arm reads 25. Node gives the same 17, so the browser build is n
    machine, not the branch, which changes no game UI. CI on push is the clean check.
 19. **Sequence model 17.55 MB**, above the arm plan's 15 MB target. Not quantised: int8 hurt the staff
    geometry on the detector arm, and the CRNN in int8 is not measured in this spike (follow-up plan).
+
+## v2 models (2026-12-03)
+
+Release `sheet-scan-models-v2`, now in the app: YOLOX-Nano staff detector (3.7 MB) + the CRNN retrained with horizontal
+scale jitter and quantised to dynamic int8 (4.4 MB). Download 53.4 → 8.2 MB. CPMS pitch/type/note 97.54/97.84/95.46
+(v1 96.33/97.65/94.25); dev clear pitch 91.2 %, length 97.5 %; rotated 97.8 % (v1 90.2 %); whole photos 0 false staves
+(v1 2). Worse: one synthetic 3-voice page (54.8 % pitch, counts right) and pages squeezed to 0.55 width (57.9 % vs
+64.4 %). Every candidate and the reasoning: `docs/plans/archive/2026-12-02-sheet-scan-v2-models.md`, Results.

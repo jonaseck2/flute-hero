@@ -1,4 +1,4 @@
-# Sheet scan v2 models: facts (plan `docs/plans/2026-12-02-sheet-scan-v2-models.md`)
+# Sheet scan v2 models: facts (plan `docs/plans/archive/2026-12-02-sheet-scan-v2-models.md`)
 
 ## Size
 
@@ -37,3 +37,15 @@
 - `robust-eval.ts` now also squeezes the 10 flat fixtures to 0.55 and 0.75 of their width. Shipped CRNN: 64.4 % and
   99.4 % pitch. `seq_model.py train --scale-jitter --name seq2` resizes each training strip by 0.5–1.3 (guarded so CTC
   keeps ≥ 2·tokens + 1 steps; `tests/test_seq_jitter.py`). `--name` keeps the shipped `seq.pt`/`seq.onnx` untouched.
+
+## Shipped v2 (2026-12-03) and what was rejected
+
+- **Shipped:** release `sheet-scan-models-v2` = `staff_nano.onnx` (Nano 640, old staff data) as `staff.onnx` + `seq2.u8.onnx`
+  as `seq.onnx`; 8.2 MB. Full candidate table in the archived plan's Results.
+- **Rejected: Nano at 960 on the dense pages** (`staff_nano960.onnx`, AP50 0.989 on its val). Whole photos 132 found /
+  18 missed (Nano 640: 134 / 15), CPMS type 96.99 (bar 97.1). The dense synthetic pages did not carry over to real photos.
+  It is exported at a fixed 960 input, so it cannot run at 640 (the eval crashes).
+- **Squeezed pages depend on the staff detector:** seq2 reads 0.55-width pages at 88.3 % with YOLOX-S but 57.9 % with
+  Nano (same strip code). Look at the box and the strip spacing before retraining the CRNN again.
+- **Multi-voice regression:** every seq2 set and every Nano set reads one of 3 synthetic 3-voice pages worse (counts right,
+  pitch 54.8-82.7 %); only YOLOX-S + v1 CRNN keeps 3/3. Accepted for size; real dev photos improved.
