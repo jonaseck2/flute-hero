@@ -83,12 +83,12 @@ export const SILENT_HINT_S = 4;
 export type LegendLook = 'off' | 'dim' | 'lit';
 
 /**
- * How the fingering chart shows. Practice lights it up after WAIT_HINT_S on one note, on every level:
- * the player is stuck, so the grip is the help. Otherwise the level (Easy) or a long press on Next shows it dimmed.
+ * How the fingering chart shows. Practice lights it for the note it waits on, on every level, from the
+ * moment that note is next. Otherwise the level (Easy) or a long press on Next shows it dimmed.
  */
-export function legendLook(o: { legend: boolean; waitGrip: boolean; practice: boolean; waitedS: number; levelLegend: boolean; pressed: boolean }): LegendLook {
+export function legendLook(o: { legend: boolean; waitGrip: boolean; practice: boolean; levelLegend: boolean; pressed: boolean }): LegendLook {
   if (!o.legend) return 'off';
-  if (o.waitGrip && o.practice && o.waitedS >= WAIT_HINT_S) return 'lit';
+  if (o.waitGrip && o.practice) return 'lit';
   return o.levelLegend || o.pressed ? 'dim' : 'off';
 }
 

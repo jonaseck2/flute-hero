@@ -5,7 +5,7 @@ import { fixture } from './fixture';
 async function startEasy(page: import('@playwright/test').Page): Promise<void> {
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
-  await page.getByTestId('mode-practice').click();
+  await page.getByTestId('mode-playalong').click(); // Practice lights the chart (waitGrip); this checks the dimmed look.
   await page.getByTestId('start').click();
 }
 

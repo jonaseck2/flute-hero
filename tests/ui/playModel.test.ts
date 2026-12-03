@@ -109,23 +109,20 @@ describe('ListenFlag', () => {
   });
 });
 
-describe('legendLook: the grip lights up while Practice waits', () => {
-  const base = { legend: true, waitGrip: true, practice: true, waitedS: 0, levelLegend: false, pressed: false };
-  it('Hard and Medium: hidden on time, lit after 2 s on one note', () => {
-    expect(legendLook({ ...base, waitedS: 1.9 })).toBe('off');
-    expect(legendLook({ ...base, waitedS: 2 })).toBe('lit');
+describe('legendLook: Practice lights the grip of the next note', () => {
+  const base = { legend: true, waitGrip: true, practice: true, levelLegend: false, pressed: false };
+  it('Practice: lit on every level, from the moment the note is next', () => {
+    expect(legendLook(base)).toBe('lit');
+    expect(legendLook({ ...base, levelLegend: true })).toBe('lit');
   });
-  it('Easy: dimmed on time, lit after 2 s', () => {
-    expect(legendLook({ ...base, levelLegend: true, waitedS: 0.5 })).toBe('dim');
-    expect(legendLook({ ...base, levelLegend: true, waitedS: 3 })).toBe('lit');
-  });
-  it('Play along never lights it', () => {
-    expect(legendLook({ ...base, practice: false, waitedS: 9 })).toBe('off');
-    expect(legendLook({ ...base, practice: false, levelLegend: true, waitedS: 9 })).toBe('dim');
+  it('Play along keeps the level rules', () => {
+    expect(legendLook({ ...base, practice: false })).toBe('off');
+    expect(legendLook({ ...base, practice: false, levelLegend: true })).toBe('dim');
+    expect(legendLook({ ...base, practice: false, pressed: true })).toBe('dim');
   });
   it('waitGrip off keeps the old rules; legend off hides it always', () => {
-    expect(legendLook({ ...base, waitGrip: false, waitedS: 9 })).toBe('off');
-    expect(legendLook({ ...base, waitGrip: false, pressed: true, waitedS: 9 })).toBe('dim');
-    expect(legendLook({ ...base, legend: false, levelLegend: true, waitedS: 9 })).toBe('off');
+    expect(legendLook({ ...base, waitGrip: false })).toBe('off');
+    expect(legendLook({ ...base, waitGrip: false, pressed: true })).toBe('dim');
+    expect(legendLook({ ...base, legend: false, levelLegend: true })).toBe('off');
   });
 });

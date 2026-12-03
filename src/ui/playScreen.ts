@@ -952,7 +952,7 @@ export function renderPlayScreen(
       }
       const grip = legendLook({
         legend: legendFeature, waitGrip: waitGripFeature, practice: !!practice && !practice.done,
-        waitedS: t - waitSince, levelLegend: LEVELS[level].legend, pressed: t < legendUntil,
+        levelLegend: LEVELS[level].legend, pressed: t < legendUntil,
       });
       showLegend(grip !== 'off' && ds.current >= 0 ? active.notes[ds.current]!.midi : null, grip === 'lit');
       sizeLegend();

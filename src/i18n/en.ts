@@ -120,7 +120,7 @@ export const en = {
   features: {
     staff: { label: 'Note staff', help: 'The staff with the notes on the play screen.' },
     legend: { label: 'Fingering chart', help: 'The finger diagram for the next note.' },
-    waitGrip: { label: 'Show the grip when stuck', help: 'In Practice, after 2 seconds on one note, the fingering chart lights up on every level.' },
+    waitGrip: { label: 'Show the grip in Practice', help: 'In Practice, the fingering chart for the next note is lit on every level.' },
     tone: { label: 'Tone feedback', help: 'Quiet feedback on clean, steady notes.' },
     drills: { label: 'Practice drills', help: 'A short drill after a song, aimed at the weakest spot.' },
     weeklyGoal: { label: 'Weekly goal', help: 'The goal ring on the song list.' },

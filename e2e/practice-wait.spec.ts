@@ -14,16 +14,15 @@ test('practice: a silent microphone shows the waiting hint, then the microphone 
   await expect(wait).toBeHidden();
 });
 
-// The grip lights up while Practice waits (silent microphone: the player is stuck on the first note).
-test('Practice on Hard: no chart at first, a lit chart after 2 s on one note', async ({ page }) => {
+// Practice lights the grip of the note it waits on, from the start, on every level.
+test('Practice on Hard: the first note\'s chart is lit at once', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-hard').click();
   await page.getByTestId('mode-practice').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('staff-toggle')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('fingering')).toHaveCount(0);
   const chart = page.getByTestId('fingering');
-  await expect(chart).toHaveClass(/\blit\b/, { timeout: 6000 });
+  await expect(chart).toHaveClass(/\blit\b/, { timeout: 1000 });
   await expect.poll(async () => Number(await chart.evaluate((e) => getComputedStyle(e).opacity)), { timeout: 2000 }).toBeGreaterThan(0.8);
 });
 
