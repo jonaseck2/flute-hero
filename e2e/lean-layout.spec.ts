@@ -115,6 +115,17 @@ test('Tuner and Mic check are rows in Settings, Quick drill is a song-shaped row
   const sheet = page.getByTestId('settings-sheet');
   await expect(sheet.getByTestId('tuner-link')).toHaveAttribute('href', /tuner/);
   await expect(sheet.getByTestId('mic-test-link')).toHaveAttribute('href', 'pitch-test.html');
+  // Both read as buttons: a filled background, a 44 px touch height, side by side on one line.
+  for (const id of ['tuner-link', 'mic-test-link']) {
+    const look = await sheet.getByTestId(id).evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { bg: cs.backgroundColor, h: e.getBoundingClientRect().height };
+    });
+    expect(look.bg, `${id} background`).not.toBe('rgba(0, 0, 0, 0)');
+    expect(look.h, `${id} height`).toBeGreaterThanOrEqual(44);
+  }
+  const tops = await sheet.locator('.sheet-actions > a').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size, 'one line').toBe(1);
 });
 
 test('song list at 360 px: the three stars line up in one column on every row', async ({ page }) => {

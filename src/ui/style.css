@@ -591,7 +591,6 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .hl-dot.hit { background: var(--good, #3a9d5d); }
 
 /* Tuner: green inside ±10 cents, grey outside, never red. */
-.tuner-link { display: inline-block; margin: 0 16px 8px; padding: 8px 12px; min-height: 44px; line-height: 28px; color: var(--muted); font-weight: 650; text-decoration: none; border-radius: 12px; background: var(--surface); }
 .tuner-body { padding: 4px 16px 16px; display: grid; gap: 10px; justify-items: center; text-align: center; align-content: start; }
 .tuner-note { font-size: 72px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .tuner-dial { width: min(100%, 320px); height: auto; }
@@ -619,7 +618,8 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .sheet .btn { width: 100%; box-sizing: border-box; text-align: center; }
 
 /* ---- lean list and sheet */
-.sheet-link { display: flex; align-items: center; min-height: 48px; color: var(--text); font-weight: 650; text-decoration: none; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.sheet .sheet-actions .btn { width: auto; flex: 1 1 auto; }
 .key-details > summary { cursor: pointer; min-height: 48px; list-style: none; position: relative; padding: 12px 24px 12px 0; }
 .key-details > summary::-webkit-details-marker { display: none; }
 .key-details > summary::after { content: '\25BE'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); }

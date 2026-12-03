@@ -118,8 +118,9 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'progression') && el('div', { class: 'field' }, el('span', { text: en.persona }), el('div', { class: 'themes' }, ...personaBtns), el('small', { class: 'help', text: en.personaHelp })),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     installBtn,
-    isOn(store, 'tuner') && el('a', { class: 'sheet-link', href: tunerHref(), testid: 'tuner-link', text: en.tunerLink }),
-    el('a', { class: 'sheet-link', href: 'pitch-test.html', testid: 'mic-test-link', text: en.micTest }),
+    el('div', { class: 'sheet-actions' },
+      isOn(store, 'tuner') && el('a', { class: 'btn ghost small', href: tunerHref(), testid: 'tuner-link', text: en.tunerLink }),
+      el('a', { class: 'btn ghost small', href: 'pitch-test.html', testid: 'mic-test-link', text: en.micTest })),
     el('h3', { text: en.featuresHeading }),
     ...featureRows,
     closeBtn);
