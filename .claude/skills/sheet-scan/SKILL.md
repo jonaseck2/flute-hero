@@ -34,7 +34,7 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   `\\wsl.localhost\Ubuntu\home\devcontainers\...`. ⚠️ An inline `rm -rf $P/x` becomes `rm -rf /x` this way
   (happened, harmlessly). Any command with a variable goes in a script that checks it is set (`set -u`).
 - **Long jobs die with the machine.** On the night of 2026-12-01 both trainings died about 2 minutes in,
-  and the logs simply stop. The owner reported "Windows might have restarted"; the cause is unconfirmed (reading
+  and the logs simply stop. The owner reported "Windows might have restarted"; again on 2026-12-03 at 00:29 ("Windows restarted again"). The cause is unconfirmed (reading
   the Windows event log was refused). Run training only through `scan-train/train_all.sh`: it is resumable
   (step markers in `~/flute-hero-private/logs/steps/`, YOLOX `--resume` from `latest_ckpt.pth`). Start it
   detached (`setsid nohup bash train_all.sh > logs/pipeline.log 2>&1 < /dev/null &`), and keep one Claude
@@ -159,7 +159,7 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   squeezed strips (0.55 width relative to spacing) lose notes (17/25; detector arm 25/25). The timing page's
   3000x4000 stretch of the landscape fixture triggers it, so its seq note count is not a bug.
   **Licence:** trained on CPMS lines (no licence). Owner decision 2026-12-02: ship as is, citing
-  github.com/itec-hust/CPMS. All seven models are in GitHub release `sheet-scan-models-2026-12-02`.
+  github.com/itec-hust/CPMS. All seven v1 models are in GitHub release `sheet-scan-models-2026-12-02`; the app uses `sheet-scan-models-v2` (see v2 below).
 - **Extra notes, both arms:** ~120 extra on 185 test notes; one Genom eld photo (6ac2b19d) yields 6 staves in a
   1-song crop. Shared stage = staff detection/crop. Fix on the dev set only.
 - **Robustness for either arm:** `npx tsx scripts/robust-eval.ts --engine detector|seq` (same fixtures and
@@ -174,6 +174,11 @@ lives in `design-decisions`; the numbers live in `docs/research/2026-12-01-sheet
   `test-seq.txt`); a new clean test set needs new photos.
 - **WSL from Git Bash:** `wsl -d Ubuntu -- bash -lc '...$VAR...'` gets `$VAR` expanded by Git Bash first
   (syntax errors, empty paths). Write a script to the scratchpad and run `wsl -d Ubuntu -- bash /mnt/c/...`.
+
+## v2 models (size, whole photos, squeezed pages)
+
+- Facts and rejections: `reference/v2-models.md`. Key: CRNN int8 4.44 MB is lossless; the app reads WHOLE photos,
+  where the risk is missed staves (dense pages, top staff under a title), measured by `scripts/fullpage-staves.ts`.
 
 ## In the app (plan `docs/plans/archive/2026-12-02-sheet-scanner-app.md`)
 

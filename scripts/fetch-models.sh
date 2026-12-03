@@ -3,7 +3,7 @@
 # public/models/, where Vite copies them into the build. Weights never go into git.
 # Needs gh (in CI: GH_TOKEN=${{ github.token }}). With SCAN_MODELS_DIR set, copies from that folder instead.
 set -euo pipefail
-TAG=sheet-scan-models-2026-12-02
+TAG=sheet-scan-models-v2
 DEST=public/models
 mkdir -p "$DEST"
 if [ -n "${SCAN_MODELS_DIR:-}" ]; then

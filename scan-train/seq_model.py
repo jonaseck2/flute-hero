@@ -4,8 +4,10 @@ Conv stack: height 160 -> 1, width / 4 (one time step per 4 strip px = 1/3 spaci
 the vocabulary + CTC blank (index 0). Input (255 - px) / 255, white padding on the right for batching.
 
 Usage:
-  python seq_model.py train PRIVATE [--epochs N]   -> PRIVATE/models/seq.pt; prints val metrics per epoch
-  python seq_model.py export PRIVATE               -> PRIVATE/models/seq.onnx; greedy-decode parity on 50 strips
+  python seq_model.py train PRIVATE [--epochs N] [--name NAME] [--scale-jitter]  -> PRIVATE/models/NAME.pt (default seq)
+  python seq_model.py export PRIVATE [--name NAME]  -> PRIVATE/models/NAME.onnx; greedy-decode parity on 50 strips
+--scale-jitter (v2): each training strip is resized horizontally by 0.5-1.3 (height and line spacing kept), because
+the first model lost 8 of 25 notes on a page squeezed to 0.55 of its width.
 """
 import argparse
 import json
@@ -22,6 +24,18 @@ from seq_tokens import INDEX, VOCAB
 
 H = 160
 CPMS_OVERSAMPLE = 8
+SCALE_LO, SCALE_HI = 0.5, 1.3
+
+
+def scale_jitter(img, n_tokens, rng):
+    """Resize the strip horizontally by a random factor in [SCALE_LO, SCALE_HI]. CTC needs at least 2 * tokens + 1
+    time steps (a blank between repeats), one per 4 px, so the squeeze stops where that would no longer hold."""
+    h, w = img.shape
+    lo = max(SCALE_LO, 4 * (2 * n_tokens + 1) / w)
+    if lo >= SCALE_HI:
+        return img
+    nw = max(4, round(w * rng.uniform(lo, SCALE_HI)))
+    return cv2.resize(img, (nw, h), interpolation=cv2.INTER_AREA if nw < w else cv2.INTER_LINEAR)
 
 
 class CRNN(nn.Module):
@@ -63,8 +77,10 @@ def augment(img, rng):
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
-def batch(rows, rng=None):
+def batch(rows, rng=None, jitter=False):
     imgs = [cv2.imread(r["path"], cv2.IMREAD_GRAYSCALE) for r in rows]
+    if rng and jitter:
+        imgs = [scale_jitter(i, len(r["tokens"]), rng) for i, r in zip(imgs, rows)]
     if rng:
         imgs = [augment(i, rng) for i in imgs]
     w = max(i.shape[1] for i in imgs)
@@ -127,7 +143,7 @@ def width_batches(rows, budget):
     return out
 
 
-def train(private, epochs=30, budget=16 * 1024):
+def train(private, epochs=30, budget=16 * 1024, name="seq", jitter=False):
     dev = "cuda"
     rng = random.Random(0)
     tr = load_rows(private, "train")
@@ -151,7 +167,7 @@ def train(private, epochs=30, budget=16 * 1024):
         rng.shuffle(batches)
         t0 = time.time()
         for part in batches:
-            x, tgt, lens = batch(part, rng)
+            x, tgt, lens = batch(part, rng, jitter)
             lp = net(x.to(dev)).permute(1, 0, 2)                   # (T, B, C) for CTC
             loss = ctc(lp, torch.cat(tgt).to(dev), torch.tensor(lens), torch.tensor([len(t) for t in tgt]))
             opt.zero_grad()
@@ -163,16 +179,16 @@ def train(private, epochs=30, budget=16 * 1024):
         print(f"epoch {ep + 1}: loss {loss.item():.3f} token error synth val {100 * s:.2f}% cpms val {100 * c:.2f}% ({time.time() - t0:.0f} s)", flush=True)
         if c + s < best:
             best = c + s
-            torch.save(net.state_dict(), f"{private}/models/seq.pt")
+            torch.save(net.state_dict(), f"{private}/models/{name}.pt")
     print("best (synth + cpms token error)", round(100 * best, 2))
 
 
-def export(private):
+def export(private, name="seq"):
     import onnxruntime as ort
     net = CRNN()
-    net.load_state_dict(torch.load(f"{private}/models/seq.pt", map_location="cpu"))
+    net.load_state_dict(torch.load(f"{private}/models/{name}.pt", map_location="cpu"))
     net.eval()
-    path = f"{private}/models/seq.onnx"
+    path = f"{private}/models/{name}.onnx"
     torch.onnx.export(net, torch.zeros(1, 1, H, 1024), path, opset_version=17, input_names=["strip"],
                       output_names=["logp"], dynamic_axes={"strip": {3: "w"}, "logp": {1: "t"}}, dynamo=False)
     s = ort.InferenceSession(path)
@@ -191,5 +207,7 @@ if __name__ == "__main__":
     ap.add_argument("cmd")
     ap.add_argument("private")
     ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--name", default="seq")
+    ap.add_argument("--scale-jitter", action="store_true")
     a = ap.parse_args()
-    train(a.private, a.epochs) if a.cmd == "train" else export(a.private)
+    train(a.private, a.epochs, name=a.name, jitter=a.scale_jitter) if a.cmd == "train" else export(a.private, a.name)
