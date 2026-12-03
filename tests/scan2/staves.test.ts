@@ -16,4 +16,12 @@ describe('mergeStaves', () => {
   it('keeps side-by-side boxes on the same height apart (no horizontal overlap)', () => {
     expect(mergeStaves([box(0, 100, 500, 180), box(600, 110, 1100, 190)])).toHaveLength(2);
   });
+  it('reads side-by-side boxes left to right, whichever starts higher', () => {
+    const out = mergeStaves([box(600, 100, 1100, 180), box(0, 110, 500, 190)]);
+    expect(out.map((d) => d.x0)).toEqual([0, 600]);
+  });
+  it('merges one staff split side by side with a small gap (whole photo 103c32be)', () => {
+    const out = mergeStaves([box(1762, 2018, 2274, 2134), box(439, 2035, 1756, 2158), box(364, 2573, 2353, 2694)]);
+    expect(out.map((d) => [d.x0, d.y0, d.x1, d.y1])).toEqual([[439, 2018, 2274, 2158], [364, 2573, 2353, 2694]]);
+  });
 });

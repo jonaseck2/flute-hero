@@ -1,4 +1,5 @@
 import type { AnalysedFrame } from './analyse';
+import { dipLevel } from './pitch';
 
 /** A level dip this deep (dB below the reference) in the lookback window means the note was tongued. */
 export const SLUR_DIP_DB = 6;
@@ -25,7 +26,7 @@ export function articulationAt(frames: AnalysedFrame[], onsetIdx: number): 'tong
   const eps = 1e-9;
   const live = frames.filter((f) => !f.masked);
   const ref = Math.max(...live.filter((f) => f.t >= t0 - SLUR_REF_MS / 1000 - eps && f.t < t0 + SLUR_ATTACK_MS / 1000 - eps).map((f) => f.db));
-  const dip = live.some((f) => f.t >= t0 - SLUR_LOOKBACK_MS / 1000 - eps && f.t < t0 - eps && f.db <= ref - SLUR_DIP_DB + eps);
+  const dip = live.some((f) => f.t >= t0 - SLUR_LOOKBACK_MS / 1000 - eps && f.t < t0 - eps && dipLevel(f) <= ref - SLUR_DIP_DB + eps);
   if (dip) return 'tongued';
   const attack = live.filter((f) => f.t >= t0 - eps && f.t < t0 + SLUR_ATTACK_MS / 1000 - eps);
   const clarity = attack.reduce((a, f) => a + (f.midi === on.midi ? f.clarity : 0), 0) / (attack.length || 1);

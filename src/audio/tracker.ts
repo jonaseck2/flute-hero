@@ -1,8 +1,11 @@
 import { articulationAt } from './articulation';
-import { SILENCE_DB } from './pitch';
+import { dipLevel, SILENCE_DB } from './pitch';
 
-/** `masked`: the frame falls in a drum-hit window. The tracker ignores it completely. */
-export type Frame = { t: number; db: number; midi: number | null; cents: number; masked?: boolean };
+/**
+ * `masked`: the frame falls in a drum-hit window. The tracker ignores it completely.
+ * `dipDb`: the lowest 10 ms level since the previous frame (minLevelDb); the dip checks read it through dipLevel.
+ */
+export type Frame = { t: number; db: number; dipDb?: number; midi: number | null; cents: number; masked?: boolean };
 /** A frame with its YIN clarity (0 when unpitched), as analyseFrame returns it. */
 export type ToneFrame = Frame & { clarity: number };
 /** `slur`: set (true) on a pitch-change onset that follows another note without a level dip (see articulationAt). Absent: tongued, a repeat or the first note. */
@@ -170,7 +173,7 @@ export class NoteTracker {
       this.hist.shift();
     }
     if (this.dipStart !== null) {
-      if (f.db < this.dipMin) this.dipMin = f.db;
+      if (dipLevel(f) < this.dipMin) this.dipMin = dipLevel(f);
       if (atHeldPitch && f.db >= this.dipMin + this.dipDb) {
         this.pendingT = f.t;
         this.hist = [{ t: f.t, db: f.db }];
@@ -180,9 +183,9 @@ export class NoteTracker {
       if (f.t - this.dipStart > this.dipWindowS) this.dipStart = null;
     } else if (this.hist.length > 0) {
       const ref = Math.max(...this.hist.map((h) => h.db));
-      if (f.db <= ref - this.dipDb) {
+      if (dipLevel(f) <= ref - this.dipDb) {
         this.dipStart = f.t;
-        this.dipMin = f.db;
+        this.dipMin = dipLevel(f);
       }
     }
     this.hist.push({ t: f.t, db: f.db });

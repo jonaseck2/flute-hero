@@ -5,7 +5,7 @@
 
 export type Gray = { w: number; h: number; data: Uint8Array };
 export type Crop = { x0: number; y0: number; x1: number; y1: number }; // fractions of the image
-export type ScanOptions = { crop?: Crop; voicesPerSystem?: number };
+export type ScanOptions = { crop?: Crop; voicesPerSystem?: number; /** staff detector input side (scan2); default STAFF_IN */ staffIn?: number };
 
 export type ScanNote = {
   midi: number;

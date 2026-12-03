@@ -22,6 +22,8 @@ export default defineConfig({
   timeout: 120_000,
   reporter: [['list']],
   use: {
+    // A failed test keeps its trace (page snapshots, console, network); CI uploads test-results/artifacts.
+    trace: 'retain-on-failure',
     baseURL: `http://localhost:${PORT}`,
     permissions: ['microphone'],
   },

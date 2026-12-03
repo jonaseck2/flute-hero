@@ -44,7 +44,7 @@ function inside(frames: AnalysedFrame[], p: PlannedNote): AnalysedFrame[] {
  * so note starts fall elsewhere on the 800-sample frame grid (the app's frame grid is arbitrary).
  * Each planned note claims the first unused onset of its pitch within -30..+150 ms of its start.
  */
-function sweep(songs: Song[], phases: number[]) {
+function sweep(songs: Song[], phases: number[], hop: number | number[] = 800) {
   let notes = 0;
   let onsetCount = 0;
   let missed = 0;
@@ -59,7 +59,7 @@ function sweep(songs: Song[], phases: number[]) {
     for (const d of phases) {
       const audio = new Float32Array(base.length + d);
       audio.set(base, d);
-      const ev = trackOffline(runOffline(audio, RATE))
+      const ev = trackOffline(runOffline(audio, RATE, hop))
         .filter((e): e is Onset => e.type === 'onset')
         .map((e) => ({ ...e, t: e.t - d / RATE }));
       notes += plan.length;
@@ -151,7 +151,7 @@ describe('runOffline', () => {
     expect(frames[1]!.t - frames[0]!.t).toBeCloseTo(800 / RATE, 9);
     const k = 100;
     const end = 2048 + k * 800;
-    expect(frames[k]).toEqual(analyseFrame(audio.subarray(end - 2048, end), RATE, end / RATE));
+    expect(frames[k]).toEqual(analyseFrame(audio.subarray(end - 2048, end), RATE, end / RATE, undefined, undefined, undefined, 800));
   });
 });
 
@@ -221,6 +221,37 @@ describe('clean library sweep (24 songs)', () => {
       extra: 0,
       missed: 0,
       missedRepeats: 0,
+    });
+  }, 120_000);
+});
+
+describe('tongued repeats at any frame phase', () => {
+  // The app samples the analyser once per animation frame, at a phase the audio does not know. A 25 ms dip must
+  // be seen wherever the frames fall, at 60 fps (800 samples), 45 fps and a phone's 30 fps (1600). Found 2026-12-03:
+  // level over the last 10 ms only caught the dip when a frame ended inside it, ~90% per repeat, so the e2e
+  // fixture song (9 repeats) stalled Practice in about half the runs. Before the fix, hop 1600 missed 974 repeats over
+  // 40 phases; hop 800 passed only because a dip seen 83% through the 10 ms window still drops 6 dB.
+  const songs = ['nu-tandas-tusen-juleljus', 'jingle-bells', 'ba-ba-vita-lamm'].map(song);
+  for (const hop of [800, 1067, 1600]) {
+    it(`hop ${hop}, 8 phases: every repeat detected, no extra onsets`, () => {
+      const phases = Array.from({ length: 8 }, (_, i) => Math.round((i * hop) / 8));
+      const r = sweep(songs, phases, hop);
+      expect(r.repeats).toBeGreaterThan(0);
+      expect({ missedRepeats: r.missedRepeats, missed: r.missed, extra: r.onsets - r.notes + r.missed }).toEqual({
+        missedRepeats: 0,
+        missed: 0,
+        extra: 0,
+      });
+    }, 120_000);
+  }
+  // Dropped frames: e2e runs showed 1-2 gaps of 50-83 ms per run. Here every 7th frame comes 83 ms late.
+  it('60 fps with a dropped-frame gap of 4000 samples every 7th frame, 8 phases: every repeat detected', () => {
+    const phases = Array.from({ length: 8 }, (_, i) => i * 100);
+    const r = sweep(songs, phases, [800, 800, 800, 800, 800, 800, 4000]);
+    expect({ missedRepeats: r.missedRepeats, missed: r.missed, extra: r.onsets - r.notes + r.missed }).toEqual({
+      missedRepeats: 0,
+      missed: 0,
+      extra: 0,
     });
   }, 120_000);
 });
