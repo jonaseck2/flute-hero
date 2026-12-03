@@ -1,5 +1,6 @@
 import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
+import { concertPlayback } from './concert-playback';
 
 test('concert records, lists and plays back a recording', async ({ page }) => {
   await page.goto(`/#/concert/${fixture.id}`);
@@ -18,8 +19,7 @@ test('concert records, lists and plays back a recording', async ({ page }) => {
     throw new Error(`concert-listen not visible after 10 s. concert-failed: ${text}\n${String(e)}`);
   }
   await listen.click();
-  const playback = page.getByTestId('concert-playback');
-  await expect(playback).toBeAttached();
+  const playback = await concertPlayback(page);
   const duration = Number(await playback.getAttribute('data-duration'));
   // About 4 s of audio, plus the lead-in and the 0.9 s stop delay: the decoded length is finite and positive.
   expect(duration).toBeGreaterThan(2);

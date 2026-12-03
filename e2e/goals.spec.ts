@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, openSongOptions, expandKeys } from './base';
 import { fixture } from './fixture';
+import { concertPlayback } from './concert-playback';
 import { testSong } from './make-wav';
 import { songToActions } from '../tests/helpers/enterSong';
 import { runOffline, trackOffline } from '../tests/helpers/offline';
@@ -78,8 +79,7 @@ test('(e) concert: duration, notes found in the recording, share falls back to a
   await expect(page.getByTestId('concert-stars')).toBeAttached({ timeout: RUN_MS });
   const wallS = (Date.now() - started) / 1000;
   await page.getByTestId('concert-listen').click();
-  const playback = page.getByTestId('concert-playback');
-  await expect(playback).toBeAttached();
+  const playback = await concertPlayback(page);
   const duration = Number(await playback.getAttribute('data-duration'));
   // The run is the wall-clock time from the start to the end view. The fixture's 2.5 s tail is not recorded:
   // a concert stops 0.9 s after the last note.

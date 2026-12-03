@@ -31,6 +31,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Typecheck, unit tests, build, e2e
         run: npm run gate
+      - name: Traces of failed e2e tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: test-results/artifacts
+          retention-days: 14
+          if-no-files-found: ignore
       # No setup-python step on purpose: check_context_budget.py is stdlib-only, and the
       # runner's system python3 is enough. Keep it that way — a gate that needs a toolchain
       # is a gate that rots.
