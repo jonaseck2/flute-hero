@@ -1,5 +1,5 @@
 import { NoteTracker } from '../audio/tracker';
-import { freqToWritten } from '../audio/pitch';
+import { dipLevel, freqToWritten } from '../audio/pitch';
 import type { AnalysedFrame } from '../audio/analyse';
 import { fitOctaves, type Instrument } from '../song/instruments';
 import type { Song } from '../song/types';
@@ -75,7 +75,7 @@ export class TeamSession {
 
   private trackLevel(f: AnalysedFrame): void {
     while (this.levels.length > 0 && f.t - this.levels[0]!.t > DIP_REF_S + 1e-9) this.levels.shift();
-    if (this.levels.length > 0 && f.db <= Math.max(...this.levels.map((l) => l.db)) - DIP_DB) this.evidence.push(f.t);
+    if (this.levels.length > 0 && dipLevel(f) <= Math.max(...this.levels.map((l) => l.db)) - DIP_DB) this.evidence.push(f.t);
     this.levels.push({ t: f.t, db: f.db });
   }
 

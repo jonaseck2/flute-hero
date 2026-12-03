@@ -26,6 +26,11 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
   an.fftSize = 2048;
   src.connect(an);
   const buf = new Float32Array(an.fftSize);
+  // Level only (dipDb): 8192 samples (~170 ms) still hold a dip after a dropped frame (gaps of 50-83 ms measured in e2e).
+  const lv = ctx.createAnalyser();
+  lv.fftSize = 8192;
+  src.connect(lv);
+  const lvBuf = new Float32Array(lv.fftSize);
   const subs = new Set<(f: AnalysedFrame) => void>();
   const bufSubs = new Set<(buf: Float32Array, sampleRate: number, t: number) => void>();
   // The wide analyser exists only while someone listens for buffers.
@@ -36,13 +41,19 @@ export async function openMic(inst: InstrumentAt = SOPRANO): Promise<Mic> {
   let mask: DrumMask | null = null;
   let exclude: ((t: number) => Exclude | undefined) | null = null;
 
+  // Audio clock at the previous analysed frame: the samples since then are where a short dip may hide.
+  let lastAudioT: number | null = null;
   const tick = (): void => {
     if (closed) return;
     const now = performance.now() / 1000;
     // Duet listens to buffers only: without a frame subscriber the YIN analysis is skipped.
     if (subs.size > 0) {
       an.getFloatTimeDomainData(buf);
-      const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined, exclude?.(now));
+      lv.getFloatTimeDomainData(lvBuf);
+      const audioT = ctx.currentTime;
+      const span = lastAudioT === null ? 0 : Math.max(0, (audioT - lastAudioT) * ctx.sampleRate);
+      lastAudioT = audioT;
+      const f = analyseFrame(buf, ctx.sampleRate, now, resolveInstrument(inst, now), mask ?? undefined, exclude?.(now), span, lvBuf);
       subs.forEach((cb) => cb(f));
     }
     mask?.prune(performance.now() / 1000 - 1);

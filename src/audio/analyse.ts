@@ -1,5 +1,5 @@
 import { yin } from './yin';
-import { freqToWritten, levelDb, SILENCE_DB } from './pitch';
+import { freqToWritten, levelDb, minLevelDb, SILENCE_DB } from './pitch';
 import type { Frame } from './tracker';
 import type { DrumMask } from './drumMask';
 import { SOPRANO, type Instrument } from '../song/instruments';
@@ -30,9 +30,13 @@ export type AnalysedFrame = Frame & { clarity: number };
  * One analysis frame, shared by the microphone and the offline test harness: level over the last
  * 10 ms gates silence, YIN on the whole buffer gives pitch and clarity. Clarity is 0 when no pitch.
  * `mask` marks frames inside a drum-hit window as masked. The instrument sets the YIN search range (`fmin`/`fmax`) and the written offset.
+ * `span` (samples since the previous frame) adds `dipDb`, the lowest 10 ms level over them, so a dip shorter than the
+ * frame interval is seen wherever the frames fall. `levelBuf` (newest sample last, default `buf`) is searched for it: a
+ * longer buffer covers a dropped frame, as a 2048-sample buffer holds only 43-46 ms.
  */
-export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, inst: Instrument = SOPRANO, mask?: DrumMask, exclude?: Exclude): AnalysedFrame {
+export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, inst: Instrument = SOPRANO, mask?: DrumMask, exclude?: Exclude, span?: number, levelBuf: Float32Array = buf): AnalysedFrame {
   const db = levelDb(buf, sampleRate);
+  const dip = span === undefined ? {} : { dipDb: minLevelDb(levelBuf, sampleRate, span) };
   let midi: number | null = null;
   let cents = 0;
   let clarity = 0;
@@ -49,9 +53,9 @@ export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, i
       ({ midi, cents } = freqToWritten(r.freq, inst.writtenOffset));
       clarity = r.clarity;
       if (exclude && exclude.midi.some((m) => Math.abs((midi! + cents / 100 - m) * 100) <= exclude.cents)) {
-        return { t, db: SILENCE_DB - 20, midi: null, cents: 0, clarity: 0, masked: mask?.covers(t) ?? false };
+        return { t, db: SILENCE_DB - 20, ...(span === undefined ? {} : { dipDb: SILENCE_DB - 20 }), midi: null, cents: 0, clarity: 0, masked: mask?.covers(t) ?? false };
       }
     }
   }
-  return { t, db, midi, cents, clarity, masked: mask?.covers(t) ?? false };
+  return { t, db, ...dip, midi, cents, clarity, masked: mask?.covers(t) ?? false };
 }
