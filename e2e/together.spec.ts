@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 // Play together. The '@together' and '@team' tests have their own Playwright projects (their fake microphone plays the
@@ -10,12 +10,13 @@ const RUN_MS = (fixture.seconds * 3 + 30) * 1000;
 async function twoPlayers(page: Page, mode: 'turns' | 'team' | 'duet'): Promise<void> {
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
+  await openSongOptions(page);
   await page.getByTestId(`together-${mode}`).click();
   await page.getByTestId('players-open').click();
   await page.getByTestId('player-add').click();
   await page.getByTestId('players-close').click();
-  await page.getByTestId('more').locator('summary').click();
   await page.locator('#tempo').fill('100');
+  await page.getByTestId('options-close').click();
 }
 
 test('@together Take turns, 2 players: each gets stars and the waiting player sees a countdown', async ({ page }) => {
@@ -50,6 +51,7 @@ test('with duetParts off there is no Duet option', async ({ page }) => {
     localStorage.setItem(k, JSON.stringify({ ...v, settings: { ...(v.settings ?? {}), features: { ...(v.settings?.features ?? {}), duetParts: false } } }));
   }, KEY);
   await page.goto(`/#/play/${fixture.id}`);
+  await openSongOptions(page);
   await expect(page.getByTestId('together-turns')).toBeVisible();
   await expect(page.getByTestId('together-duet')).toHaveCount(0);
 });
@@ -61,6 +63,7 @@ test('with playTogether off there is no picker and no players sheet', async ({ p
   }, KEY);
   await page.goto(`/#/play/${fixture.id}`);
   await expect(page.getByTestId('start')).toBeVisible();
+  await openSongOptions(page);
   await expect(page.getByTestId('together-turns')).toHaveCount(0);
   await expect(page.getByTestId('players-open')).toHaveCount(0);
 });

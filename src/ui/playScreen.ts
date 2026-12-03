@@ -17,7 +17,7 @@ import { easyVersion } from '../game/easyVersion';
 import { latencyAfterRun } from '../game/progress';
 import { hintName } from '../song/noteNames';
 import { fingeringFor } from '../song/fingering';
-import { applyShift, fitSong, INSTRUMENTS, type InstrumentId } from '../song/instruments';
+import { applyShift, fitSong } from '../song/instruments';
 import { transposedLabel } from './instrumentView';
 import { bestKey, effectiveSong, playableKeys, rangeOf, totalShift, userShift } from '../song/transpose';
 import { keyFacts } from '../song/keyFacts';
@@ -36,6 +36,8 @@ import { bothParts, buildHarmonyPanel, renderHarmonyScreen } from './harmonySetu
 import { renderLadderScreen } from './harmonyLadder';
 import { recordPhrasePass, splitPhrases, phrasePlan } from '../game/phrases';
 import { goalChart } from './goalChart';
+import { optionsSheet } from './optionsSheet';
+import { shareSong, shareIconButton } from './shareImport';
 import { playHref, loopHref, phrasesHref, concertHref, type BarRange } from './router';
 import { RunToneLog, statsShift, TempoSteps } from './toneModel';
 import type { ToneFrame } from '../audio/tracker';
@@ -58,8 +60,10 @@ export type DrillRun = { kind: Drill['kind']; sourceId: string; shift: number };
  * Song screen: setup (level, mode, Listen, Start, "More" with tempo), then the lanes and staff while playing.
  * With `bars`, Practice loops that beat range until two clean passes. Returns cleanup.
  */
-/** Set by a key change: the screen rebuilds, and "More" (where the key buttons are) stays open. */
-let reopenMore = false;
+/** Set by a key change: the screen rebuilds, and the options sheet (where the key buttons are) stays open. */
+let reopenSheet = false;
+/** The key list in the sheet is a collapsed row. A key change keeps it expanded across the rebuild. */
+let keyOpen = false;
 
 export function renderPlayScreen(
   root: HTMLElement,
@@ -101,23 +105,12 @@ export function renderPlayScreen(
     b.addEventListener('click', () => setLevel(l));
     return b;
   });
-  const instBtns = (Object.keys(INSTRUMENTS) as InstrumentId[]).map((id) => {
-    const b = el('button', { type: 'button', class: 'seg', testid: `song-instrument-${id}`, text: en.instrumentNames[id] ?? id });
-    b.setAttribute('aria-pressed', String(id === inst.id));
-    b.addEventListener('click', () => {
-      if (phase !== 'idle' || id === inst.id) return;
-      store.setSettings({ instrument: id });
-      keepTogetherOnce();
-      dispose();
-      cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
-    });
-    return b;
-  });
   const chipText = transposedLabel(fit.shift, inst.id);
   const setKey = (k: number): void => {
     if (phase !== 'idle') return;
     store.setTranspose(storedSong.id, k);
-    reopenMore = true; // the rebuilt screen keeps "More" open, where the key buttons are
+    keyOpen = true;
+    reopenSheet = true; // the rebuilt screen reopens the options sheet, where the key buttons are
     dispose();
     cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
   };
@@ -135,16 +128,15 @@ export function renderPlayScreen(
     b.addEventListener('click', () => setKey(k));
     return b;
   });
+  // Collapsed to one row: the ~12 key buttons would fill the sheet. A key change reopens it expanded.
   const keyBox = keyFeature && el(
-    'div',
-    { role: 'group', 'aria-label': en.keyHeading },
-    el(
-      'div',
-      { class: 'tempo' },
+    'details',
+    { class: 'key-details', testid: 'key-details', open: keyOpen },
+    el('summary', {}, el('span', { class: 'tempo' },
       el('span', { text: en.keyHeading, style: 'font-weight:650' }),
-      el('output', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }),
-    ),
-    el('div', { class: 'key-list' }, ...keyEntries),
+      // A span, not an <output>: Chromium does not toggle a <details> when the click lands on an <output>.
+      el('span', { class: 'tempo-out', testid: 'transpose-out', text: en.keyName(keyShift) }))),
+    el('div', { class: 'key-list', role: 'group', 'aria-label': en.keyHeading }, ...keyEntries),
   );
   const modeBtn = (m: Mode, label: string): HTMLButtonElement => {
     const b = el('button', { type: 'button', class: 'seg', testid: `mode-${m}`, text: label });
@@ -154,6 +146,7 @@ export function renderPlayScreen(
   const bPractice = modeBtn('practice', en.practice);
   const bAlong = modeBtn('playalong', en.playalong);
   const modeInfo = el('p', { class: 'mode-info' });
+  const togetherNote = el('p', { class: 'mode-info', testid: 'together-note', hidden: true });
   // March click: tagged songs only, Play along only, default off, remembered on this device.
   const clickFeature = isOn(store, 'marchDrills') && !!storedSong.tags?.includes('march') && !drill && !loop;
   let clickOn = store.getSettings().marchClick;
@@ -197,6 +190,7 @@ export function renderPlayScreen(
     harmonyPanel.node.hidden = !harmonyOn;
     if (modeRow) modeRow.hidden = harmonyOn || !solo;
     modeInfo.hidden = harmonyOn || !solo;
+    togetherNote.hidden = harmonyOn || solo;
     clickRow.hidden = harmonyOn || !solo || mode !== 'playalong';
     followRow.hidden = harmonyOn || !solo || mode !== 'playalong';
     harmonyBtn.hidden = !solo;
@@ -209,6 +203,8 @@ export function renderPlayScreen(
           const solo = t === 'solo';
           if (modeRow) modeRow.hidden = !solo;
           modeInfo.hidden = !solo;
+          togetherNote.textContent = en.togetherInfo[t] ?? '';
+          togetherNote.hidden = solo;
           clickRow.hidden = !solo || mode !== 'playalong';
           followRow.hidden = !solo || mode !== 'playalong';
           togetherSolo = solo;
@@ -243,20 +239,30 @@ export function renderPlayScreen(
     tempoOut.textContent = `${tempoIn.value}%`;
   });
   const latencyNote = el('p', { class: 'more-note' });
-  const more = el(
-    'details',
-    { class: 'more', testid: 'more' },
-    el('summary', { text: en.more }),
+  const shareBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'song-share', text: en.shareSongRow });
+  shareBtn.addEventListener('click', () => void shareSong(storedSong));
+  const phrasesOn = isOn(store, 'phrases') && !drill && !loop && splitPhrases(storedSong).length >= 2;
+  const optsSheet = optionsSheet(en.options, [
+    togetherPicker?.node,
+    harmonyBtn,
+    harmonyPanel?.node,
     el('div', { class: 'tempo' }, el('label', { for: 'tempo', text: en.tempo }), tempoIn, tempoOut),
+    clickFeature && clickRow,
+    followFeature && followRow,
     keyBox,
     bestK === null && keyFeature && el('p', { class: 'more-note', text: en.keyNone }),
+    isOn(store, 'goals') && goalChart(store, song.id),
     legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
-  );
-  if (reopenMore) {
-    more.open = true;
-    reopenMore = false;
-  }
+    phrasesOn && el('a', { class: 'btn ghost', testid: 'song-phrases', href: phrasesHref(storedSong.id), text: en.phrasesLink }),
+    !drill && !loop && shareBtn,
+    isOn(store, 'concert') && !drill && !loop && el('a', { class: 'btn ghost concert-link', testid: 'concert-open', href: concertHref(storedSong.id), text: en.concertOpen }),
+  ]);
+  const optsBtn = el('button', { type: 'button', class: 'icon-btn song-options', testid: 'song-options', 'aria-label': en.optionsOpen, text: '\u22EF' });
+  optsBtn.addEventListener('click', () => { if (phase === 'idle') optsSheet.open(); });
+  const recorderChip = isOn(store, 'instruments') && inst.id !== 'soprano'
+    ? el('span', { class: 'recorder-chip', testid: 'recorder-chip', text: en.instrumentNames[inst.id] ?? inst.id })
+    : null;
   const listenBtn = el('button', { type: 'button', class: 'btn ghost', testid: 'listen', text: en.listen });
   const startBtn = el('button', { type: 'button', class: 'btn primary', testid: 'start', text: en.start });
   const micError = el('p', { class: 'mic-error', testid: 'mic-error', role: 'alert', hidden: true });
@@ -264,23 +270,16 @@ export function renderPlayScreen(
     'div',
     { class: 'setup' },
     el('div', { class: 'segmented three', role: 'group', 'aria-label': en.level }, ...levelBtns),
-    isOn(store, 'instruments') && el('div', { class: 'segmented three', role: 'group', 'aria-label': en.instrumentHeading }, ...instBtns),
-    isOn(store, 'goals') && goalChart(store, song.id),
     chipText && el('p', { class: 'transposed', testid: 'transposed', text: chipText }),
     drill
       ? el('p', { class: 'mode-info', testid: 'drill-info', text: en.drillInfo })
       : loop
         ? el('p', { class: 'mode-info', testid: 'loop-info', text: en.loopInfo })
-        : togetherPicker
-          ? el('div', { class: 'together-block' }, togetherPicker.node, modeRow, harmonyBtn, harmonyPanel?.node)
-          : el('div', { class: 'together-block' }, modeRow, harmonyBtn, harmonyPanel?.node),
+        : modeRow,
     !loop && !drill && modeInfo,
-    clickFeature && clickRow,
-    followFeature && followRow,
-    more,
+    !loop && !drill && togetherNote,
     micError,
     el('div', { class: 'actions' }, listenBtn, startBtn),
-    isOn(store, 'concert') && !drill && !loop && el('a', { class: 'btn ghost concert-link', testid: 'concert-open', href: concertHref(storedSong.id), text: en.concertOpen }),
   );
 
   // ---- DOM: header score, readout, stage
@@ -334,9 +333,12 @@ export function renderPlayScreen(
       'header',
       { class: 'topbar' },
       backLink(),
-      el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), best,
+      el('div', { class: 'title-block' }, el('h1', { class: 'song-title', text: song.title }), recorderChip, best,
         easy && el('p', { class: 'transposed', testid: 'easy-version', title: en.easyVersionInfo(easy.folded), text: en.easyVersionChip })),
       hud,
+      // Share sits top right, left of the options button (parent, 2026-12-02). Also in the sheet.
+      !drill && !loop && shareIconButton(storedSong, 'song-share-top'),
+      optsBtn,
     ),
     setup,
     loopDone,
@@ -346,6 +348,16 @@ export function renderPlayScreen(
     stage,
   );
   root.replaceChildren(screen);
+  /** The setup block and the options button go together: no option changes during a run. */
+  function setSetupHidden(h: boolean): void {
+    setup.hidden = h;
+    optsBtn.disabled = h;
+  }
+  if (reopenSheet) {
+    reopenSheet = false;
+    keyOpen = false;
+    optsSheet.open();
+  }
 
   const view = new LaneView(canvas, active);
   const staffView = new StaffView(staffCanvas);
@@ -612,7 +624,7 @@ export function renderPlayScreen(
     loopCount.reset();
     resetNotes();
     ds.pos = firstBeat - 1;
-    setup.hidden = false;
+    setSetupHidden(false);
     readout.hidden = true;
     hud.hidden = true;
     gradeLabel.hidden = true;
@@ -702,7 +714,7 @@ export function renderPlayScreen(
       showScore();
     }
     phase = 'running';
-    setup.hidden = true;
+    setSetupHidden(true);
     readout.hidden = false;
     hud.hidden = mode !== 'playalong';
     screen.classList.add('running');
@@ -801,7 +813,7 @@ export function renderPlayScreen(
       stopAll();
       phase = 'done';
       readout.hidden = true;
-      setup.hidden = true;
+      setSetupHidden(true);
       if (learnedNow) loopDoneText.textContent = en.phraseLearnedNow;
       loopDone.hidden = false;
       screen.classList.remove('running');
@@ -828,7 +840,7 @@ export function renderPlayScreen(
       stopAll();
       phase = 'done';
       readout.hidden = true;
-      setup.hidden = true;
+      setSetupHidden(true);
       drillDone.hidden = false;
       screen.classList.remove('running');
       showLegend(null);
@@ -970,6 +982,7 @@ export function renderPlayScreen(
     stopAll();
     clearTimeout(gradeTimer);
     document.removeEventListener('visibilitychange', onVisibility);
+    optsSheet.close();
   }
   const cleanupRef = { current: dispose as () => void };
   return () => cleanupRef.current();

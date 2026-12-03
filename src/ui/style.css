@@ -77,6 +77,14 @@ button { font: inherit; color: inherit; }
 .song-meta { font-size: 15px; color: var(--muted); white-space: pre; }
 .strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .strip i { display: block; width: 5px; border-radius: 3px; }
+/* Text sits on the bottom of the note bars; the stars line up at the right end (parent, 2026-12-02). */
+.song-sub { display: flex; align-items: baseline; gap: 12px; }
+.song-sub .stars { margin-left: auto; }
+.song-sub .song-meta { flex: none; }
+.song-sub .stars { flex: none; }
+/* On a narrow phone the bars get thinner rather than pushing the stars out of their column. */
+.song-sub .strip { flex: 0 1 auto; min-width: 0; gap: 2px; }
+.song-sub .strip i { flex: 0 1 6px; min-width: 2px; }
 .stars-gap { width: 48px; }
 .list-foot { margin-top: 32px; font-size: 15px; color: var(--muted); }
 
@@ -298,7 +306,7 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .end > .btn { margin-top: 12px; width: min(100%, 360px); }
 
 /* ---- weekly goal, settings sheet, mastery */
-.head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.head-actions { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 .icon-btn {
   width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface);
   color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -599,3 +607,32 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
 .tuner-refname { min-width: 64px; font-size: 24px; font-weight: 700; }
 .tuner-body .btn.primary, .tuner-body .btn.ghost:not(.small) { width: min(100%, 360px); min-height: 56px; }
 .tuner-ref .btn.small { width: 56px; min-height: 48px; padding: 0; font-size: 24px; }
+
+/* ---- lean song screen: the options button beside the title, the recorder chip, rows inside the sheet */
+.song-options { flex: none; font-size: 26px; line-height: 1; }
+.topbar > .share-btn { flex: none; width: 44px; height: 44px; }
+.song-options:disabled { opacity: 0.4; }
+.recorder-chip {
+  display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: 999px; font-size: 14px; font-weight: 650;
+  background: var(--surface-hi); color: var(--muted);
+}
+.sheet .btn { width: 100%; box-sizing: border-box; text-align: center; }
+
+/* ---- lean list and sheet */
+.sheet-link { display: flex; align-items: center; min-height: 48px; color: var(--text); font-weight: 650; text-decoration: none; }
+.key-details > summary { cursor: pointer; min-height: 48px; list-style: none; position: relative; padding: 12px 24px 12px 0; }
+.key-details > summary::-webkit-details-marker { display: none; }
+.key-details > summary::after { content: '\25BE'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.key-details[open] > summary::after { content: '\25B4'; }
+.quick-drill-list { margin-bottom: 4px; }
+.song-row { flex-wrap: nowrap; }
+.song-row > .song { flex: 1 1 0; }
+.song-row > .share-btn, .song-row > .pin-btn { flex: 0 0 auto; width: 44px; height: 48px; }
+.song-row > .song .song-name { overflow-wrap: normal; }
+/* Title, meta line (metre, notes, note strip, stars) in one column: the title gets the whole width up to the icons. */
+.song-row > .song { grid-template-columns: 1fr; }
+@media (max-width: 399px) {
+  .song-row { justify-content: flex-start; }
+  .song-row > .song { flex-basis: 0; }
+}
+

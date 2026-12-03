@@ -1,13 +1,10 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from './base';
+import { test, expect, openSongOptions, expandKeys } from './base';
 import { fixture } from './fixture';
 
-// The key list in "More": one button per playable key with its range and half-thumb count. A pick stores the
-// shift under the song id (progress is shared across keys) and keeps "More" open.
-const openMore = async (page: Page) => {
-  const more = page.getByTestId('more');
-  if ((await more.getAttribute('open')) === null) await more.locator('summary').click();
-};
+// The key list in the options sheet: one button per playable key with its range and half-thumb count. A pick stores the
+// shift under the song id (progress is shared across keys) and keeps the sheet open.
+const openMore = async (page: Page) => { await openSongOptions(page); await expandKeys(page); };
 
 test('tapping a key entry sets the shift, stores it by song id and keeps More open', async ({ page }) => {
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
@@ -17,7 +14,7 @@ test('tapping a key entry sets the shift, stores it by song id and keeps More op
   await expect(page.getByTestId('key-0')).toContainText('Best key');
   await expect(page.getByTestId('key-2')).toContainText('half-thumb note');
   await page.getByTestId('key-2').click();
-  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('song-options-sheet')).toBeVisible();
   await expect(page.getByTestId('transpose-out')).toHaveText('+2 semitones');
   await expect(page.getByTestId('key-2')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('key-0')).toHaveAttribute('aria-pressed', 'false');
@@ -25,7 +22,7 @@ test('tapping a key entry sets the shift, stores it by song id and keeps More op
   expect(stored).toBe(2);
   await page.getByTestId('key-0').click();
   await expect(page.getByTestId('transpose-out')).toHaveText('As written');
-  await expect(page.getByTestId('more')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('song-options-sheet')).toBeVisible();
 });
 
 test('the key list in More fits a 360 px screen', async ({ page }) => {

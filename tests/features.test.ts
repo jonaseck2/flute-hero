@@ -18,10 +18,10 @@ function fake(init?: string): Storage {
 const IDS: FeatureId[] = ['staff', 'legend', 'tone', 'drills', 'weeklyGoal', 'themes', 'leaderboard', 'instruments',
   'songEntry', 'goals', 'phrases', 'transpose', 'marchDrills', 'concert', 'fifeDrum', 'progression',
   'easyVersion', 'playTogether', 'duetParts', 'secondHarmony', 'followTempo', 'install', 'tuner', 'sheetScan'];
-const OFF = new Set<FeatureId>(['fifeDrum', 'easyVersion']);
+const OFF = new Set<FeatureId>(['fifeDrum']);
 
 describe('features', () => {
-  it('registers the ids, all on by default except fifeDrum and the parked easyVersion, each with label and help', () => {
+  it('registers the ids, all on by default except fifeDrum, each with label and help', () => {
     expect(FEATURES.map((f) => f.id)).toEqual(IDS);
     for (const f of FEATURES) {
       expect(f.default).toBe(!OFF.has(f.id));
@@ -30,12 +30,6 @@ describe('features', () => {
     }
     const s = createStore(null);
     for (const id of IDS) expect(isOn(s, id)).toBe(!OFF.has(id));
-  });
-
-  it('a parked feature stays off even when an old install stored it on', () => {
-    const s = createStore(fake(JSON.stringify({ settings: { features: { easyVersion: true } } })));
-    expect(s.getSettings().features.easyVersion).toBe(true);
-    expect(isOn(s, 'easyVersion')).toBe(false);
   });
 
   it('isOn follows setSettings and persists, merging partial updates', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LIBRARY } from '../../src/library/songs';
-import { matchSong, adoptLibrary, MATCH_THRESHOLD } from '../../src/match/matcher';
+import { matchSong, matchScore, adoptLibrary, MATCH_THRESHOLD } from '../../src/match/matcher';
 import type { Note } from '../../src/song/types';
 
 function mulberry32(seed: number) {
@@ -70,5 +70,24 @@ describe('adoptLibrary', () => {
     expect(s.libraryId).toBe(lib.id);
     expect(s.notes.map((n) => n.midi)).toEqual(lib.notes.map((n) => n.midi + 3));
     expect(lib.notes[0]!.midi).toBe(LIBRARY[0]!.notes[0]!.midi);
+  });
+});
+
+describe('matchScore', () => {
+  const song = LIBRARY[0]!;
+  it('equals matchSong score when above the threshold', () => {
+    const m = matchSong(song.notes, [song])!;
+    expect(matchScore(song.notes, song)).toBeCloseTo(m.score, 12);
+  });
+  it('returns values below the threshold, where matchSong returns null', () => {
+    const other = LIBRARY[1]!;
+    const q = other.notes.slice(0, 12);
+    const s = matchScore(q, song);
+    expect(s).toBeLessThan(MATCH_THRESHOLD);
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(matchSong(q, [song])).toBeNull();
+  });
+  it('is 0 for a query under two notes', () => {
+    expect(matchScore(song.notes.slice(0, 1), song)).toBe(0);
   });
 });

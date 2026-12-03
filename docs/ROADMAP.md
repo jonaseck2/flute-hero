@@ -11,7 +11,6 @@ _Actively building. Link the active plan._
 - [Sheet scan v2 models](plans/2026-12-02-sheet-scan-v2-models.md) — 54 MB download to ≤ 15 MB (quantised CRNN, smaller staff detector), extra staves, squeezed pages.
 
 
-- [Easy version, second attempt](plans/2026-12-02-easy-version-2.md) — fold only ornaments, gate every song on a recognisability score, "Name that tune" page for family data. Spec [here](plans/2026-12-02-easy-version-2-design.md).
 
 ## Next
 

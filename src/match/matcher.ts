@@ -85,15 +85,20 @@ function median(xs: number[]): number {
   return s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
 }
 
+/** The normalised alignment score of `notes` against `song`, unthresholded (0 when either side is under 2 notes). */
+export function matchScore(notes: Note[], song: Song): number {
+  if (notes.length < 2 || song.notes.length < 2) return 0;
+  return align(notes, song.notes).score / ((notes.length - 1) * MAX_STEP);
+}
+
 export function matchSong(notes: Note[], library: Song[]): Match | null {
   if (notes.length < MIN_NOTES) return null;
-  const maxScore = (notes.length - 1) * MAX_STEP;
   let best: Match | null = null;
   for (const song of library) {
     if (song.notes.length < 2) continue;
-    const { score, pairs } = align(notes, song.notes);
-    const norm = score / maxScore;
+    const norm = matchScore(notes, song);
     if (best && norm <= best.score) continue;
+    const { pairs } = align(notes, song.notes);
     const diffs = pairs.map(([qIdx, lIdx]) => (notes[qIdx]?.midi ?? 0) - (song.notes[lIdx]?.midi ?? 0));
     best = { libraryId: song.id, score: norm, transpose: median(diffs) };
   }

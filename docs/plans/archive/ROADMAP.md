@@ -5,6 +5,8 @@ records — what shipped, and the verification evidence that it worked. Newest f
 
 <!-- close-out appends: - YYYY-MM-DD [<feature>](<file>.md) — one-line outcome -->
 
+- 2026-12-02 [Lean song screen and song list](2026-12-02-lean-song-screen.md) — lanes and Start without scrolling, rare controls in a ⋯ sheet, recorder app-wide, one-row song list, rounded fingering chart
+- 2026-12-02 [Easy version, second attempt](2026-12-02-easy-version-2.md) — ornament-only folds gated on recognisability (British Grenadiers 18 of 158, self 0.691), Name that tune page and tune:report
 - 2026-12-02 [Installable app and tuner](2026-12-01-pwa-tuner.md) — offline PWA with update toast and install button, tuner within 0.32 cents with reference tone, YIN bias fixed
 - 2026-12-02 [Sheet scanner in the app](2026-12-02-sheet-scanner-app.md) — Import → Photo of a sheet, read on the phone (staff detector + CRNN), staff toggles, existing editor; rendered sheets 100 % pitch in CI; gate green again (unit timeout 30 s)
 - 2026-12-02 [Sheet scan, second spike](2026-12-01-sheet-scan-detector.md) and its [sequence arm](2026-12-02-sheet-scan-seq-arm.md) — PASS: sequence arm 97.2 % pitch, detector arm 93.4 % on 5 frozen photos (bar 90 %); report docs/research/2026-12-01-sheet-scan-spike-2.md, code on `spike/sheet-scan-2`

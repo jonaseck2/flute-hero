@@ -3,9 +3,8 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el, backLink } from './dom';
 import { laneHue } from './lanes';
-import { playHref, entryHref, phrasesHref, drillHref, tunerHref } from './router';
+import { playHref, entryHref, drillHref } from './router';
 import { starRow } from './stars';
-import { shareSong } from './shareImport';
 import { LIBRARY } from '../library/songs';
 import { weekProgress } from '../game/progress';
 import { bestMastery, weekRingView } from './listModel';
@@ -13,7 +12,6 @@ import { isOn } from '../features';
 import { quickDrillSong } from '../game/quickDrill';
 import { openSettingsSheet } from './settingsSheet';
 import { localIsoDate } from './playModel';
-import { splitPhrases } from '../game/phrases';
 import { MILESTONES, milestones, nextGoalStep, stepsReached } from '../game/goals';
 import { MAX_GOALS } from '../storage/store';
 import { homeView } from './pathModel';
@@ -35,12 +33,12 @@ export function noteStrip(song: Song): HTMLElement {
   return strip;
 }
 
-function shareBtn(song: Song): HTMLElement {
-  const b = el('button', { type: 'button', class: 'share-btn', testid: `share-${song.id}`, 'aria-label': en.shareLabel(song.title) });
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  b.addEventListener('click', () => void shareSong(song));
-  return b;
+/** Edit for a saved song: an icon the size of share, so the row stays one line and the title keeps its room. */
+function editBtn(song: Song): HTMLElement {
+  const a = el('a', { class: 'share-btn edit-btn', href: entryHref(song.id), testid: `edit-${song.id}`, 'aria-label': `${en.entryEditTitle}: ${song.title}` });
+  a.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 19l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L9 18l-4 1zM14 7l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return a;
 }
 
 function masteryBar(song: Song, store: Store): HTMLElement | null {
@@ -107,9 +105,16 @@ function nextStepLine(store: Store, songs: Song[]): HTMLElement | null {
   return el('p', { class: 'next-goal', testid: 'next-goal-step', text: en.nextGoalStep(en.milestoneNames[next.milestone] ?? next.milestone, song.title) });
 }
 
-function quickDrillLink(store: Store): HTMLElement | null {
+/** Quick drill: the first row of the list, shaped like a song row. Its subtitle names the song it drills. */
+function quickDrillRow(store: Store): HTMLElement | null {
   const id = quickDrillSong(store);
-  return id === null ? null : el('a', { class: 'btn ghost small quick-drill', testid: 'quick-drill', href: drillHref(id), text: en.quickDrill });
+  const song = id === null ? undefined : store.listSongs().find((s) => s.id === id);
+  if (id === null || !song) return null;
+  return el('ul', { class: 'songs quick-drill-list' }, el('li', { class: 'song-row' },
+    el('a', { class: 'song', href: drillHref(id), testid: 'quick-drill' },
+      el('span', { class: 'song-main' },
+        el('span', { class: 'song-name', text: en.quickDrill }),
+        el('span', { class: 'song-meta', text: en.quickDrillFrom(song.title) })))));
 }
 
 function row(song: Song, store: Store, root: HTMLElement, editable = false): HTMLElement {
@@ -130,18 +135,15 @@ function row(song: Song, store: Store, root: HTMLElement, editable = false): HTM
         'span',
         { class: 'song-main' },
         el('span', { class: 'song-name', text: song.title }),
-        el('span', { class: 'song-meta', text: `${num}/${den}   ${en.notes(song.notes.length)}` }),
+        // The note strip sits on the meta line, so a row stays one title line tall on a phone.
+        el('span', { class: 'song-sub' }, el('span', { class: 'song-meta', text: `${num}/${den}   ${en.notes(song.notes.length)}` }), noteStrip(song),
+          starRow(bestStars, 'stars tiny')), // 3 outline stars until the first run (parent, 2026-12-02)
         masteryBar(song, store),
         isGoal && goalLadder(song, store),
       ),
-      noteStrip(song),
-      bestStars > 0 ? starRow(bestStars, 'stars tiny') : el('span', { class: 'stars-gap' }),
     ),
-    editable && el('a', { class: 'btn ghost small', href: entryHref(song.id), testid: `edit-${song.id}`, text: en.entryEditTitle }),
+    editable && editBtn(song),
     goalsOn && pinBtn(song, store, root),
-    shareBtn(song),
-    isOn(store, 'phrases') && splitPhrases(song).length >= 2 &&
-      el('a', { class: 'phrases-link', href: phrasesHref(song.id), testid: `phrases-${song.id}`, text: en.phrasesLink }),
   );
 }
 
@@ -167,15 +169,11 @@ export function renderSongList(root: HTMLElement, store: Store): void {
     el('section', { class: 'list' },
       el('header', { class: 'list-head' },
         el('h1', { class: 'brand', text: en.appName }),
-        el('span', { class: 'head-actions' }, settingsBtn(store, root), scanBtn(store), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record }))),
-      tunerLink(store),
+        settingsBtn(store, root)),
+      el('div', { class: 'head-actions' }, scanBtn(store), el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       tabs,
       view === 'path' ? pathBody(store) : exploreBody(store)),
   );
-}
-
-function tunerLink(store: Store): HTMLElement | false {
-  return isOn(store, 'tuner') && el('a', { class: 'tuner-link', href: tunerHref(), testid: 'tuner-link', text: en.tunerLink });
 }
 
 /** Scanning a sheet is common, so it sits on the home screen (it opens the editor's scan-only sheet). */
@@ -200,16 +198,17 @@ function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): v
         'header',
         { class: 'list-head' },
         el('h1', { class: 'brand', text: en.appName }),
-        el('span', { class: 'head-actions' }, settingsBtn(store, root),
-          isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
-          scanBtn(store),
-          el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
+        settingsBtn(store, root),
       ),
-      tunerLink(store),
+      // Actions on their own row, left-aligned; the settings wheel stays at the right of the title (parent, 2026-12-02).
+      el('div', { class: 'head-actions' },
+        isOn(store, 'songEntry') && el('a', { class: 'btn ghost small', href: entryHref(), testid: 'new-song', text: en.newSong }),
+        scanBtn(store),
+        el('a', { class: 'btn primary small', href: '#/record', testid: 'record', text: en.record })),
       tabs,
       isOn(store, 'weeklyGoal') && weekRing(store),
       goalSongs.length > 0 && nextStepLine(store, songs),
-      quickDrillLink(store),
+      quickDrillRow(store),
       !store.persistent && el('p', { class: 'notice', role: 'status', text: en.notPersistent }),
       goalSongs.length > 0 && el('h2', { text: en.goalsHeading }),
       goalSongs.length > 0 && el('ul', { class: 'songs goal-songs' }, ...goalSongs.map((s) => row(s, store, root, isOn(store, 'songEntry') && !builtIn.has(s.id)))),
@@ -218,7 +217,6 @@ function renderPlainList(root: HTMLElement, store: Store, tabs?: HTMLElement): v
       mine.length > 0 && el('ul', { class: 'songs' }, ...mine.map((s) => row(s, store, root, isOn(store, 'songEntry')))),
       el('h2', { text: en.library }),
       el('ul', { class: 'songs' }, ...lib.map((s) => row(s, store, root))),
-      el('footer', { class: 'list-foot' }, el('a', { href: 'pitch-test.html', text: en.micTest })),
     ),
   );
 }

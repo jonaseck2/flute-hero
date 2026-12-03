@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, openSongOptions } from './base';
 import { fixture } from './fixture';
 
 // Own Playwright project ('drums'): the fake microphone plays the song (first note 4 beats after the click)
@@ -17,8 +17,9 @@ test('Fife & drum on, no headphones: Play along at 100 % still earns at least 2 
   await page.goto(`/#/play/${fixture.id}`);
   await page.getByTestId('level-easy').click();
   await page.getByTestId('mode-playalong').click();
-  await page.getByTestId('more').locator('summary').click();
+  await openSongOptions(page);
   await page.locator('#tempo').fill('100');
+  await page.getByTestId('options-close').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('stars')).toBeVisible({ timeout: RUN_MS });
   const stars = await page.getByTestId('stars').textContent();

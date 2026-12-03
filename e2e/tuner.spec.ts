@@ -41,8 +41,8 @@ test('feature-tuner off: no tuner link and #/tuner shows the song list', async (
   await page.goto('/#/');
   await page.getByTestId('settings').click();
   await expect(page.getByTestId('feature-tuner')).not.toBeChecked();
-  await page.keyboard.press('Escape');
   await expect(page.getByTestId('tuner-link')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.goto('/#/tuner');
   await expect(page.getByTestId(`song-${fixture.id}`)).toBeVisible();
   await expect(page.getByTestId('tuner-start')).toHaveCount(0);

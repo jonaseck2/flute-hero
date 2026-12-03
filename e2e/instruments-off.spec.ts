@@ -11,6 +11,7 @@ test('feature off: no instrument pickers, soprano completes Practice', async ({ 
   await page.goto(`/#/play/${fixture.id}?mode=practice`);
   await expect(page.getByTestId('start')).toBeVisible();
   await expect(page.locator('[data-testid^="song-instrument-"]')).toHaveCount(0);
+  await expect(page.getByTestId('recorder-chip')).toHaveCount(0);
   await expect(page.getByTestId('transposed')).toHaveCount(0);
   await page.getByTestId('mode-practice').click();
   await page.getByTestId('start').click();
