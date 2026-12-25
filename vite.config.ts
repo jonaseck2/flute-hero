@@ -12,6 +12,7 @@ export default defineConfig({
         'poly-test': 'poly-test.html',
         'name-that-tune': 'name-that-tune.html',
         'scan-timing': 'scan-timing.html',
+        'piano-test': 'piano-test.html',
       },
     },
   },

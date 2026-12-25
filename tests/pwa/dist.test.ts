@@ -39,6 +39,7 @@ describe.skipIf(!built)('built service worker', () => {
     expect(sw).not.toContain('pitch-test.html');
     expect(sw).not.toContain('poly-test.html');
     expect(sw).not.toContain('name-that-tune.html');
+    expect(sw).not.toContain('piano-test.html');
   });
 
   it('uses no absolute URL in the entry files', () => {
