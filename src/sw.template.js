@@ -23,7 +23,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => {
       if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('./index.html').then((page) => page || fetch(req));
+      // A page outside the install list (the microphone test, the recording pages) comes from the network.
+      // The game answers only when that fails, so an offline start still works.
+      if (req.mode === 'navigate') return fetch(req).catch((err) => caches.match('./index.html').then((page) => page || Promise.reject(err)));
       // The scanner's runtime and models are left out of the install (42 MB). Keep them once fetched,
       // so a scan works offline after the first one.
       if (/\.(wasm|onnx)$/.test(new URL(req.url).pathname)) {

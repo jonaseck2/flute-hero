@@ -59,3 +59,18 @@ test('feature-install off: no install button in Settings', async ({ page }) => {
   await expect(page.getByTestId('feature-install')).not.toBeChecked();
   await expect(page.getByTestId('install-app')).toHaveCount(0);
 });
+
+// Until 2026-12-25 the worker answered every page it had not cached with the game, so the microphone test in
+// Settings and the recording pages opened the song list on any phone that had visited the app before.
+test('with the worker in control, the separate pages open themselves; offline they fall back to the game', async ({ page, context }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15_000 });
+  await page.getByTestId('settings').click();
+  await page.getByTestId('mic-test-link').click();
+  await expect(page).toHaveTitle('Flute Hero pitch test');
+  await page.goto('/piano-test.html');
+  await expect(page).toHaveTitle('Flute Hero: piano recording');
+  await context.setOffline(true);
+  await page.goto('/poly-test.html');
+  await expect(page.getByTestId(`song-${fixture.id}`)).toBeVisible();
+});
