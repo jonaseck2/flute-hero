@@ -4,8 +4,9 @@ import { dipLevel, SILENCE_DB } from './pitch';
 /**
  * `masked`: the frame falls in a drum-hit window. The tracker ignores it completely.
  * `dipDb`: the lowest 10 ms level since the previous frame (minLevelDb); the dip checks read it through dipLevel.
+ * `strike`: how much a hammer strike stands out since the previous frame, in dB (strikeLevel). Piano only.
  */
-export type Frame = { t: number; db: number; dipDb?: number; midi: number | null; cents: number; masked?: boolean };
+export type Frame = { t: number; db: number; dipDb?: number; strike?: number; midi: number | null; cents: number; masked?: boolean };
 /** A frame with its YIN clarity (0 when unpitched), as analyseFrame returns it. */
 export type ToneFrame = Frame & { clarity: number };
 /** `slur`: set (true) on a pitch-change onset that follows another note without a level dip (see articulationAt). Absent: tongued, a repeat or the first note. */

@@ -1,6 +1,6 @@
 # Flute Hero
 
-Flute Hero is a practice game for the soprano, alto and tenor recorder. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
+Flute Hero is a practice game for the soprano, alto and tenor recorder, and for piano with one finger. Notes fall down the screen. The phone listens through the microphone and shows the expected note beside the note the child played.
 
 Feedback never shames. A wrong note shows what was played. In Practice the song waits for the right note.
 
@@ -19,6 +19,7 @@ Feedback never shames. A wrong note shows what was played. In Practice the song 
 - **Fingering legend.** On Easy, the baroque fingering for the next note shows beside its name. On Medium and Hard, hold a finger on "Next" for 0.5 seconds. The legend then shows for 3 seconds.
 - **Weekly goal.** The song list shows "N of M days" as a ring. The default goal is 10 minutes a day on 5 days. Settings changes minutes (5, 10, 15, 20) and days (1 to 7). A finished week shows "Weekly goal done".
 - **Settings and themes.** The gear icon on the song list opens Settings: goal, colour theme and the staff default. Themes beyond the default unlock by a 1-in-4 draw after a Play along run on a day that reached the goal. At most one theme unlocks per week.
+- **Piano.** Choose Piano under Instrument in Settings. A short setup asks for four keys, measures how far out of tune the piano is, and says when the hand is in the wrong octave. During a song a keyboard under the lanes lights the next key. One key at a time: no chords, no pedal. Tone feedback, the tuner, the Path, drills, Play together, Second part, Concert and Fife & drum are for recorders and are hidden. Stars and scores are shared with the recorder. Feature toggle: "Piano".
 - **Tone feedback.** A note played clean gets a thin gold ring in its lane. The end screen shows "Tone: N % clean" and, when one problem affects at least 15 % of the notes, one calm tip: "Notes ran a little sharp — try a bit less air.", "Notes ran a little flat — try a little more air.", "Keep the air steady through long notes.", "Some notes sounded airy — cover the holes fully.", "Start notes with a soft 'tu'." or "A squeak or two — blow a little softer." The cut-offs come from synthetic audio and need retuning on real recorder recordings.
 - **Drills.** After a few runs of a song, the end screen can offer "30 s drill · …" for the weakest spot: a transition between two notes, a long tone or a rhythm. A transition drill loops the pair and speeds up 10 % after each clean unit. The drill ends with "Nice — try the song again?".
 - **Air needle.** The long-tone drill opens a gauge. Hold the note on one breath and keep the needle in the green. The gauge says "A little less air", "A little more air" or "Steady — hold it", with a progress bar in seconds.

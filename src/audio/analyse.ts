@@ -2,6 +2,7 @@ import { yin } from './yin';
 import { freqToWritten, levelDb, minLevelDb, SILENCE_DB } from './pitch';
 import type { Frame } from './tracker';
 import type { DrumMask } from './drumMask';
+import { strikeLevel } from './strike';
 import { SOPRANO, type Instrument } from '../song/instruments';
 
 /** One instrument, or a function of the frame time (seconds on the frame clock) for a shared microphone. */
@@ -36,7 +37,7 @@ export type AnalysedFrame = Frame & { clarity: number };
  */
 export function analyseFrame(buf: Float32Array, sampleRate: number, t: number, inst: Instrument = SOPRANO, mask?: DrumMask, exclude?: Exclude, span?: number, levelBuf: Float32Array = buf): AnalysedFrame {
   const db = levelDb(buf, sampleRate);
-  const dip = span === undefined ? {} : { dipDb: minLevelDb(levelBuf, sampleRate, span) };
+  const dip = span === undefined ? {} : { dipDb: minLevelDb(levelBuf, sampleRate, span), ...(inst.struck ? { strike: strikeLevel(levelBuf, sampleRate, span) } : {}) };
   let midi: number | null = null;
   let cents = 0;
   let clarity = 0;

@@ -19,7 +19,7 @@ const TAKES: PerformanceOpts[] = [
 function recordedBpm(song: Song, opts: PerformanceOpts): number {
   const take: Song = { ...song, notes: song.notes.slice(0, 40) };
   const frames = runOffline(renderPerformance(take, opts), 48000);
-  const raws = segment(frames, SOPRANO.range);
+  const raws = segment(frames, { range: SOPRANO.range });
   const t0 = raws[0]?.t ?? 0;
   return estimateBpm(raws.map((r) => ({ ...r, t: r.t - t0 })));
 }

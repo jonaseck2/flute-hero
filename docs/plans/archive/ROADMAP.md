@@ -5,6 +5,7 @@ records — what shipped, and the verification evidence that it worked. Newest f
 
 <!-- close-out appends: - YYYY-MM-DD [<feature>](<file>.md) — one-line outcome -->
 
+- 2026-12-25 [Piano as an instrument](2026-12-25-piano.md) — one finger at a time on an untuned acoustic piano: four-key tuning, hammer-strike gate (parent's two takes: 81 of 92 notes, extra notes 63 → 17), keyboard under the lanes
 - 2026-12-03 [Sheet scan v2 models](2026-12-02-sheet-scan-v2-models.md) — download 53.4 → 8.2 MB (YOLOX-Nano + int8 CRNN retrained with scale jitter), CPMS pitch 97.5 %, no false staves on 32 whole photos; misses: squeezed pages and one 3-voice fixture
 - 2026-12-02 [Lean song screen and song list](2026-12-02-lean-song-screen.md) — lanes and Start without scrolling, rare controls in a ⋯ sheet, recorder app-wide, one-row song list, rounded fingering chart
 - 2026-12-02 [Easy version, second attempt](2026-12-02-easy-version-2.md) — ornament-only folds gated on recognisability (British Grenadiers 18 of 158, self 0.691), Name that tune page and tune:report

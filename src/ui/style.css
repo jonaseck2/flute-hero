@@ -638,3 +638,19 @@ input[type='range'] { width: 100%; accent-color: var(--amber); height: 32px; }
   .song-row > .song { flex-basis: 0; }
 }
 
+
+/* ---- piano: the keyboard under the lanes and in the setup sheet */
+.keyboard { position: relative; flex: none; height: 104px; margin: 4px 8px calc(8px + env(safe-area-inset-bottom)); }
+.play > .keyboard { display: none; }
+.play.running > .keyboard { display: block; }
+.sheet .keyboard { height: 120px; margin: 8px 0; }
+.sheet .keyboard[hidden] { display: none; }
+.key { position: absolute; top: 0; box-sizing: border-box; border-radius: 0 0 6px 6px; }
+.key.white { height: 100%; background: #eef0fb; border: 1px solid #8a8fb5; }
+.key.black { height: 60%; background: #10142e; border: 1px solid #000; z-index: 1; }
+.key.played { background: #9aa2d8; }
+.key.next { background: var(--amber); }
+.key-name { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: #4a4f78; }
+.key-name.middle::before { content: ''; display: block; width: 8px; height: 8px; margin: 0 auto 2px; border-radius: 50%; background: #4a4f78; }
+.piano-line { margin: 0; font-size: 18px; }
+.piano-hint { min-height: 24px; margin: 0; color: var(--amber); font-weight: 650; }

@@ -152,7 +152,7 @@ export function renderRecordScreen(root: HTMLElement, store: Store): () => void 
   });
 
   function analyse(fr: Frame[], hint: number | undefined): void {
-    const raws = segment(fr, currentInstrument(store).range);
+    const raws = segment(fr, currentInstrument(store));
     if (raws.length < 2) return showSetup(en.recEmpty);
     const origin = hint !== undefined ? (fr[0]?.t ?? 0) : (raws[0]?.t ?? 0);
     const shifted = raws.map((r) => ({ ...r, t: r.t - origin }));

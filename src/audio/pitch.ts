@@ -35,10 +35,11 @@ export const dipLevel = (f: { db: number; dipDb?: number }): number => f.dipDb ?
 
 /**
  * Written note for a sounding frequency: sounding MIDI plus `writtenOffset`. The default −12 is the
- * soprano recorder (it sounds an octave above written). Alto and tenor use 0.
+ * soprano recorder (it sounds an octave above written). Alto and tenor use 0. A piano that is out of tune has a
+ * fraction of a semitone, so the rounding comes after the offset.
  */
 export function freqToWritten(freq: number, writtenOffset = -12): { midi: number; cents: number } {
-  const midiF = 69 + 12 * Math.log2(freq / 440);
+  const midiF = 69 + 12 * Math.log2(freq / 440) + writtenOffset;
   const midi = Math.round(midiF);
-  return { midi: midi + writtenOffset, cents: (midiF - midi) * 100 };
+  return { midi, cents: (midiF - midi) * 100 };
 }

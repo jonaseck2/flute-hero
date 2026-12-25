@@ -1,6 +1,7 @@
 import type { Mode, Song } from '../song/types';
 import type { Store } from '../storage/store';
-import { NoteTracker, type TrackEvent } from '../audio/tracker';
+import type { NoteTracker, TrackEvent } from '../audio/tracker';
+import { createTracker } from '../audio/pianoTracker';
 import { openMic, micErrorMessage, type Mic } from '../audio/mic';
 import { playSong, playMarchClick, SYNTH_LEAD_S } from '../audio/synth';
 import { startDrums, playRimClick, prepareRimClicks, stopRimClicks } from '../audio/drumPlayer';
@@ -27,6 +28,8 @@ import { LaneView, laneHue, type DrawState } from './lanes';
 import { StaffView } from './staff';
 import { isOn, currentInstrument } from '../features';
 import { renderFingering } from './fingering';
+import { keyboard } from './keyboard';
+import { openPianoSetup } from './pianoSetup';
 import { holdWakeLock } from './wakeLock';
 import { renderEndScreen } from './endScreen';
 import { saveRunEvidence } from './runEvidence';
@@ -253,7 +256,7 @@ export function renderPlayScreen(
     keyBox,
     bestK === null && keyFeature && el('p', { class: 'more-note', text: en.keyNone }),
     isOn(store, 'goals') && goalChart(store, song.id),
-    legendFeature && el('p', { class: 'more-note', text: en.legendTip }),
+    legendFeature && !inst.struck && el('p', { class: 'more-note', text: en.legendTip }),
     latencyNote,
     phrasesOn && el('a', { class: 'btn ghost', testid: 'song-phrases', href: phrasesHref(storedSong.id), text: en.phrasesLink }),
     !drill && !loop && shareBtn,
@@ -307,6 +310,8 @@ export function renderPlayScreen(
   const staffToggle = el('button', { type: 'button', class: 'chip', testid: 'staff-toggle' });
   const gradeLabel = el('div', { class: 'grade', testid: 'grade', 'aria-hidden': 'true', hidden: true });
   const stage = el('div', { class: 'stage' }, canvas, gradeLabel, hintText, staffFeature && staffToggle);
+  // The piano's chart is a keyboard under the lanes, always there during a run: the player finds the key on it.
+  const keys = inst.struck && legendFeature ? keyboard(Math.min(...active.notes.map((x) => x.midi)), Math.max(...active.notes.map((x) => x.midi))) : null;
   const fullLink = el('a', { class: 'btn primary', testid: 'loop-full', href: playHref(song.id, 'practice'), text: en.loopFull });
   // A loop over a step of the phrase plan offers the way back to that list.
   const phraseList = !!bars && !drill && isOn(store, 'phrases') ? phrasePlan(splitPhrases(storedSong)) : [];
@@ -347,6 +352,7 @@ export function renderPlayScreen(
     readout,
     waitLine,
     stage,
+    keys?.node,
   );
   root.replaceChildren(screen);
   /** The setup block and the options button go together: no option changes during a run. */
@@ -515,6 +521,7 @@ export function renderPlayScreen(
   nextPair.addEventListener('contextmenu', (e) => e.preventDefault());
 
   function showLegend(midi: number | null, lit = false): void {
+    if (keys) return keys.show(midi, ds.played);
     legendEl?.classList.toggle('lit', lit);
     if (midi === legendMidi) return;
     legendMidi = midi;
@@ -668,6 +675,13 @@ export function renderPlayScreen(
         : renderHarmonyScreen(root, store, fit.song, inst, level, tempo, harmonyPanel.output());
       return;
     }
+    // An untuned piano may read as the key beside the right one, so the four-key setup comes before the first run.
+    if (inst.struck && store.getSettings().pianoCents === null) {
+      return openPianoSetup(store, () => {
+        dispose();
+        cleanupRef.current = renderPlayScreen(root, store, storedSong, mode, bars, drill);
+      });
+    }
     phase = 'starting';
     startBtn.disabled = true;
     micError.hidden = true;
@@ -683,7 +697,7 @@ export function renderPlayScreen(
     if (disposed) return stopMic();
     releaseWake = holdWakeLock();
     resetNotes();
-    const tr = new NoteTracker({ range: inst.range });
+    const tr = createTracker(inst);
     tracker = tr;
     toneLog = new RunToneLog(active.notes, statsShift(keyShift, fit.shift, !!drill));
     steps = drill?.kind === 'transition' ? new TempoSteps(PAIR_UNIT, tempo) : null;
@@ -800,7 +814,7 @@ export function renderPlayScreen(
       const fb = practiceFeedback(j.kind === 'close' ? 'close' : 'wrong', j.expected, j.played);
       if (practice && fb.label) popGrade(fb.label, CLOSE_INK);
       ds.marker = { midi: j.played, at: t };
-      hintText.textContent = fb.hint;
+      hintText.textContent = inst.struck && j.played === j.expected + 12 ? en.hintOctaveHigh : inst.struck && j.played === j.expected - 12 ? en.hintOctaveLow : fb.hint;
       hintUntil = t + 1.8;
     }
   }
@@ -858,7 +872,8 @@ export function renderPlayScreen(
     stopAll();
     // Evidence reads the song as played (key shift, fit, Easy fold), so `song`, never `fit.song` or `storedSong`.
     // A bar loop has fewer notes than the song and records nothing. The end screen shows a stamp only on the Path.
-    const stamps = toneLog
+    // A piano run says nothing about breath or fingering, so it writes no note stats and no skill evidence.
+    const stamps = toneLog && !inst.struck
       ? saveRunEvidence(store, {
         song, folded: !!easy, stats: toneLog.stats(mode), shift: statsShift(keyShift, fit.shift, !!drill),
         meta: { mode, level, tempo: runT, stars: result.stars, listened: listenFlag.value, date: localIsoDate(new Date()) },

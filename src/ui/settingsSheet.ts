@@ -2,7 +2,8 @@ import type { Store } from '../storage/store';
 import { en } from '../i18n/en';
 import { el } from './dom';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
-import { FEATURES, isOn } from '../features';
+import { FEATURES, isOn, pianoChosen, RECORDER_ONLY } from '../features';
+import { openPianoSetup } from './pianoSetup';
 import { DRUM_VOLUME_CAP, HEADPHONES_REQUIRED } from '../audio/drumConfig';
 import type { Persona } from '../storage/store';
 import { tunerHref } from './router';
@@ -43,12 +44,20 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     return b;
   });
 
-  const instBtns = (Object.keys(INSTRUMENTS) as InstrumentId[]).map((id) => {
+  const instIds = (Object.keys(INSTRUMENTS) as InstrumentId[]).filter((id) => id !== 'piano' || s.features.piano);
+  const instBtns = instIds.map((id) => {
     const b = el('button', { type: 'button', class: 'theme-btn', testid: `instrument-${id}`, 'aria-pressed': String(id === s.instrument), text: en.instrumentNames[id] ?? id });
     b.addEventListener('click', () => {
+      const was = pianoChosen(store);
       store.setSettings({ instrument: id });
       for (const o of instBtns) o.setAttribute('aria-pressed', String(o === b));
       onChange();
+      if (pianoChosen(store) === was) return;
+      // The piano has its own rows and hides the recorder's, so the sheet is built again.
+      close();
+      openSettingsSheet(store, onChange);
+      document.querySelector<HTMLElement>(`[data-testid="instrument-${id}"]`)?.focus();
+      if (pianoChosen(store) && store.getSettings().pianoCents === null) openPianoSetup(store, onChange);
     });
     return b;
   });
@@ -77,7 +86,11 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
       el('span', {}, el('span', { text: en.drumHeadphones }), el('small', { class: 'help', text: ` ${en.drumHeadphonesNote}` }))),
   ];
 
-  const featureRows = FEATURES.flatMap((f) => {
+  const piano = pianoChosen(store);
+  const pianoBtn = piano ? el('button', { type: 'button', class: 'btn ghost small', testid: 'piano-setup-open', text: en.piano.setup }) : null;
+  pianoBtn?.addEventListener('click', () => openPianoSetup(store, onChange));
+
+  const featureRows = FEATURES.filter((f) => !piano || !RECORDER_ONLY.has(f.id)).flatMap((f) => {
     const box = el('input', { type: 'checkbox', testid: `feature-${f.id}`, id: `feature-${f.id}`, checked: s.features[f.id] });
     box.addEventListener('change', () => {
       store.setSettings({ features: { [f.id]: box.checked } });
@@ -114,7 +127,7 @@ export function openSettingsSheet(store: Store, onChange: () => void): void {
     isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-minutes' }, el('span', { text: en.goalMinutes }), minutes),
     isOn(store, 'weeklyGoal') && el('label', { class: 'field', for: 'goal-days' }, el('span', { text: en.goalDays }), days),
     isOn(store, 'themes') && el('div', { class: 'field' }, el('span', { text: en.themeHeading }), el('div', { class: 'themes' }, ...themeBtns)),
-    isOn(store, 'instruments') && el('div', { class: 'field' }, el('span', { text: en.instrumentHeading }), el('div', { class: 'themes' }, ...instBtns)),
+    isOn(store, 'instruments') && el('div', { class: 'field' }, el('span', { text: en.instrumentHeading }), el('div', { class: 'themes' }, ...instBtns), pianoBtn),
     isOn(store, 'progression') && el('div', { class: 'field' }, el('span', { text: en.persona }), el('div', { class: 'themes' }, ...personaBtns), el('small', { class: 'help', text: en.personaHelp })),
     isOn(store, 'staff') && el('label', { class: 'check', for: 'staff-default' }, staff, el('span', { text: en.staffDefault })),
     installBtn,

@@ -112,7 +112,7 @@ export function heardNotes(song: Song): number[] {
 
 /** Step 3: the recorded tune through the Record pipeline (segment, estimateBpm, quantize), as recordScreen does it. */
 export function tuneSong(frames: Frame[], range?: [number, number]): Song | null {
-  const raws = segment(frames, range);
+  const raws = segment(frames, range && { range: range });
   if (raws.length < 2) return null;
   const origin = raws[0]!.t;
   const shifted = raws.map((r) => ({ ...r, t: r.t - origin }));

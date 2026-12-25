@@ -3,7 +3,7 @@ import { MAX_PLAYERS, PLAYER_HUES } from '../storage/store';
 import { en } from '../i18n/en';
 import { el } from './dom';
 import { isOn } from '../features';
-import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
+import { RECORDERS } from '../song/instruments';
 
 /** `'p-'` plus 6 base-36 characters. A renamed initial keeps its id, so its runs stay. */
 export function newPlayerId(rand: () => number = Math.random): string {
@@ -60,7 +60,7 @@ export function openPlayersSheet(store: Store, limit: number, onChange: () => vo
         const swatch = el('span', { class: 'player-swatch', 'aria-label': en.playerColour(i + 1), role: 'img' });
         swatch.style.background = `hsl(${p.hue}, 75%, 62%)`;
         const seg = instruments && el('div', { class: 'segmented three', role: 'group', 'aria-label': en.instrumentHeading },
-          ...(Object.keys(INSTRUMENTS) as InstrumentId[]).map((id) => {
+          ...RECORDERS.map((id) => {
             const b = el('button', { type: 'button', class: 'seg', testid: `player-instrument-${i}-${id}`, 'aria-pressed': String(p.instrument === id), text: en.instrumentNames[id] ?? id });
             b.addEventListener('click', () => {
               save(store.getPlayers().map((q) => (q.id === p.id ? { ...q, instrument: id } : q)));

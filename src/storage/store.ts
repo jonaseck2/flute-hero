@@ -3,6 +3,7 @@ import { LIBRARY } from '../library/songs';
 import { isValidSong } from '../song/validate';
 import { MAX_TRANSPOSE } from '../song/constants';
 import { defaultFeatures, FEATURE_IDS, type FeatureId } from '../features';
+import { MAX_PIANO_CENTS } from '../piano/limits';
 import { INSTRUMENTS, type InstrumentId } from '../song/instruments';
 import type { Level } from '../game/levels';
 import { DRUM_VOLUME_CAP } from '../audio/drumConfig';
@@ -141,7 +142,9 @@ const copyProgression = (p: Progression): Progression => ({
   welcomed: p.welcomed, backfilled: p.backfilled, placed: p.placed, earRung: p.earRung,
 });
 
-export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
+export type Settings = { staff: boolean; marchClick: boolean; latencyMs: number; goal: Goal; theme: string; instrument: InstrumentId;
+  /** The piano's tuning in cents from concert pitch, or null before the four-key setup. */
+  pianoCents: number | null; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
 
 const KEY = 'flute-hero.v1';
 const isResult = (r: unknown): boolean => {
@@ -163,7 +166,7 @@ type Data = {
   mastery: Record<string, number>;
   themes: { unlocked: string[]; active: string };
   goal: Goal;
-  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
+  settings: { staff: boolean; marchClick: boolean; latencyMs: number; instrument: InstrumentId; pianoCents: number | null; drumVolume: number; headphones: boolean; persona: Persona; features: Record<FeatureId, boolean> };
   practiceSeconds: Record<string, number>;
   offers: Record<string, true>;
   lastThemeUnlockWeek: string | null;
@@ -247,7 +250,7 @@ function emptyData(): Data {
   return {
     songs: [], progress: {}, levels: {}, runs: {}, mastery: {},
     themes: { unlocked: ['default'], active: 'default' }, goal: { ...DEFAULT_GOAL },
-    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, pace: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
+    settings: { staff: true, marchClick: false, latencyMs: 0, instrument: 'soprano', pianoCents: null, drumVolume: DRUM_VOLUME_DEFAULT, headphones: false, persona: 'free', features: defaultFeatures() }, practiceSeconds: {}, offers: {}, lastThemeUnlockWeek: null, noteStats: {}, transposes: {}, pace: {}, phrases: {}, phraseStreaks: {}, goals: [], goalMilestones: {}, weekly: {}, progression: emptyProgression(),
     players: [defaultMe()], togetherRuns: {},
   };
 }
@@ -290,6 +293,7 @@ function load(storage: Storage | null): Data {
       if (typeof d.settings.marchClick === 'boolean') out.settings.marchClick = d.settings.marchClick;
       if (isNum(d.settings.latencyMs)) out.settings.latencyMs = clampLatency(d.settings.latencyMs);
       if (isInstrumentId(d.settings.instrument)) out.settings.instrument = d.settings.instrument;
+      if (isNum(d.settings.pianoCents) && Math.abs(d.settings.pianoCents) <= MAX_PIANO_CENTS) out.settings.pianoCents = d.settings.pianoCents;
       if (isNum(d.settings.drumVolume)) out.settings.drumVolume = clampDrumVolume(d.settings.drumVolume);
       if (typeof d.settings.headphones === 'boolean') out.settings.headphones = d.settings.headphones;
       if (isPersona(d.settings.persona)) out.settings.persona = d.settings.persona;
@@ -417,6 +421,7 @@ export function createStore(storage: Storage | null): Store {
       if (typeof p.marchClick === 'boolean') data.settings.marchClick = p.marchClick;
       if (p.latencyMs !== undefined && isNum(p.latencyMs)) data.settings.latencyMs = clampLatency(p.latencyMs);
       if (isInstrumentId(p.instrument)) data.settings.instrument = p.instrument;
+      if (isNum(p.pianoCents) && Math.abs(p.pianoCents) <= MAX_PIANO_CENTS) data.settings.pianoCents = p.pianoCents;
       if (p.drumVolume !== undefined && isNum(p.drumVolume)) data.settings.drumVolume = clampDrumVolume(p.drumVolume);
       if (typeof p.headphones === 'boolean') data.settings.headphones = p.headphones;
       if (isPersona(p.persona)) data.settings.persona = p.persona;

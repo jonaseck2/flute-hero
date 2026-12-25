@@ -1,7 +1,7 @@
 import { ALTO, BAROQUE, type Fingering } from './fingering';
 import type { Song } from './types';
 
-export type InstrumentId = 'soprano' | 'alto' | 'tenor';
+export type InstrumentId = 'soprano' | 'alto' | 'tenor' | 'piano';
 
 /**
  * `fmin`/`fmax` bound the YIN search in Hz. Written = sounding + `writtenOffset`.
@@ -15,13 +15,25 @@ export type Instrument = {
   range: [number, number];
   shifts: number[];
   fingering: Record<number, Fingering>;
+  /** A struck string (piano): repeats need a hammer strike, and a keyboard replaces the fingering chart. */
+  struck?: boolean;
 };
 
 export const INSTRUMENTS: Record<InstrumentId, Instrument> = {
   soprano: { id: 'soprano', fmin: 400, fmax: 2600, writtenOffset: -12, range: [60, 86], shifts: [0, 12, -12], fingering: BAROQUE },
   alto: { id: 'alto', fmin: 330, fmax: 1700, writtenOffset: 0, range: [65, 91], shifts: [0, 12, -12, 7, -5], fingering: ALTO },
   tenor: { id: 'tenor', fmin: 240, fmax: 1250, writtenOffset: 0, range: [60, 86], shifts: [0, 12, -12], fingering: BAROQUE },
+  // fmin and fmax leave 2 semitones for a piano out of tune. `tunedPiano` sets the measured offset.
+  piano: { id: 'piano', fmin: 230, fmax: 1320, writtenOffset: 0, range: [60, 86], shifts: [0, 12, -12], fingering: {}, struck: true },
 };
+
+/** The instruments with breath and finger holes. Play together offers only these. */
+export const RECORDERS: InstrumentId[] = ['soprano', 'alto', 'tenor'];
+
+/** The piano as tuned: `cents` below (negative) or above concert pitch. Detection and Listen both follow it. */
+export function tunedPiano(cents: number): Instrument {
+  return { ...INSTRUMENTS.piano, writtenOffset: -cents / 100 };
+}
 
 export const SOPRANO = INSTRUMENTS.soprano;
 

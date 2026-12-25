@@ -1,16 +1,18 @@
-import { NoteTracker, type Frame } from '../audio/tracker';
+import { createTracker } from '../audio/pianoTracker';
+import type { Frame } from '../audio/tracker';
+import { SOPRANO, type Instrument } from '../song/instruments';
 
 export type RawNote = { midi: number; t: number; dur: number };
 
 const MIN_NOTE_S = 0.08;
 
-/** Runs a NoteTracker over a recorded pitch track. A note ends at the next onset or at release. */
-export function segment(frames: Frame[], range?: [number, number]): RawNote[] {
+/** Runs the instrument's tracker over a recorded pitch track. A note ends at the next onset or at release. */
+export function segment(frames: Frame[], inst: Pick<Instrument, 'range' | 'struck'> = SOPRANO): RawNote[] {
   if (frames.length === 0) return [];
   const first = frames[0] as Frame;
   const second = frames[1];
   const dt = second && second.t > first.t ? second.t - first.t : 0.01;
-  const tracker = new NoteTracker({ range });
+  const tracker = createTracker(inst);
   const out: RawNote[] = [];
   let open: { midi: number; t: number } | null = null;
   let lastPitchedT = first.t;

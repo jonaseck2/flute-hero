@@ -15,6 +15,8 @@ import { barLength } from '../src/song/constants';
 import { exerciseById } from '../src/progress/stations';
 import { ECHO_RUNGS } from '../src/progress/echo';
 import { noteName } from '../src/game/tunerModel';
+import { TUNE_KEYS } from '../src/piano/tune';
+import { renderPiano } from '../tests/helpers/piano';
 
 const RATE = 48000;
 /** Drum level in the drums fixture, in dB against the recorder's sustained RMS (accent peak over 10 ms windows). */
@@ -110,6 +112,16 @@ padded.set(pcm, Math.round(padS * RATE));
   const harmonyLead = new Int16Array(Math.round(MELODY_LEAD_S * RATE) + harmonyPcm.length);
   harmonyLead.set(harmonyPcm, Math.round(MELODY_LEAD_S * RATE));
   writeFileSync(`test-results/fixtures/${testSong.id}-harmony.wav`, wav(harmonyLead));
+}
+// A piano 43 cents flat (the parent's): the four setup keys, then the song (project 'piano'). Every page starts the file from
+// its beginning, so a run hears the four keys first. Practice waits through them.
+{
+  const keys = renderPiano({ ...testSong, bpm: 60, notes: TUNE_KEYS.map((midi, i) => ({ midi, beat: i * 1.6, beats: 1.4 })) }, { sampleRate: RATE, cents: -43 }).audio;
+  const melody = renderPiano(testSong, { sampleRate: RATE, cents: -43, tempo: 0.85, seed: 2 }).audio;
+  const all = new Float32Array(keys.length + melody.length);
+  all.set(keys);
+  all.set(melody, keys.length);
+  writeFileSync(`test-results/fixtures/${testSong.id}-piano.wav`, wav(pcm16(all)));
 }
 // Ten seconds of silence: Practice has nothing to match, so it shows its waiting hint.
 writeFileSync(`test-results/fixtures/${testSong.id}-silent.wav`, wav(new Int16Array(RATE * 10)));
